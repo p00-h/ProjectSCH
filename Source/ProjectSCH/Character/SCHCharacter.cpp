@@ -2,6 +2,7 @@
 #include "Controller/SCHPlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "EnhancedInputComponent.h"
 
@@ -12,19 +13,32 @@ ASCHCharacter::ASCHCharacter()
 
 	PrimaryActorTick.bCanEverTick = false;
 
-	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
-	SpringArm->SetupAttachment(RootComponent);
-	SpringArm->bUsePawnControlRotation = true;
+	//SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
+	//SpringArm->SetupAttachment(RootComponent);
+	//SpringArm->bUsePawnControlRotation = true;
+
+	CapsuleComp = CreateDefaultSubobject<UCapsuleComponent>(TEXT("CapsuleComp"));
+	CapsuleComp->SetupAttachment(RootComponent);
 
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
-	Camera->SetupAttachment(SpringArm);
+	Camera->SetupAttachment(CapsuleComp);
+	bUseControllerRotationPitch = true;
+	bUseControllerRotationYaw = true;
+	bUseControllerRotationRoll = false;
 
 
-	WalkSpeed = 300.f;
-	SprintSpeed = 450.f;
-	CrouchSpeed = 200.f;
-	ProneSpeed = 150.f;
 
+	WalkSpeed = 250.f;
+	SprintSpeed = 470.f;
+	CrouchSpeed = 100.f;
+	ProneSpeed = 80.f;
+
+}
+
+void ASCHCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 }
 
 void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -34,9 +48,9 @@ void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 	{
 		if (ASCHPlayerController* PlayerController = Cast<ASCHPlayerController>(GetController()))
 		{
-			if (PlayerController->MoveAction)
+			if (PlayerController->WalkAction)
 			{
-				EnhancedInput->BindAction(PlayerController->MoveAction, ETriggerEvent::Triggered, this, &ASCHCharacter::Walk);
+				EnhancedInput->BindAction(PlayerController->WalkAction, ETriggerEvent::Triggered, this, &ASCHCharacter::Walk);
 			}
 			
 			if (PlayerController->LookAction)

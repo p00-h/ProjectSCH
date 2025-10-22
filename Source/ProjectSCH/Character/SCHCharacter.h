@@ -6,6 +6,7 @@
 
 class USpringArmComponent;
 class UCameraComponent;
+class UCapsuleComponent;
 struct FInputActionValue;
 
 UCLASS()
@@ -21,8 +22,12 @@ public:
 	USpringArmComponent* SpringArm;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	UCameraComponent* Camera;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
+	UCapsuleComponent* CapsuleComp;
 
 protected:
+	virtual void BeginPlay() override;
+
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
 	UFUNCTION()
@@ -42,9 +47,16 @@ protected:
 	UFUNCTION()
 	void ProneEnd(const FInputActionValue& Value);
 
-private:
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MoveSpeed")
 	float WalkSpeed;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MoveSpeed")
 	float SprintSpeed;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MoveSpeed")
 	float CrouchSpeed;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MoveSpeed")
 	float ProneSpeed;
+
+private:
+
 };
