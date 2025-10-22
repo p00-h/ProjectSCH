@@ -34,9 +34,9 @@ void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 	{
 		if (ASCHPlayerController* PlayerController = Cast<ASCHPlayerController>(GetController()))
 		{
-			if (PlayerController->MoveAction)
+			if (PlayerController->WalkAction)
 			{
-				EnhancedInput->BindAction(PlayerController->MoveAction, ETriggerEvent::Triggered, this, &ASCHCharacter::Walk);
+				EnhancedInput->BindAction(PlayerController->WalkAction, ETriggerEvent::Triggered, this, &ASCHCharacter::Walk);
 			}
 			
 			if (PlayerController->LookAction)
