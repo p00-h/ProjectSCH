@@ -165,3 +165,7 @@ void ASCHCharacter::ProneEnd(const FInputActionValue& Value)
 	}
 }
 
+void ASCHCharacter::Reroad(const FInputActionValue& Value)
+{
+}
+
