@@ -4,7 +4,7 @@
 #include "BaseItem.h"
 #include "PotionItem.generated.h"
 
-UCLASS(Abstract)
+UCLASS()
 class PROJECTSCH_API APotionItem : public ABaseItem
 {
 	GENERATED_BODY()

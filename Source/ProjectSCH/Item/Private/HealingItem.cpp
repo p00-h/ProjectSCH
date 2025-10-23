@@ -1,4 +1,5 @@
 #include "Item/Public/HealingItem.h"
+#include "Character/SCHCharacter.h"
 
 AHealingItem::AHealingItem()
 {

@@ -5,6 +5,8 @@
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "EnhancedInputComponent.h"
+#include "Item/Public/HealingItem.h"
+#include "Item/Public/StaminaItem.h"
 
 
 

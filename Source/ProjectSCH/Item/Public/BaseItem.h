@@ -3,7 +3,6 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "ItemInterface.h"
-#include "Character/SCHCharacter.h"
 #include "BaseItem.generated.h"
 
 class UStaticMeshComponent; 

@@ -2,14 +2,15 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
-#include "Item/Public/HealingItem.h"
-#include "Item/Public/StaminaItem.h"
 #include "SCHCharacter.generated.h"
+
 
 class USpringArmComponent;
 class UCameraComponent;
 class UCapsuleComponent;
 struct FInputActionValue;
+class AHealingItem;
+class AStaminaItem; 
 
 UCLASS()
 class PROJECTSCH_API ASCHCharacter : public ACharacter

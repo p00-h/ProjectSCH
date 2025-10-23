@@ -1,6 +1,4 @@
-﻿// Fill out your copyright notice in the Description page of Project Settings.
-
-#pragma once
+﻿#pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
@@ -8,9 +6,8 @@
 
 class UInputMappingContext;
 class UInputAction;
-/**
- * 
- */
+class ULineTraceComp;
+
 UCLASS()
 class PROJECTSCH_API ASCHPlayerController : public APlayerController
 {
@@ -18,6 +15,11 @@ class PROJECTSCH_API ASCHPlayerController : public APlayerController
 	
 public:
 	ASCHPlayerController();
+
+	virtual void Tick(float DeltaTime) override;
+
+	UPROPERTY()
+	ULineTraceComp* LineTraceComp;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
 	UInputMappingContext* InputMappingContext;

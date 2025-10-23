@@ -1,4 +1,5 @@
 #include "Item/Public/StaminaItem.h"
+#include "Character/SCHCharacter.h"
 
 AStaminaItem::AStaminaItem()
 {

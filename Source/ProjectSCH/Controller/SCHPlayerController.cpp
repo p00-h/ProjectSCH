@@ -1,11 +1,10 @@
-﻿// Fill out your copyright notice in the Description page of Project Settings.
-
-
-#include "SCHPlayerController.h"
+﻿#include "SCHPlayerController.h"
 #include "EnhancedInputSubsystems.h"
+#include "LineTrace/LineTraceComp.h"
 
 ASCHPlayerController::ASCHPlayerController() : InputMappingContext(nullptr), WalkAction(nullptr), LookAction(nullptr), SprintAction(nullptr), CrouchAction(nullptr), ProneAction(nullptr)
 {
+	LineTraceComp = CreateDefaultSubobject<ULineTraceComp>(TEXT("LineTraceComp"));
 }
 
 void ASCHPlayerController::BeginPlay()
@@ -20,5 +19,11 @@ void ASCHPlayerController::BeginPlay()
 				Subsystem->AddMappingContext(InputMappingContext, 0);
 			}
 		}
+	}
+}
+void ASCHPlayerController::Tick(float DeltaTime)
+{
+	if (LineTraceComp) {
+		LineTraceComp->PerformLineTrace(); 
 	}
 }
