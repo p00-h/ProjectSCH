@@ -12,11 +12,7 @@ ASCHCharacter::ASCHCharacter()
 {
 
 	PrimaryActorTick.bCanEverTick = false;
-
-	//SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
-	//SpringArm->SetupAttachment(RootComponent);
-	//SpringArm->bUsePawnControlRotation = true;
-
+	
 	CapsuleComp = CreateDefaultSubobject<UCapsuleComponent>(TEXT("CapsuleComp"));
 	CapsuleComp->SetupAttachment(RootComponent);
 
@@ -30,8 +26,8 @@ ASCHCharacter::ASCHCharacter()
 
 	WalkSpeed = 250.f;
 	SprintSpeed = 470.f;
-	CrouchSpeed = 100.f;
-	ProneSpeed = 80.f;
+	CrouchSpeed = 160.f;
+	ProneSpeed = 130.f;
 
 }
 
@@ -145,5 +141,14 @@ void ASCHCharacter::ProneEnd(const FInputActionValue& Value)
 	{
 		GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	}
+}
+
+void ASCHCharacter::AddHealth(float Amount)
+{
+	Health = FMath::Clamp(Health + Amount, 0.0f, MaxHealth);
+}
+void ASCHCharacter::AddStamina(float Amount)
+{
+	Stamina = FMath::Clamp(Stamina + Amount, 0.0f, MaxStamina);
 }
 

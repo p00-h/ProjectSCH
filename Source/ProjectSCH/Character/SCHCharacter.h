@@ -2,6 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "Item/Public/HealingItem.h"
+#include "Item/Public/StaminaItem.h"
 #include "SCHCharacter.generated.h"
 
 class USpringArmComponent;
@@ -18,8 +20,6 @@ public:
 
 	ASCHCharacter();
 	
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
-	USpringArmComponent* SpringArm;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	UCameraComponent* Camera;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
@@ -48,6 +48,20 @@ protected:
 	void ProneEnd(const FInputActionValue& Value);
 
 public:
+	UFUNCTION()
+	void AddHealth(float Amount);
+	UFUNCTION()
+	void AddStamina(float Amount);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
+	float Health;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
+	float Stamina;
+	UPROPERTY(VisibleAnywhere, Category = "Status")
+	float MaxHealth; 
+	UPROPERTY(VisibleAnywhere, Category = "Status")
+	float MaxStamina;
+	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MoveSpeed")
 	float WalkSpeed;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MoveSpeed")
