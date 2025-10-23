@@ -46,6 +46,8 @@ protected:
 	void ProneStart(const FInputActionValue& Value);
 	UFUNCTION()
 	void ProneEnd(const FInputActionValue& Value);
+	UFUNCTION()
+	void Reroad(const FInputActionValue& Value);
 
 public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MoveSpeed")
