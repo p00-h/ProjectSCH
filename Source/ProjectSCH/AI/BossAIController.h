@@ -5,7 +5,6 @@
 #include "CoreMinimal.h"
 #include "AIController.h"
 #include "Perception/AIPerceptionTypes.h"
-#include "BehaviorTree/BehaviorTree.h"
 #include "BossAIController.generated.h"
 
 /* ***** 전방선언 ***** */
@@ -31,21 +30,18 @@ public:
 		return BlackboardComponent;
 	}
 
-	void StartBehaviorTree();
-
 protected:
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AI", meta = (AllowPrivateAccess = "true"))
+	UBlackboardComponent* BlackboardComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AI", meta = (AllowPrivateAccess = "true"))
+	UBehaviorTreeComponent* BehaviorTreeComponent;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AI", meta = (AllowPrivateAccess = "true"))
 	UAIPerceptionComponent* AIPerception;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AI", meta = (AllowPrivateAccess = "true"))
 	UAISenseConfig_Sight* SightConfig;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AI", meta = (AllowPrivateAccess = "true"))
-	UBlackboardComponent* BlackboardComponent;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "AI", meta = (AllowPrivateAccess = "true"))
-	UBehaviorTree* BehaviorTreeAsset;
-
 
 	UFUNCTION()
 	void OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus);
@@ -55,6 +51,11 @@ protected:
 	virtual void OnPossess(APawn* InPawn) override;
 
 private:
+	void MoveToRandomLocation(); // 무작위 순찰(배회) 함수
 
+	FTimerHandle RandomMoveTimer;
+
+	UPROPERTY(EditAnywhere, Category = "AI")
+	float MoveRadius = 1000.0f; // 무작위 이동 탐색 반경
 	
 };
