@@ -28,10 +28,10 @@ ASCHCharacter::ASCHCharacter()
 
 
 
-	WalkSpeed = 250.f;
-	SprintSpeed = 470.f;
-	CrouchSpeed = 100.f;
-	ProneSpeed = 80.f;
+	WalkSpeed = 300.f;
+	SprintSpeed = 450.f;
+	CrouchSpeed = 160.f;
+	ProneSpeed = 130.f;
 
 }
 
@@ -39,6 +39,15 @@ void ASCHCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+
+	UCharacterMovementComponent* MoveComp = GetCharacterMovement();
+	if (MoveComp)
+	{
+		MoveComp->BrakingDecelerationWalking = 800.f;
+		MoveComp->BrakingFrictionFactor = 0.8f;
+		MoveComp->GroundFriction = 5.0f;
+		MoveComp->MaxAcceleration = 800.f;
+	}
 }
 
 void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -81,14 +90,23 @@ void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 
 void ASCHCharacter::Walk(const FInputActionValue& Value)
 {
-	FVector WalkInput = Value.Get<FVector>();
-	if (!FMath::IsNearlyZero(WalkInput.X))
+	FVector2D MoveInput = Value.Get<FVector2D>();
+
+	if (Controller == nullptr) return;
+
+	const FRotator ControlRot = Controller->GetControlRotation();
+	const FRotator YawRot(0.f, ControlRot.Yaw, 0.f);
+
+	const FVector ForwardDir = FRotationMatrix(YawRot).GetUnitAxis(EAxis::X);
+	const FVector RightDir = FRotationMatrix(YawRot).GetUnitAxis(EAxis::Y);
+
+	if (!FMath::IsNearlyZero(MoveInput.Y))
 	{
-		AddMovementInput(GetActorForwardVector(), WalkInput.X);
+		AddMovementInput(ForwardDir, MoveInput.Y);
 	}
-	if (!FMath::IsNearlyZero(WalkInput.Y))
+	if (!FMath::IsNearlyZero(MoveInput.X))
 	{
-		AddMovementInput(GetActorRightVector(), WalkInput.Y);
+		AddMovementInput(RightDir, MoveInput.X);
 	}
 }
 
