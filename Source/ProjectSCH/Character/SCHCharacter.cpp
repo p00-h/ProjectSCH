@@ -37,10 +37,10 @@ ASCHCharacter::ASCHCharacter()
 	bUseControllerRotationYaw = true;
 	bUseControllerRotationRoll = false;
 
-	WalkSpeed = 300.f;
+	WalkSpeed = 200.f;
 	SprintSpeed = 450.f;
-	CrouchSpeed = 160.f;
-	ProneSpeed = 130.f;
+	CrouchSpeed = 130.f;
+	ProneSpeed = 100.f;
 	CrouchEyeOffset = FVector(0.f);
 	MouseSpeed = 20.f;
 
