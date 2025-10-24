@@ -12,16 +12,12 @@ ASCHCharacter::ASCHCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
 
-	//CapsuleComp = CreateDefaultSubobject<UCapsuleComponent>(TEXT("CapsuleComp"));
-	//CapsuleComp->SetupAttachment(RootComponent);
-
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
-	//SpringArm->SetupAttachment(CapsuleComp);
 	SpringArm->SetupAttachment(GetCapsuleComponent());
 	SpringArm->bUsePawnControlRotation = true;
 	SpringArm->bDoCollisionTest = false;
-	SpringArm->ProbeSize = 12.0f; // 충돌 감지 구체 크기
-	SpringArm->ProbeChannel = ECC_Camera; // 카메라 충돌용 채널
+	SpringArm->ProbeSize = 12.0f;
+	SpringArm->ProbeChannel = ECC_Camera;
 
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->SetupAttachment(SpringArm);
