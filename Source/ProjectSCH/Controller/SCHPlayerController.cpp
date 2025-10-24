@@ -4,16 +4,7 @@
 #include "SCHPlayerController.h"
 #include "EnhancedInputSubsystems.h"
 
-ASCHPlayerController::ASCHPlayerController() : 
-	InputMappingContext(nullptr), 
-	WalkAction(nullptr), 
-	LookAction(nullptr), 
-	SprintAction(nullptr), 
-	CrouchAction(nullptr), 
-	ProneAction(nullptr), 
-	ReloadAction(nullptr), 
-	ZoomAction(nullptr), 
-	FireAction(nullptr)
+ASCHPlayerController::ASCHPlayerController() : InputMappingContext(nullptr), WalkAction(nullptr), LookAction(nullptr), SprintAction(nullptr), CrouchAction(nullptr), ProneAction(nullptr)
 {
 }
 

@@ -4,51 +4,35 @@
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "Components/SpotLightComponent.h"
-#include "TimerManager.h"
 #include "EnhancedInputComponent.h"
+
+
 
 ASCHCharacter::ASCHCharacter()
 {
-	PrimaryActorTick.bCanEverTick = true;
+
+	PrimaryActorTick.bCanEverTick = false;
+
+	//SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
+	//SpringArm->SetupAttachment(RootComponent);
+	//SpringArm->bUsePawnControlRotation = true;
 
 	CapsuleComp = CreateDefaultSubobject<UCapsuleComponent>(TEXT("CapsuleComp"));
 	CapsuleComp->SetupAttachment(RootComponent);
 
-	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
-	SpringArm->SetupAttachment(CapsuleComp);
-	SpringArm->bUsePawnControlRotation = true;
-	SpringArm->bDoCollisionTest = false;
-	SpringArm->ProbeSize = 12.0f; // 충돌 감지 구체 크기
-	SpringArm->ProbeChannel = ECC_Camera; // 카메라 충돌용 채널
-
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
-	Camera->SetupAttachment(SpringArm);
-			
-	SkeletalComp = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("SkeletalComp"));
-	SkeletalComp->SetupAttachment(Camera);
-
-	HandLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("HandLight"));
-	HandLight->SetupAttachment(SkeletalComp);
-	HandLight->SetVisibility(true);
-
+	Camera->SetupAttachment(CapsuleComp);
 	bUseControllerRotationPitch = true;
 	bUseControllerRotationYaw = true;
 	bUseControllerRotationRoll = false;
+
+
 
 	WalkSpeed = 300.f;
 	SprintSpeed = 450.f;
 	CrouchSpeed = 160.f;
 	ProneSpeed = 130.f;
-	CrouchEyeOffset = FVector(0.f);
-	MouseSpeed = 20.f;
-	CameraInterpSpeed = 5.f;
-	DelayBeforeBlink = 0.5f;
-	BlinkDuration = 2.f;
-	BlinkInterval = 0.1f;
-	bEndStateOn = true;
-	IsBlinking = false;
-	LightOn = false;
+
 }
 
 void ASCHCharacter::BeginPlay()
@@ -63,25 +47,6 @@ void ASCHCharacter::BeginPlay()
 		MoveComp->BrakingFrictionFactor = 0.8f;
 		MoveComp->GroundFriction = 5.0f;
 		MoveComp->MaxAcceleration = 800.f;
-	}
-
-	if (HandLight)
-	{
-		HandLight->SetVisibility(true);
-		LightOn = false;
-	}
-
-	TargetCameraOffset = FVector::ZeroVector;
-	CurrentCameraOffset = FVector::ZeroVector;
-}
-
-void ASCHCharacter::Tick(float DeltaTime)
-{
-	Super::Tick(DeltaTime);
-	if (Camera)
-	{
-		CurrentCameraOffset = FMath::VInterpTo(CurrentCameraOffset, TargetCameraOffset, DeltaTime, CameraInterpSpeed);
-		Camera->SetRelativeLocation(CurrentCameraOffset);
 	}
 }
 
@@ -119,22 +84,6 @@ void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 				EnhancedInput->BindAction(PlayerController->ProneAction, ETriggerEvent::Started, this, &ASCHCharacter::ProneStart);
 				EnhancedInput->BindAction(PlayerController->ProneAction, ETriggerEvent::Completed, this, &ASCHCharacter::ProneEnd);
 			}
-
-			if (PlayerController->ReloadAction)
-			{
-				EnhancedInput->BindAction(PlayerController->ReloadAction, ETriggerEvent::Triggered, this, &ASCHCharacter::Reload);
-			}
-
-			if (PlayerController->ZoomAction)
-			{
-				EnhancedInput->BindAction(PlayerController->ZoomAction, ETriggerEvent::Started, this, &ASCHCharacter::ZoomStart);
-				EnhancedInput->BindAction(PlayerController->ZoomAction, ETriggerEvent::Completed, this, &ASCHCharacter::ZoomEnd);
-			}
-
-			if (PlayerController->FireAction)
-			{
-				EnhancedInput->BindAction(PlayerController->FireAction, ETriggerEvent::Triggered, this, &ASCHCharacter::Fire);
-			}
 		}
 	}
 }
@@ -164,8 +113,8 @@ void ASCHCharacter::Walk(const FInputActionValue& Value)
 void ASCHCharacter::Look(const FInputActionValue& Value)
 {
 	FVector2D LookInput = Value.Get<FVector2D>();
-	AddControllerYawInput(LookInput.X * GetWorld()->DeltaTimeSeconds * MouseSpeed);
-	AddControllerPitchInput(LookInput.Y * GetWorld()->DeltaTimeSeconds * MouseSpeed);
+	AddControllerYawInput(LookInput.X);
+	AddControllerPitchInput(LookInput.Y);
 }
 
 void ASCHCharacter::SprintStart(const FInputActionValue& Value)
@@ -190,7 +139,6 @@ void ASCHCharacter::CrouchStart(const FInputActionValue& Value)
 	{
 		GetCharacterMovement()->MaxWalkSpeed = CrouchSpeed;
 	}
-	TargetCameraOffset = FVector(0.f, 0.f, -80.f);
 }
 
 void ASCHCharacter::CrouchEnd(const FInputActionValue& Value)
@@ -199,7 +147,6 @@ void ASCHCharacter::CrouchEnd(const FInputActionValue& Value)
 	{
 		GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	}
-	TargetCameraOffset = FVector::ZeroVector;
 }
 
 void ASCHCharacter::ProneStart(const FInputActionValue& Value)
@@ -218,94 +165,7 @@ void ASCHCharacter::ProneEnd(const FInputActionValue& Value)
 	}
 }
 
-void ASCHCharacter::Reload(const FInputActionValue& Value)
+void ASCHCharacter::Reroad(const FInputActionValue& Value)
 {
-}
-
-void ASCHCharacter::ZoomStart(const FInputActionValue& Value)
-{
-}
-
-void ASCHCharacter::ZoomEnd(const FInputActionValue& Value)
-{
-}
-
-void ASCHCharacter::Fire(const FInputActionValue& Value)
-{
-}
-
-void ASCHCharacter::PickUpPistol()
-{
-	if (IsBlinking || LightOn)
-	{
-		return;
-	}
-
-	ClearBlinkTimers();
-
-	if (GetWorld())
-	{
-		GetWorld()->GetTimerManager().SetTimer(TimerHandle_Delay, this, &ASCHCharacter::BeginBlinkSequence, DelayBeforeBlink, false);
-	}
-}
-
-void ASCHCharacter::BeginBlinkSequence()
-{
-	if (!HandLight || !GetWorld())
-	{
-		return;
-	}
-
-	IsBlinking = true;
-	LightOn = false;
-	HandLight->SetVisibility(false);
-
-	GetWorld()->GetTimerManager().SetTimer(TimerHandle_Blink, this, &ASCHCharacter::ToggleHandLight, BlinkInterval, true);
-	GetWorld()->GetTimerManager().SetTimer(TimerHandle_EndBlink, this, &ASCHCharacter::FinishBlinkSequence, BlinkDuration, false);
-}
-
-void ASCHCharacter::ToggleHandLight()
-{
-	if (!HandLight) return;
-
-	LightOn = !LightOn;
-	HandLight->SetVisibility(LightOn);
-
-	UE_LOG(LogTemp, Verbose, TEXT("HandLight Toggle: %s"), LightOn ? TEXT("On") : TEXT("Off"));
-}
-
-void ASCHCharacter::FinishBlinkSequence()
-{
-	if (!HandLight || !GetWorld()) return;
-
-	GetWorld()->GetTimerManager().ClearTimer(TimerHandle_Blink);
-	GetWorld()->GetTimerManager().ClearTimer(TimerHandle_EndBlink);
-	GetWorld()->GetTimerManager().ClearTimer(TimerHandle_Delay);
-
-	IsBlinking = false;
-
-	if (bEndStateOn)
-	{
-		HandLight->SetVisibility(true);
-		LightOn = true;
-	}
-	else
-	{
-		HandLight->SetVisibility(false);
-		LightOn = false;
-	}
-
-	UE_LOG(LogTemp, Log, TEXT("HandLight finished blinking. Final state: %s"), LightOn ? TEXT("On") : TEXT("Off"));
-}
-
-void ASCHCharacter::ClearBlinkTimers()
-{
-	if (GetWorld())
-	{
-		GetWorld()->GetTimerManager().ClearTimer(TimerHandle_Delay);
-		GetWorld()->GetTimerManager().ClearTimer(TimerHandle_Blink);
-		GetWorld()->GetTimerManager().ClearTimer(TimerHandle_EndBlink);
-	}
-	IsBlinking = false;
 }
 

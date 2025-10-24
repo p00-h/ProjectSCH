@@ -7,8 +7,6 @@
 class USpringArmComponent;
 class UCameraComponent;
 class UCapsuleComponent;
-class USkeletalMeshComponent;
-class USpotLightComponent;
 struct FInputActionValue;
 
 UCLASS()
@@ -26,14 +24,10 @@ public:
 	UCameraComponent* Camera;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	UCapsuleComponent* CapsuleComp;
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
-	USkeletalMeshComponent* SkeletalComp; 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HandLight")
-	USpotLightComponent* HandLight;
 
 protected:
 	virtual void BeginPlay() override;
-	virtual void Tick(float DeltaTime) override;
+
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
 	UFUNCTION()
@@ -53,23 +47,7 @@ protected:
 	UFUNCTION()
 	void ProneEnd(const FInputActionValue& Value);
 	UFUNCTION()
-	void Reload(const FInputActionValue& Value);
-	UFUNCTION()
-	void ZoomStart(const FInputActionValue& Value);
-	UFUNCTION()
-	void ZoomEnd(const FInputActionValue& Value);
-	UFUNCTION()
-	void Fire(const FInputActionValue& Value);
-
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
-	float DelayBeforeBlink; // 라이트 깜빡이기 까지 지연 시간
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
-	float BlinkDuration; // 깜빡이는 총 지속시간
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
-	float BlinkInterval; // 깜빡일 때 토글 간격
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
-	bool bEndStateOn; // 깜빡이 완료 후 최종 상태
+	void Reroad(const FInputActionValue& Value);
 
 public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MoveSpeed")
@@ -81,32 +59,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MoveSpeed")
 	float ProneSpeed;
 
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Crouch")
-	float CameraInterpSpeed;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Crouch")
-	FVector CrouchEyeOffset;
-
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mouse")
-	float MouseSpeed;
-
-	UFUNCTION(BlueprintCallable, Category = "SpotLight")
-	void PickUpPistol();
-
 private:
-	FTimerHandle TimerHandle_Delay;
-	FTimerHandle TimerHandle_Blink;
-	FTimerHandle TimerHandle_EndBlink;
 
-	FVector TargetCameraOffset;
-	FVector CurrentCameraOffset;
-	bool IsBlinking;
-	bool LightOn;
-
-	void BeginBlinkSequence();
-	void ToggleHandLight();
-	void FinishBlinkSequence();
-	void ClearBlinkTimers();
-
-	};
+};
