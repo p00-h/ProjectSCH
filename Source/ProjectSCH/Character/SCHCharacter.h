@@ -70,6 +70,8 @@ protected:
 	float BlinkInterval; // 깜빡일 때 토글 간격
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
 	bool bEndStateOn; // 깜빡이 완료 후 최종 상태
+	UPROPERTY(EditDefaultsOnly, Category = "Crouch")
+	float CrouchedHalfHeight;
 
 public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MoveSpeed")
@@ -81,9 +83,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MoveSpeed")
 	float ProneSpeed;
 
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Crouch")
-	float CameraInterpSpeed;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Crouch")
 	FVector CrouchEyeOffset;
 
@@ -95,12 +94,11 @@ public:
 	void PickUpPistol();
 
 private:
+
 	FTimerHandle TimerHandle_Delay;
 	FTimerHandle TimerHandle_Blink;
 	FTimerHandle TimerHandle_EndBlink;
 
-	FVector TargetCameraOffset;
-	FVector CurrentCameraOffset;
 	bool IsBlinking;
 	bool LightOn;
 
@@ -108,5 +106,11 @@ private:
 	void ToggleHandLight();
 	void FinishBlinkSequence();
 	void ClearBlinkTimers();
+
+	float DefaultHalfHeight;
+	float TargetHalfHeight;
+	float CurrentHalfHeight;
+	float CapsuleInterpSpeed;
+	bool bIsCrouchingSmooth;
 
 	};

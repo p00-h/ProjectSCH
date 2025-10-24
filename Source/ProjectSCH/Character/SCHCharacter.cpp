@@ -12,11 +12,12 @@ ASCHCharacter::ASCHCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
 
-	CapsuleComp = CreateDefaultSubobject<UCapsuleComponent>(TEXT("CapsuleComp"));
-	CapsuleComp->SetupAttachment(RootComponent);
+	//CapsuleComp = CreateDefaultSubobject<UCapsuleComponent>(TEXT("CapsuleComp"));
+	//CapsuleComp->SetupAttachment(RootComponent);
 
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
-	SpringArm->SetupAttachment(CapsuleComp);
+	//SpringArm->SetupAttachment(CapsuleComp);
+	SpringArm->SetupAttachment(GetCapsuleComponent());
 	SpringArm->bUsePawnControlRotation = true;
 	SpringArm->bDoCollisionTest = false;
 	SpringArm->ProbeSize = 12.0f; // 충돌 감지 구체 크기
@@ -32,7 +33,7 @@ ASCHCharacter::ASCHCharacter()
 	HandLight->SetupAttachment(SkeletalComp);
 	HandLight->SetVisibility(true);
 
-	bUseControllerRotationPitch = true;
+	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = true;
 	bUseControllerRotationRoll = false;
 
@@ -42,13 +43,22 @@ ASCHCharacter::ASCHCharacter()
 	ProneSpeed = 130.f;
 	CrouchEyeOffset = FVector(0.f);
 	MouseSpeed = 20.f;
-	CameraInterpSpeed = 5.f;
+
 	DelayBeforeBlink = 0.5f;
 	BlinkDuration = 2.f;
 	BlinkInterval = 0.1f;
 	bEndStateOn = true;
 	IsBlinking = false;
 	LightOn = false;
+	CrouchedHalfHeight = 40.f;
+	
+	// 앉기 관련 변수 초기화
+	DefaultHalfHeight = 96.f;
+	CrouchedHalfHeight = 40.f;
+	CapsuleInterpSpeed = 10.f;
+	TargetHalfHeight = 0.f;
+	bIsCrouchingSmooth = false;
+
 }
 
 void ASCHCharacter::BeginPlay()
@@ -71,18 +81,32 @@ void ASCHCharacter::BeginPlay()
 		LightOn = false;
 	}
 
-	TargetCameraOffset = FVector::ZeroVector;
-	CurrentCameraOffset = FVector::ZeroVector;
+	UCapsuleComponent* Capsule = GetCapsuleComponent();
+	if (Capsule)
+	{
+		DefaultHalfHeight = Capsule->GetUnscaledCapsuleHalfHeight();
+		CurrentHalfHeight = DefaultHalfHeight;
+		TargetHalfHeight = DefaultHalfHeight;
+	}
+
 }
 
 void ASCHCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	if (Camera)
+
+	UCapsuleComponent* Capsule = GetCapsuleComponent();
+	if (Capsule)
 	{
-		CurrentCameraOffset = FMath::VInterpTo(CurrentCameraOffset, TargetCameraOffset, DeltaTime, CameraInterpSpeed);
-		Camera->SetRelativeLocation(CurrentCameraOffset);
+		CurrentHalfHeight = FMath::FInterpTo(CurrentHalfHeight, TargetHalfHeight, DeltaTime, CapsuleInterpSpeed);
+		Capsule->SetCapsuleHalfHeight(CurrentHalfHeight, true);
+
+		FRotator FixedRot = Capsule->GetComponentRotation();
+		FixedRot.Pitch = 0.f;
+		FixedRot.Roll = 0.f;
+		Capsule->SetWorldRotation(FixedRot);
 	}
+
 }
 
 void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -190,7 +214,10 @@ void ASCHCharacter::CrouchStart(const FInputActionValue& Value)
 	{
 		GetCharacterMovement()->MaxWalkSpeed = CrouchSpeed;
 	}
-	TargetCameraOffset = FVector(0.f, 0.f, -80.f);
+
+	TargetHalfHeight = CrouchedHalfHeight;
+	bIsCrouchingSmooth = true;
+	bIsCrouched = true;
 }
 
 void ASCHCharacter::CrouchEnd(const FInputActionValue& Value)
@@ -199,7 +226,10 @@ void ASCHCharacter::CrouchEnd(const FInputActionValue& Value)
 	{
 		GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	}
-	TargetCameraOffset = FVector::ZeroVector;
+
+	TargetHalfHeight = DefaultHalfHeight;
+	bIsCrouchingSmooth = false;
+	bIsCrouched = false;
 }
 
 void ASCHCharacter::ProneStart(const FInputActionValue& Value)
