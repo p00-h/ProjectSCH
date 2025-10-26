@@ -7,6 +7,7 @@
 
 class UStaticMeshComponent; 
 class USphereComponent;
+class ASCHCharacter; 
 
 UCLASS()
 class PROJECTSCH_API ABaseItem : public AActor, public IItemInterface
@@ -16,11 +17,25 @@ class PROJECTSCH_API ABaseItem : public AActor, public IItemInterface
 public:
 	
 	ABaseItem(); 
+	//WeaponÀº ÁÝ±â -> ÀåÂø 
+	virtual void OnPickup(ASCHCharacter* Picker);
+
+protected:
 
 	virtual FName GetItemType() const override;
-protected:
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Item")
+	int32 ItemCount;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Item")
 	FName ItemType;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Item")
+	float ItemCollisionRadius; 
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Item|Component")
+	USceneComponent* Scene;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Item|Component")
+	USphereComponent* Collision;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Item|Component")
+	UStaticMeshComponent* StaticMesh;
 
 	virtual void OnItemOverlap(
 		UPrimitiveComponent* OverlappedComp,
@@ -39,12 +54,4 @@ protected:
 	virtual void ActivateItem(AActor* Activator) override;
 
 	virtual void DestroyItem();
-
-	UPROPERTY(VisibleAnywhere,BlueprintReadOnly, Category="Item Component")
-	USceneComponent* Scene; 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Item Component")
-	USphereComponent* Collision;
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Item Component")
-	UStaticMeshComponent* StaticMesh; 
-
 };

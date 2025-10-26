@@ -23,6 +23,7 @@ ABossDemoCharacter::ABossDemoCharacter()
 	//CurrentHealth = MaxHealth;
 
 	StimuliSource = CreateDefaultSubobject<UAIPerceptionStimuliSourceComponent>(TEXT("StimuliSource"));
+	
 }
 
 void ABossDemoCharacter::BeginPlay()

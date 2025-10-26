@@ -2,18 +2,24 @@
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/SphereComponent.h"
+#include "Character/SCHCharacter.h"
 
 ABaseItem::ABaseItem()
 {
 	PrimaryActorTick.bCanEverTick = false;
+
 	ItemType = "DefaultItem"; 
+	ItemCount = 0;
+	ItemCollisionRadius = 200.0f;
 
 	Scene = CreateDefaultSubobject<USceneComponent>(TEXT("Scene"));
 	SetRootComponent(Scene);
 	
 	Collision = CreateDefaultSubobject<USphereComponent>(TEXT("Collision"));
-	Collision->SetCollisionProfileName(TEXT("OverlapAllDynamic"));
 	Collision->SetupAttachment(Scene);
+	Collision->SetCollisionProfileName(TEXT("Item"));
+	Collision->SetGenerateOverlapEvents(true);
+	Collision->SetSphereRadius(ItemCollisionRadius);
 
 	StaticMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("StaticMesh"));
 	StaticMesh->SetupAttachment(Collision);
@@ -31,10 +37,16 @@ void ABaseItem::OnItemOverlap(
 	bool bFromSweep,
 	const FHitResult& SweepResult)
 {
+	UE_LOG(LogTemp, Warning, TEXT("Overlap"));
 	if (OtherActor && OtherActor->ActorHasTag("Player"))
 	{
 		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, FString::Printf(TEXT("Overlap!!!")));
 		ActivateItem(OtherActor);
+
+		if (ASCHCharacter* Player = Cast<ASCHCharacter>(OtherActor))
+		{
+			Player->NearByItem = this;
+		}
 	}
 }
 
@@ -44,10 +56,16 @@ void ABaseItem::OnItemEndOverlap(
 	UPrimitiveComponent* OtherComp,
 	int32 OtherBodyIndex)
 {
-	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, FString::Printf(TEXT("OverlapEnd!!!")));
+	if (ASCHCharacter* Player = Cast<ASCHCharacter>(OtherActor))
+	{
+		if (Player->NearByItem == this) {
+			Player->NearByItem = nullptr; 
+		}
+	}
 }
 
 void ABaseItem::ActivateItem(AActor* Activator) {}
+
 FName ABaseItem::GetItemType() const
 {
 	return ItemType;
@@ -55,6 +73,15 @@ FName ABaseItem::GetItemType() const
 void ABaseItem::DestroyItem()
 {
 	Destroy(); 
+}
+
+void ABaseItem::OnPickup(ASCHCharacter* Picker)
+{
+	ASCHCharacter* Character = Cast<ASCHCharacter>(Picker); 
+	
+	//인벤토리 저장 - 추후 개발 
+	//월드에서 Destroy() 
+	DestroyItem();
 }
 
 

@@ -5,38 +5,60 @@
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "EnhancedInputComponent.h"
-#include "Item/Public/HealingItem.h"
-#include "Item/Public/StaminaItem.h"
-
-
+#include "Components/SkeletalMeshComponent.h"
+#include "LineTrace/BulletTraceComponent.h"
+#include "LineTrace/ItemeTraceComponent.h"
+#include "Item/Public/BaseItem.h"
+#include "AmmoBoxItem.h"
 
 ASCHCharacter::ASCHCharacter()
 {
+	PrimaryActorTick.bCanEverTick = true;
 
-	PrimaryActorTick.bCanEverTick = false;
-	
-	CapsuleComp = CreateDefaultSubobject<UCapsuleComponent>(TEXT("CapsuleComp"));
-	CapsuleComp->SetupAttachment(RootComponent);
+	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
+	SpringArm->SetupAttachment(GetCapsuleComponent());
+	SpringArm->bUsePawnControlRotation = true;
+	SpringArm->bDoCollisionTest = false;
+	SpringArm->ProbeSize = 12.0f;
+	SpringArm->ProbeChannel = ECC_Camera;
 
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
-	Camera->SetupAttachment(CapsuleComp);
-	bUseControllerRotationPitch = true;
+	Camera->SetupAttachment(SpringArm);
+
+	SkeletalComp = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("SkeletalComp"));
+	SkeletalComp->SetupAttachment(Camera);
+	
+	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = true;
 	bUseControllerRotationRoll = false;
 
+	EquipWeaponMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("EquipWeaponMesh"));
+	EquipWeaponMesh->SetupAttachment(SkeletalComp,TEXT("WeaponSocket"));
+	EquipWeaponMesh->SetVisibility(false);
+	
 
+	BulletTraceComponent = CreateDefaultSubobject<UBulletTraceComponent>(TEXT("BulletTraceComp"));
+	ItemeTraceComponent = CreateDefaultSubobject<UItemeTraceComponent>(TEXT("LineTraceComp"));
 
 	WalkSpeed = 250.f;
 	SprintSpeed = 470.f;
 	CrouchSpeed = 160.f;
 	ProneSpeed = 130.f;
 
+	NearByItem = nullptr;
+	
+	CurrentAmmoCount = 0;
 }
 
 void ASCHCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+	GetCapsuleComponent()->SetCollisionResponseToChannel(
+		//Collision Profile -> Item Channel에 대해 Overlap  
+		ECC_GameTraceChannel2,
+		ECollisionResponse::ECR_Overlap
+	);
 }
 
 void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -72,6 +94,21 @@ void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 			{
 				EnhancedInput->BindAction(PlayerController->ProneAction, ETriggerEvent::Started, this, &ASCHCharacter::ProneStart);
 				EnhancedInput->BindAction(PlayerController->ProneAction, ETriggerEvent::Completed, this, &ASCHCharacter::ProneEnd);
+			}
+
+			if (PlayerController->PickUpAction)
+			{
+				EnhancedInput->BindAction(PlayerController->PickUpAction, ETriggerEvent::Started, this, &ASCHCharacter::PickUp);
+			}
+
+			if (PlayerController->FireAction)
+			{
+				EnhancedInput->BindAction(PlayerController->FireAction, ETriggerEvent::Started, this, &ASCHCharacter::Fire);
+			}
+
+			if (PlayerController->ReloadAction)
+			{
+				EnhancedInput->BindAction(PlayerController->ReloadAction, ETriggerEvent::Started, this, &ASCHCharacter::Reload);
 			}
 		}
 	}
@@ -144,7 +181,71 @@ void ASCHCharacter::ProneEnd(const FInputActionValue& Value)
 		GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	}
 }
+void ASCHCharacter::PickUp(const FInputActionValue& Value)
+{
+	if (!NearByItem) return;
+	//Overlap Event 발생 && ItemLineTrace 충돌했을 때 
+	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(); 
+	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
+	
+	if (NearByItem == LookItem)
+	{
+		NearByItem->OnPickup(this);
+		NearByItem = nullptr;
+	}
+}
+void ASCHCharacter::Fire(const FInputActionValue& Value)
+{
+	UAnimInstance* AnimInstance = SkeletalComp->GetAnimInstance();
+	if (EquipWeaponMesh->IsVisible())
+	{
+		if (BulletTraceComponent)
+		{
+			if (CurrentAmmoCount <= 0) {
+				GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("No Ammo")));
+				return; 
+			}
+			else
+			{
+				BulletTraceComponent->PerformBulletTrace();
+				AnimInstance->Montage_Play(G_ShotMontage); 
+				AnimInstance->Montage_Play(P_ShotMontage);
+				CurrentAmmoCount--; 
+			}
+		}
+	}
+}
+void ASCHCharacter::Reload(const FInputActionValue& Value)
+{
+	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("ReLoad Function")));
 
+	UAnimInstance* AnimArmInstance = SkeletalComp->GetAnimInstance();
+	UAnimInstance* AnimGunInstance = EquipWeaponMesh->GetAnimInstance(); 
+
+	//탄창 X  
+	if (TotalAmmoBox.Num() == 0)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("Empty AmmoBox")));
+		AnimArmInstance->Montage_Play(P_ReloadEmptyMontage);
+		AnimGunInstance->Montage_Play(G_ReloadEmptyMontage);
+		return; 
+	}
+	//현재 총알 >= 최대 총알 
+	/*if (CurrentAmmoCount >= AmmoBox->MaxAmmoCount)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("Full Ammo")));
+		return; 
+	}*/
+	AnimArmInstance->Montage_Play(P_ReloadMontage);
+	AnimGunInstance->Montage_Play(G_ReloadMontage);
+	//장전 중에 이동 또는 사격 멈추기 - 추후 구현 
+	//Reloading 구현 
+	CurrentAmmoCount = 7;
+}
+int32 ASCHCharacter::GetAmmoBoxIndex() const 
+{
+	return TotalAmmoBox.Num(); 
+}
 void ASCHCharacter::AddHealth(float Amount)
 {
 	Health = FMath::Clamp(Health + Amount, 0.0f, MaxHealth);
@@ -153,4 +254,3 @@ void ASCHCharacter::AddStamina(float Amount)
 {
 	Stamina = FMath::Clamp(Stamina + Amount, 0.0f, MaxStamina);
 }
-

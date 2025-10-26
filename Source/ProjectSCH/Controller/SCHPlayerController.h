@@ -6,7 +6,6 @@
 
 class UInputMappingContext;
 class UInputAction;
-class ULineTraceComp;
 
 UCLASS()
 class PROJECTSCH_API ASCHPlayerController : public APlayerController
@@ -15,11 +14,6 @@ class PROJECTSCH_API ASCHPlayerController : public APlayerController
 	
 public:
 	ASCHPlayerController();
-
-	virtual void Tick(float DeltaTime) override;
-
-	UPROPERTY()
-	ULineTraceComp* LineTraceComp;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
 	UInputMappingContext* InputMappingContext;
@@ -33,7 +27,12 @@ public:
 	UInputAction* CrouchAction;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
 	UInputAction* ProneAction;
-
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
+	UInputAction* PickUpAction;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
+	UInputAction* FireAction; 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
+	UInputAction* ReloadAction; 
 protected:
 	virtual void BeginPlay() override;
 };
