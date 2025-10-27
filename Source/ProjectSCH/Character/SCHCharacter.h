@@ -7,9 +7,15 @@
 class USpringArmComponent;
 class UCameraComponent;
 class UCapsuleComponent;
-class USkeletalMeshComponent;
-class USpotLightComponent;
 struct FInputActionValue;
+class USpotLightComponent;
+class AHealingItem;
+class AStaminaItem; 
+class USkeletalMeshComponent;
+class UBulletTraceComponent;
+class ABaseItem;
+class UItemeTraceComponent;
+class AAmmoBoxItem;
 
 UCLASS()
 class PROJECTSCH_API ASCHCharacter : public ACharacter
@@ -17,7 +23,6 @@ class PROJECTSCH_API ASCHCharacter : public ACharacter
 	GENERATED_BODY()
 
 public:
-
 	ASCHCharacter();
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
@@ -27,9 +32,16 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	UCapsuleComponent* CapsuleComp;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
-	USkeletalMeshComponent* SkeletalComp; 
+	USkeletalMeshComponent* SkeletalComp;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
+	USkeletalMeshComponent* EquipWeaponMesh;
+	UPROPERTY()
+	UBulletTraceComponent* BulletTraceComponent;
+	UPROPERTY()
+	UItemeTraceComponent* ItemeTraceComponent;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HandLight")
 	USpotLightComponent* HandLight;
+
 
 protected:
 	virtual void BeginPlay() override;
@@ -53,14 +65,15 @@ protected:
 	UFUNCTION()
 	void ProneEnd(const FInputActionValue& Value);
 	UFUNCTION()
+	void PickUp(const FInputActionValue& Value);
+	UFUNCTION()
+	void Fire(const FInputActionValue& Value);
+	UFUNCTION()
 	void Reload(const FInputActionValue& Value);
 	UFUNCTION()
 	void ZoomStart(const FInputActionValue& Value);
 	UFUNCTION()
 	void ZoomEnd(const FInputActionValue& Value);
-	UFUNCTION()
-	void Fire(const FInputActionValue& Value);
-
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
 	float DelayBeforeBlink; // 라이트 깜빡이기 까지 지연 시간
@@ -74,6 +87,40 @@ protected:
 	float CrouchedHalfHeight;
 
 public:
+	UFUNCTION()
+	void AddHealth(float Amount);
+	UFUNCTION()
+	void AddStamina(float Amount);
+	UFUNCTION()
+	int32 GetAmmoBoxIndex() const;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
+	float Health;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
+	float Stamina;
+	UPROPERTY(VisibleAnywhere, Category = "Status")
+	float MaxHealth; 
+	UPROPERTY(VisibleAnywhere, Category = "Status")
+	float MaxStamina;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon")
+	int32 CurrentAmmoCount; 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
+	TArray<int32> TotalAmmoBox;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
+	int32 MaxAmmoCount;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
+	TObjectPtr<UAnimMontage> P_ShotMontage;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
+	TObjectPtr<UAnimMontage> G_ShotMontage;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
+	TObjectPtr<UAnimMontage> P_ReloadEmptyMontage;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
+	TObjectPtr<UAnimMontage> G_ReloadEmptyMontage;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
+	TObjectPtr<UAnimMontage> P_ReloadMontage;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
+	TObjectPtr<UAnimMontage> G_ReloadMontage;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MoveSpeed")
 	float WalkSpeed;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MoveSpeed")
@@ -82,16 +129,15 @@ public:
 	float CrouchSpeed;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MoveSpeed")
 	float ProneSpeed;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Crouch")
-	FVector CrouchEyeOffset;
-
-
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mouse")
 	float MouseSpeed;
 
-	UFUNCTION(BlueprintCallable, Category = "SpotLight")
-	void PickUpPistol();
+	ABaseItem* NearByItem;
+
+public:
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Crouch")
+	FVector CrouchEyeOffset;
 
 private:
 
@@ -112,5 +158,4 @@ private:
 	float CurrentHalfHeight;
 	float CapsuleInterpSpeed;
 	bool bIsCrouchingSmooth;
-
-	};
+};

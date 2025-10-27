@@ -1,5 +1,3 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
 
 #include "AI/BTTask_MeleeAttack.h"
 #include "BossAIController.h"
@@ -42,40 +40,39 @@ EBTNodeResult::Type UBTTask_MeleeAttack::ExecuteTask(UBehaviorTreeComponent& Own
 		return EBTNodeResult::Failed;
 	}
 
-	// 타겟이 유효한지 마지막으로 확인
 	AActor* TargetActor = Cast<AActor>(Blackboard->GetValueAsObject(TEXT("TargetActor")));
 	if (!TargetActor)
 	{
 		return EBTNodeResult::Failed;
 	}
 
-	// 공격 전, 타겟을 바라보도록 즉시 회전 (선택 사항이지만 추천)
+	// 공격 전 타겟을 바라보도록 즉시 회전
 	FVector DirectionToTarget = (TargetActor->GetActorLocation() - BossPawn->GetActorLocation()).GetSafeNormal();
 	FRotator LookAtRotation = FRotator(0, DirectionToTarget.Rotation().Yaw, 0);
 	BossPawn->SetActorRotation(LookAtRotation);
 
-	// 델리게이트 바인딩: 캐릭터의 공격이 끝나면 OnAttackMontageEnded 함수 호출
-	// BossPawn->OnAttackFinished.AddDynamic(this, &UBTTask_MeleeAttack::OnAttackMontageEnded);
+	// 델리게이트 바인딩 - 캐릭터의 공격이 끝나면 OnAttackMontageEnded 함수 호출
+	BossPawn->OnAttackFinished.AddDynamic(this, &UBTTask_MeleeAttack::OnAttackMontageEnded);
 
 	// 공격 실행
-	// BossPawn->Attack();
+	BossPawn->Attack();
 
-	// 즉시 종료하지 않고, OnAttackMontageEnded가 호출될 때까지 대기
+	// 즉시 종료하지 않고 OnAttackMontageEnded()가 호출될 때까지 대기
 	return EBTNodeResult::InProgress;
 }
 
 // 캐릭터로부터 공격이 끝났다는 신호(델리게이트)를 받았을 때 호출됨
 void UBTTask_MeleeAttack::OnAttackMontageEnded()
 {
-	// MyOwnerComp가 유효한지 확인 (AbortTask에 의해 이미 null이 되었을 수 있음)
+	// 유효성 체크 (AbortTask에 의해 이미 null이 되었을 수 있음)
 	if (MyOwnerComp)
 	{
-		// 델리게이트 해제 (중요!)
+		// 델리게이트 해제
 		if (AAIController* AIController = MyOwnerComp->GetAIOwner())
 		{
 			if (ABossDemoCharacter* BossPawn = Cast<ABossDemoCharacter>(AIController->GetPawn()))
 			{
-				// BossPawn->OnAttackFinished.RemoveDynamic(this, &UBTTask_MeleeAttack::OnAttackMontageEnded);
+				BossPawn->OnAttackFinished.RemoveDynamic(this, &UBTTask_MeleeAttack::OnAttackMontageEnded);
 			}
 		}
 
@@ -85,7 +82,7 @@ void UBTTask_MeleeAttack::OnAttackMontageEnded()
 	}
 }
 
-// Task가 중간에 중단되었을 때 (예: 플레이어가 시야에서 사라져 상위 노드가 바뀌었을 때)
+// Task가 중간에 중단되었을 때 (플레이어가 시야에서 사라져 상위 노드가 바뀌었을 때)
 EBTNodeResult::Type UBTTask_MeleeAttack::AbortTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
 	AAIController* AIController = OwnerComp.GetAIOwner();
@@ -95,10 +92,10 @@ EBTNodeResult::Type UBTTask_MeleeAttack::AbortTask(UBehaviorTreeComponent& Owner
 		if (BossPawn)
 		{
 			// 캐릭터의 공격 애니메이션을 중지시킴
-			// BossPawn->StopAttack();
+			BossPawn->StopAttack();
 
 			// 바인딩된 델리게이트 해제
-			// BossPawn->OnAttackFinished.RemoveDynamic(this, &UBTTask_MeleeAttack::OnAttackMontageEnded);
+			BossPawn->OnAttackFinished.RemoveDynamic(this, &UBTTask_MeleeAttack::OnAttackMontageEnded);
 		}
 	}
 
@@ -118,9 +115,12 @@ void UBTTask_MeleeAttack::OnTaskFinished(UBehaviorTreeComponent& OwnerComp, uint
 		{
 			if (ABossDemoCharacter* BossPawn = Cast<ABossDemoCharacter>(AIController->GetPawn()))
 			{
-				// BossPawn->OnAttackFinished.RemoveDynamic(this, &UBTTask_MeleeAttack::OnAttackMontageEnded);
+				BossPawn->OnAttackFinished.RemoveDynamic(this, &UBTTask_MeleeAttack::OnAttackMontageEnded);
 			}
 		}
 	}
+
+	// Behavior Tree에게 Task가 성공적으로 완료되었음을 알림
+	FinishLatentTask(*MyOwnerComp, EBTNodeResult::Succeeded);
 	MyOwnerComp = nullptr; // 정리
 }
