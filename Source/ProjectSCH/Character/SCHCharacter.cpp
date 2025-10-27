@@ -1,4 +1,4 @@
-﻿#include "Character/SCHCharacter.h"
+#include "Character/SCHCharacter.h"
 #include "Controller/SCHPlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Camera/CameraComponent.h"

@@ -1,4 +1,4 @@
-﻿#include "SCHPlayerController.h"
+#include "SCHPlayerController.h"
 #include "EnhancedInputSubsystems.h"
 
 
@@ -20,4 +20,3 @@ void ASCHPlayerController::BeginPlay()
 		}
 	}
 }
-
