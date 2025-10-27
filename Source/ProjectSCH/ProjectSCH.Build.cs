@@ -23,7 +23,18 @@ public class ProjectSCH : ModuleRules
 		PrivateDependencyModuleNames.AddRange(new string[] {  });
 		
 		PublicIncludePaths.AddRange(new string[] { "ProjectSCH" });
-
+		PublicIncludePaths.AddRange(new string[]
+		{
+			"ProjectSCH/Public",
+			"ProjectSCH/Public/Item",
+			"ProjectSCH/Public/Character"
+		});
+		PrivateIncludePaths.AddRange(new string[]
+		{
+			"ProjectSCH/Private",
+			"ProjectSCH/Private/Item",
+			"ProjectSCH/Private/Character"
+		});
 		// Uncomment if you are using Slate UI
 		// PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore" });
 		
