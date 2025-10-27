@@ -46,7 +46,7 @@ ASCHCharacter::ASCHCharacter()
 	ProneSpeed = 130.f;
 
 	NearByItem = nullptr;
-	
+	MaxAmmoCount = 7;
 	CurrentAmmoCount = 0;
 }
 
@@ -230,17 +230,24 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 		AnimGunInstance->Montage_Play(G_ReloadEmptyMontage);
 		return; 
 	}
-	//현재 총알 >= 최대 총알 
-	/*if (CurrentAmmoCount >= AmmoBox->MaxAmmoCount)
+	else //탄창 >= 1 
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("Full Ammo")));
-		return; 
-	}*/
+		for (int i = 0; i < MaxAmmoCount; ++i)
+		{
+			if (CurrentAmmoCount >= MaxAmmoCount)
+			{
+				GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("Full Ammo")));
+
+				return;
+			}
+			CurrentAmmoCount++;
+
+		}
+	}
 	AnimArmInstance->Montage_Play(P_ReloadMontage);
 	AnimGunInstance->Montage_Play(G_ReloadMontage);
 	//장전 중에 이동 또는 사격 멈추기 - 추후 구현 
 	//Reloading 구현 
-	CurrentAmmoCount = 7;
 }
 int32 ASCHCharacter::GetAmmoBoxIndex() const 
 {
