@@ -18,9 +18,9 @@ ABossAIController::ABossAIController()
 
 	// 시각(Sight) 세부 설정 객체 생성
 	SightConfig = CreateDefaultSubobject<UAISenseConfig_Sight>(TEXT("SightConfig"));
-	SightConfig->SightRadius = 700.0f; // 시야 거리 (타겟 인식)
-	SightConfig->LoseSightRadius = 1000.0f; // 소실 거리 (타겟 인식 해제)
-	SightConfig->PeripheralVisionAngleDegrees = 90.0f; // 시야각
+	SightConfig->SightRadius = 1000.0f; // 시야 거리 (타겟 인식)
+	SightConfig->LoseSightRadius = 1200.0f; // 소실 거리 (타겟 인식 해제)
+	SightConfig->PeripheralVisionAngleDegrees = 180.0f; // 시야각
 	SightConfig->SetMaxAge(5.0f); // 타겟 마지막 위치 기억 유지
 
 	// 감지 대상 설정
@@ -91,9 +91,9 @@ void ABossAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
 	{
 		// Blackboard에 정보 저장
 		BlackboardComponent->SetValueAsObject(TEXT("TargetActor"), Actor);
-		BlackboardComponent->SetValueAsBool(TEXT("CanSeeTarget"), true);
-		BlackboardComponent->SetValueAsVector(TEXT("TargetLastKnownLocation"), Actor->GetActorLocation());
-		BlackboardComponent->SetValueAsBool(TEXT("IsInvestigating"), false);
+		BlackboardComponent->SetValueAsBool(TEXT("CanSeeTarget"), true); // 추적 시작
+		BlackboardComponent->SetValueAsVector(TEXT("TargetLastKnownLocation"), Actor->GetActorLocation()); // 대상 발견 위치 저장 
+		BlackboardComponent->SetValueAsBool(TEXT("IsInvestigating"), false); // 조사 보류
 
 		UE_LOG(LogTemp, Warning, TEXT("[BossAIController] Saw Something! %s"), *Actor->GetName());
 
@@ -109,8 +109,9 @@ void ABossAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
 	}
 	else
 	{
-		BlackboardComponent->SetValueAsBool(TEXT("CanSeeTarget"), false);
-		BlackboardComponent->SetValueAsBool(TEXT("IsInvestigating"), true);
+		BlackboardComponent->SetValueAsVector(TEXT("TargetLastKnownLocation"), Actor->GetActorLocation()); // 대상 발견 위치 저장 
+		BlackboardComponent->SetValueAsBool(TEXT("CanSeeTarget"), false); // 추적 종료
+		BlackboardComponent->SetValueAsBool(TEXT("IsInvestigating"), true); // 조사 시작
 
 		UE_LOG(LogTemp, Warning, TEXT("[BossAIController] Missed it! %s"), *Actor->GetName());
 

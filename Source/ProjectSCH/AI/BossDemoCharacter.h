@@ -1,4 +1,3 @@
-// Fill out your copyright notice in the Description page of Project Settings.
 
 #pragma once
 
@@ -6,6 +5,9 @@
 #include "GameFramework/Character.h"
 #include "Perception/AIPerceptionStimuliSourceComponent.h"
 #include "BossDemoCharacter.generated.h"
+
+// 공격 애니메이션이 완료되었을 때 브로드캐스트할 델리게이트
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAttackFinishedDelegate);
 
 UCLASS()
 class PROJECTSCH_API ABossDemoCharacter : public ACharacter
@@ -22,14 +24,22 @@ public:
     UPROPERTY(EditAnywhere, Category = "AI")
     float RunSpeed = 600.0f; // 달리기 속도
 
-    void SetMovementSpeed(float NewSpeed);
+    void SetMovementSpeed(float NewSpeed); // 속도 제어 함수
+
+    // 공격 완료 시 브로드캐스트할 델리게이트
+    UPROPERTY(BlueprintAssignable, Category = "Combat")
+    FAttackFinishedDelegate OnAttackFinished;
+
+    // 공격 함수
+    UFUNCTION(BlueprintCallable, Category = "Combat")
+    void Attack();
+
+    // 공격 중지 함수 (BT에서 Abort 시 호출)
+    UFUNCTION(BlueprintCallable, Category = "Combat")
+    void StopAttack();
 
     //// Actor의 TakeDamage 함수 재정의 (override)
     //virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
-
-    //// 공격 함수
-    //UFUNCTION(BlueprintCallable, Category = "Combat")
-    //void Attack();
 
     //// 보스 사망 확인
     //UFUNCTION(BlueprintPure, Category = "Status")
@@ -57,10 +67,14 @@ private:
     //float MaxHealth;
     //UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Status", meta = (AllowPrivateAccess = "true"))
     //float CurrentHealth;
-    //
-    //// 전투
-    //UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat", meta = (AllowPrivateAccess = "true"))
-    //UAnimMontage* AttackMontage;
+
+    // 전투
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat", meta = (AllowPrivateAccess = "true"))
+    UAnimMontage* AttackMontage; // 공격 애니메이션 몽타주
+
+    // 몽타주 종료 시 호출될 함수
+    UFUNCTION()
+    void OnMontageEnded(UAnimMontage* Montage, bool bInterrupted);
 
     //UFUNCTION()
     //void Die();
