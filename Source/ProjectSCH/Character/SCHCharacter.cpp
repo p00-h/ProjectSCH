@@ -1,10 +1,12 @@
-#include "Character/SCHCharacter.h"
+﻿#include "Character/SCHCharacter.h"
 #include "Controller/SCHPlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "EnhancedInputComponent.h"
+#include "Components/SpotLightComponent.h"
+#include "TimerManager.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "LineTrace/BulletTraceComponent.h"
 #include "LineTrace/ItemeTraceComponent.h"
@@ -28,6 +30,10 @@ ASCHCharacter::ASCHCharacter()
 	SkeletalComp = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("SkeletalComp"));
 	SkeletalComp->SetupAttachment(Camera);
 	
+	HandLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("HandLight"));
+	HandLight->SetupAttachment(SkeletalComp);
+	HandLight->SetVisibility(true);
+
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = true;
 	bUseControllerRotationRoll = false;
@@ -76,6 +82,47 @@ void ASCHCharacter::BeginPlay()
 		ECC_GameTraceChannel2,
 		ECollisionResponse::ECR_Overlap
 	);
+
+	UCharacterMovementComponent* MoveComp = GetCharacterMovement();
+	if (MoveComp)
+	{
+		MoveComp->BrakingDecelerationWalking = 800.f;
+		MoveComp->BrakingFrictionFactor = 0.8f;
+		MoveComp->GroundFriction = 5.0f;
+		MoveComp->MaxAcceleration = 800.f;
+	}
+
+	if (HandLight)
+	{
+		HandLight->SetVisibility(true);
+		LightOn = false;
+	}
+
+	UCapsuleComponent* Capsule = GetCapsuleComponent();
+	if (Capsule)
+	{
+		DefaultHalfHeight = Capsule->GetUnscaledCapsuleHalfHeight();
+		CurrentHalfHeight = DefaultHalfHeight;
+		TargetHalfHeight = DefaultHalfHeight;
+	}
+}
+
+void ASCHCharacter::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	UCapsuleComponent* Capsule = GetCapsuleComponent();
+	if (Capsule)
+	{
+		CurrentHalfHeight = FMath::FInterpTo(CurrentHalfHeight, TargetHalfHeight, DeltaTime, CapsuleInterpSpeed);
+		Capsule->SetCapsuleHalfHeight(CurrentHalfHeight, true);
+
+		FRotator FixedRot = Capsule->GetComponentRotation();
+		FixedRot.Pitch = 0.f;
+		FixedRot.Roll = 0.f;
+		Capsule->SetWorldRotation(FixedRot);
+	}
+
 }
 
 void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -133,22 +180,31 @@ void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 
 void ASCHCharacter::Walk(const FInputActionValue& Value)
 {
-	FVector WalkInput = Value.Get<FVector>();
-	if (!FMath::IsNearlyZero(WalkInput.X))
+	FVector2D MoveInput = Value.Get<FVector2D>();
+
+	if (Controller == nullptr) return;
+
+	const FRotator ControlRot = Controller->GetControlRotation();
+	const FRotator YawRot(0.f, ControlRot.Yaw, 0.f);
+
+	const FVector ForwardDir = FRotationMatrix(YawRot).GetUnitAxis(EAxis::X);
+	const FVector RightDir = FRotationMatrix(YawRot).GetUnitAxis(EAxis::Y);
+
+	if (!FMath::IsNearlyZero(MoveInput.Y))
 	{
-		AddMovementInput(GetActorForwardVector(), WalkInput.X);
+		AddMovementInput(ForwardDir, MoveInput.Y);
 	}
-	if (!FMath::IsNearlyZero(WalkInput.Y))
+	if (!FMath::IsNearlyZero(MoveInput.X))
 	{
-		AddMovementInput(GetActorRightVector(), WalkInput.Y);
+		AddMovementInput(RightDir, MoveInput.X);
 	}
 }
 
 void ASCHCharacter::Look(const FInputActionValue& Value)
 {
 	FVector2D LookInput = Value.Get<FVector2D>();
-	AddControllerYawInput(LookInput.X);
-	AddControllerPitchInput(LookInput.Y);
+	AddControllerYawInput(LookInput.X * GetWorld()->DeltaTimeSeconds * MouseSpeed);
+	AddControllerPitchInput(LookInput.Y * GetWorld()->DeltaTimeSeconds * MouseSpeed);
 }
 
 void ASCHCharacter::SprintStart(const FInputActionValue& Value)
@@ -173,6 +229,10 @@ void ASCHCharacter::CrouchStart(const FInputActionValue& Value)
 	{
 		GetCharacterMovement()->MaxWalkSpeed = CrouchSpeed;
 	}
+
+	TargetHalfHeight = CrouchedHalfHeight;
+	bIsCrouchingSmooth = true;
+	bIsCrouched = true;
 }
 
 void ASCHCharacter::CrouchEnd(const FInputActionValue& Value)
@@ -181,6 +241,10 @@ void ASCHCharacter::CrouchEnd(const FInputActionValue& Value)
 	{
 		GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	}
+
+	TargetHalfHeight = DefaultHalfHeight;
+	bIsCrouchingSmooth = false;
+	bIsCrouched = false;
 }
 
 void ASCHCharacter::ProneStart(const FInputActionValue& Value)
@@ -198,6 +262,7 @@ void ASCHCharacter::ProneEnd(const FInputActionValue& Value)
 		GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	}
 }
+
 void ASCHCharacter::PickUp(const FInputActionValue& Value)
 {
 	if (!NearByItem) return;
@@ -211,6 +276,7 @@ void ASCHCharacter::PickUp(const FInputActionValue& Value)
 		NearByItem = nullptr;
 	}
 }
+
 void ASCHCharacter::Fire(const FInputActionValue& Value)
 {
 	UAnimInstance* AnimInstance = SkeletalComp->GetAnimInstance();
@@ -232,6 +298,7 @@ void ASCHCharacter::Fire(const FInputActionValue& Value)
 		}
 	}
 }
+
 void ASCHCharacter::Reload(const FInputActionValue& Value)
 {
 	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("ReLoad Function")));
@@ -266,15 +333,82 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 	//장전 중에 이동 또는 사격 멈추기 - 추후 구현 
 	//Reloading 구현 
 }
+
+void ASCHCharacter::ZoomStart(const FInputActionValue& Value)
+{
+}
+
+void ASCHCharacter::ZoomEnd(const FInputActionValue& Value)
+{
+}
+
 int32 ASCHCharacter::GetAmmoBoxIndex() const 
 {
 	return TotalAmmoBox.Num(); 
 }
+
 void ASCHCharacter::AddHealth(float Amount)
 {
 	Health = FMath::Clamp(Health + Amount, 0.0f, MaxHealth);
 }
+
 void ASCHCharacter::AddStamina(float Amount)
 {
 	Stamina = FMath::Clamp(Stamina + Amount, 0.0f, MaxStamina);
+}
+
+void ASCHCharacter::BeginBlinkSequence()
+{
+	if (!HandLight || !GetWorld())
+	{
+		return;
+	}
+
+	IsBlinking = true;
+	LightOn = false;
+	HandLight->SetVisibility(false);
+
+	GetWorld()->GetTimerManager().SetTimer(TimerHandle_Blink, this, &ASCHCharacter::ToggleHandLight, BlinkInterval, true);
+	GetWorld()->GetTimerManager().SetTimer(TimerHandle_EndBlink, this, &ASCHCharacter::FinishBlinkSequence, BlinkDuration, false);
+}
+
+void ASCHCharacter::ToggleHandLight()
+{
+	if (!HandLight) return;
+
+	LightOn = !LightOn;
+	HandLight->SetVisibility(LightOn);
+}
+
+void ASCHCharacter::FinishBlinkSequence()
+{
+	if (!HandLight || !GetWorld()) return;
+
+	GetWorld()->GetTimerManager().ClearTimer(TimerHandle_Blink);
+	GetWorld()->GetTimerManager().ClearTimer(TimerHandle_EndBlink);
+	GetWorld()->GetTimerManager().ClearTimer(TimerHandle_Delay);
+
+	IsBlinking = false;
+
+	if (bEndStateOn)
+	{
+		HandLight->SetVisibility(true);
+		LightOn = true;
+	}
+	else
+	{
+		HandLight->SetVisibility(false);
+		LightOn = false;
+	}
+}
+
+void ASCHCharacter::ClearBlinkTimers()
+{
+	if (GetWorld())
+	{
+		GetWorld()->GetTimerManager().ClearTimer(TimerHandle_Delay);
+		GetWorld()->GetTimerManager().ClearTimer(TimerHandle_Blink);
+		GetWorld()->GetTimerManager().ClearTimer(TimerHandle_EndBlink);
+	}
+	IsBlinking = false;
 }

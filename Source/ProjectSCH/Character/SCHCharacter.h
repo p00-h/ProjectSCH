@@ -1,14 +1,14 @@
-#pragma once
+﻿#pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "SCHCharacter.generated.h"
 
-
 class USpringArmComponent;
 class UCameraComponent;
 class UCapsuleComponent;
 struct FInputActionValue;
+class USpotLightComponent;
 class AHealingItem;
 class AStaminaItem; 
 class USkeletalMeshComponent;
@@ -39,8 +39,13 @@ public:
 	UBulletTraceComponent* BulletTraceComponent;
 	UPROPERTY()
 	UItemeTraceComponent* ItemeTraceComponent;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HandLight")
+	USpotLightComponent* HandLight;
+
+
 protected:
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
 	UFUNCTION()
@@ -65,6 +70,10 @@ protected:
 	void Fire(const FInputActionValue& Value);
 	UFUNCTION()
 	void Reload(const FInputActionValue& Value);
+	UFUNCTION()
+	void ZoomStart(const FInputActionValue& Value);
+	UFUNCTION()
+	void ZoomEnd(const FInputActionValue& Value);
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
 	float DelayBeforeBlink; // 라이트 깜빡이기 까지 지연 시간
@@ -120,6 +129,8 @@ public:
 	float CrouchSpeed;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MoveSpeed")
 	float ProneSpeed;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mouse")
+	float MouseSpeed;
 
 	ABaseItem* NearByItem;
 
@@ -127,13 +138,6 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Crouch")
 	FVector CrouchEyeOffset;
-
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mouse")
-	float MouseSpeed;
-
-	//UFUNCTION(BlueprintCallable, Category = "SpotLight")
-	//void PickUpPistol();
 
 private:
 
