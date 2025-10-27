@@ -9,7 +9,7 @@
 #include "LineTrace/BulletTraceComponent.h"
 #include "LineTrace/ItemeTraceComponent.h"
 #include "Item/Public/BaseItem.h"
-#include "AmmoBoxItem.h"
+#include "Item/Public/AmmoBoxItem.h"
 
 ASCHCharacter::ASCHCharacter()
 {
