@@ -1,5 +1,3 @@
-﻿// Fill out your copyright notice in the Description page of Project Settings.
-
 #pragma once
 
 #include "CoreMinimal.h"
@@ -8,9 +6,7 @@
 
 class UInputMappingContext;
 class UInputAction;
-/**
- * 
- */
+
 UCLASS()
 class PROJECTSCH_API ASCHPlayerController : public APlayerController
 {
@@ -32,12 +28,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
 	UInputAction* ProneAction;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
-	UInputAction* ReloadAction;
+	UInputAction* PickUpAction;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
-	UInputAction* ZoomAction;
+	UInputAction* FireAction; 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
-	UInputAction* FireAction;
-
+	UInputAction* ReloadAction; 
 protected:
 	virtual void BeginPlay() override;
 };
