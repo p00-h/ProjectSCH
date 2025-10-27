@@ -12,16 +12,12 @@ ASCHCharacter::ASCHCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
 
-	//CapsuleComp = CreateDefaultSubobject<UCapsuleComponent>(TEXT("CapsuleComp"));
-	//CapsuleComp->SetupAttachment(RootComponent);
-
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
-	//SpringArm->SetupAttachment(CapsuleComp);
 	SpringArm->SetupAttachment(GetCapsuleComponent());
 	SpringArm->bUsePawnControlRotation = true;
 	SpringArm->bDoCollisionTest = false;
-	SpringArm->ProbeSize = 12.0f; // 충돌 감지 구체 크기
-	SpringArm->ProbeChannel = ECC_Camera; // 카메라 충돌용 채널
+	SpringArm->ProbeSize = 12.0f;
+	SpringArm->ProbeChannel = ECC_Camera;
 
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->SetupAttachment(SpringArm);
@@ -37,10 +33,10 @@ ASCHCharacter::ASCHCharacter()
 	bUseControllerRotationYaw = true;
 	bUseControllerRotationRoll = false;
 
-	WalkSpeed = 300.f;
+	WalkSpeed = 200.f;
 	SprintSpeed = 450.f;
-	CrouchSpeed = 160.f;
-	ProneSpeed = 130.f;
+	CrouchSpeed = 130.f;
+	ProneSpeed = 100.f;
 	CrouchEyeOffset = FVector(0.f);
 	MouseSpeed = 20.f;
 
