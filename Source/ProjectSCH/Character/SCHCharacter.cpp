@@ -4,31 +4,32 @@
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "EnhancedInputComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "TimerManager.h"
-#include "EnhancedInputComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "LineTrace/BulletTraceComponent.h"
+#include "LineTrace/ItemeTraceComponent.h"
+#include "Item/Public/BaseItem.h"
+#include "AmmoBoxItem.h"
 
 ASCHCharacter::ASCHCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
 
-	//CapsuleComp = CreateDefaultSubobject<UCapsuleComponent>(TEXT("CapsuleComp"));
-	//CapsuleComp->SetupAttachment(RootComponent);
-
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
-	//SpringArm->SetupAttachment(CapsuleComp);
 	SpringArm->SetupAttachment(GetCapsuleComponent());
 	SpringArm->bUsePawnControlRotation = true;
 	SpringArm->bDoCollisionTest = false;
-	SpringArm->ProbeSize = 12.0f; // 충돌 감지 구체 크기
-	SpringArm->ProbeChannel = ECC_Camera; // 카메라 충돌용 채널
+	SpringArm->ProbeSize = 12.0f;
+	SpringArm->ProbeChannel = ECC_Camera;
 
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->SetupAttachment(SpringArm);
-			
+
 	SkeletalComp = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("SkeletalComp"));
 	SkeletalComp->SetupAttachment(Camera);
-
+	
 	HandLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("HandLight"));
 	HandLight->SetupAttachment(SkeletalComp);
 	HandLight->SetVisibility(true);
@@ -37,10 +38,10 @@ ASCHCharacter::ASCHCharacter()
 	bUseControllerRotationYaw = true;
 	bUseControllerRotationRoll = false;
 
-	WalkSpeed = 300.f;
+	WalkSpeed = 200.f;
 	SprintSpeed = 450.f;
-	CrouchSpeed = 160.f;
-	ProneSpeed = 130.f;
+	CrouchSpeed = 130.f;
+	ProneSpeed = 100.f;
 	CrouchEyeOffset = FVector(0.f);
 	MouseSpeed = 20.f;
 
@@ -59,12 +60,28 @@ ASCHCharacter::ASCHCharacter()
 	TargetHalfHeight = 0.f;
 	bIsCrouchingSmooth = false;
 
+	EquipWeaponMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("EquipWeaponMesh"));
+	EquipWeaponMesh->SetupAttachment(SkeletalComp,TEXT("WeaponSocket"));
+	EquipWeaponMesh->SetVisibility(false);
+	
+
+	BulletTraceComponent = CreateDefaultSubobject<UBulletTraceComponent>(TEXT("BulletTraceComp"));
+	ItemeTraceComponent = CreateDefaultSubobject<UItemeTraceComponent>(TEXT("LineTraceComp"));
+
+	NearByItem = nullptr;
+	MaxAmmoCount = 7;
+	CurrentAmmoCount = 0;
 }
 
 void ASCHCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+	GetCapsuleComponent()->SetCollisionResponseToChannel(
+		//Collision Profile -> Item Channel에 대해 Overlap  
+		ECC_GameTraceChannel2,
+		ECollisionResponse::ECR_Overlap
+	);
 
 	UCharacterMovementComponent* MoveComp = GetCharacterMovement();
 	if (MoveComp)
@@ -88,7 +105,6 @@ void ASCHCharacter::BeginPlay()
 		CurrentHalfHeight = DefaultHalfHeight;
 		TargetHalfHeight = DefaultHalfHeight;
 	}
-
 }
 
 void ASCHCharacter::Tick(float DeltaTime)
@@ -144,20 +160,19 @@ void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 				EnhancedInput->BindAction(PlayerController->ProneAction, ETriggerEvent::Completed, this, &ASCHCharacter::ProneEnd);
 			}
 
-			if (PlayerController->ReloadAction)
+			if (PlayerController->PickUpAction)
 			{
-				EnhancedInput->BindAction(PlayerController->ReloadAction, ETriggerEvent::Triggered, this, &ASCHCharacter::Reload);
-			}
-
-			if (PlayerController->ZoomAction)
-			{
-				EnhancedInput->BindAction(PlayerController->ZoomAction, ETriggerEvent::Started, this, &ASCHCharacter::ZoomStart);
-				EnhancedInput->BindAction(PlayerController->ZoomAction, ETriggerEvent::Completed, this, &ASCHCharacter::ZoomEnd);
+				EnhancedInput->BindAction(PlayerController->PickUpAction, ETriggerEvent::Started, this, &ASCHCharacter::PickUp);
 			}
 
 			if (PlayerController->FireAction)
 			{
-				EnhancedInput->BindAction(PlayerController->FireAction, ETriggerEvent::Triggered, this, &ASCHCharacter::Fire);
+				EnhancedInput->BindAction(PlayerController->FireAction, ETriggerEvent::Started, this, &ASCHCharacter::Fire);
+			}
+
+			if (PlayerController->ReloadAction)
+			{
+				EnhancedInput->BindAction(PlayerController->ReloadAction, ETriggerEvent::Started, this, &ASCHCharacter::Reload);
 			}
 		}
 	}
@@ -248,8 +263,75 @@ void ASCHCharacter::ProneEnd(const FInputActionValue& Value)
 	}
 }
 
+void ASCHCharacter::PickUp(const FInputActionValue& Value)
+{
+	if (!NearByItem) return;
+	//Overlap Event 발생 && ItemLineTrace 충돌했을 때 
+	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(); 
+	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
+	
+	if (NearByItem == LookItem)
+	{
+		NearByItem->OnPickup(this);
+		NearByItem = nullptr;
+	}
+}
+
+void ASCHCharacter::Fire(const FInputActionValue& Value)
+{
+	UAnimInstance* AnimInstance = SkeletalComp->GetAnimInstance();
+	if (EquipWeaponMesh->IsVisible())
+	{
+		if (BulletTraceComponent)
+		{
+			if (CurrentAmmoCount <= 0) {
+				GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("No Ammo")));
+				return; 
+			}
+			else
+			{
+				BulletTraceComponent->PerformBulletTrace();
+				AnimInstance->Montage_Play(G_ShotMontage); 
+				AnimInstance->Montage_Play(P_ShotMontage);
+				CurrentAmmoCount--; 
+			}
+		}
+	}
+}
+
 void ASCHCharacter::Reload(const FInputActionValue& Value)
 {
+	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("ReLoad Function")));
+
+	UAnimInstance* AnimArmInstance = SkeletalComp->GetAnimInstance();
+	UAnimInstance* AnimGunInstance = EquipWeaponMesh->GetAnimInstance(); 
+
+	//탄창 X  
+	if (TotalAmmoBox.Num() == 0)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("Empty AmmoBox")));
+		AnimArmInstance->Montage_Play(P_ReloadEmptyMontage);
+		AnimGunInstance->Montage_Play(G_ReloadEmptyMontage);
+		return; 
+	}
+	else //탄창 >= 1 
+	{
+		for (int i = 0; i < MaxAmmoCount; ++i)
+		{
+			if (CurrentAmmoCount >= MaxAmmoCount)
+			{
+				GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("Full Ammo")));
+
+				return;
+			}
+			CurrentAmmoCount++;
+
+		}
+	}
+	AnimArmInstance->Montage_Play(P_ReloadMontage);
+	AnimGunInstance->Montage_Play(G_ReloadMontage);
+	//장전 중에 이동 또는 사격 멈추기 - 추후 구현 
+	//Reloading 구현 
 }
 
 void ASCHCharacter::ZoomStart(const FInputActionValue& Value)
@@ -260,23 +342,19 @@ void ASCHCharacter::ZoomEnd(const FInputActionValue& Value)
 {
 }
 
-void ASCHCharacter::Fire(const FInputActionValue& Value)
+int32 ASCHCharacter::GetAmmoBoxIndex() const 
 {
+	return TotalAmmoBox.Num(); 
 }
 
-void ASCHCharacter::PickUpPistol()
+void ASCHCharacter::AddHealth(float Amount)
 {
-	if (IsBlinking || LightOn)
-	{
-		return;
-	}
+	Health = FMath::Clamp(Health + Amount, 0.0f, MaxHealth);
+}
 
-	ClearBlinkTimers();
-
-	if (GetWorld())
-	{
-		GetWorld()->GetTimerManager().SetTimer(TimerHandle_Delay, this, &ASCHCharacter::BeginBlinkSequence, DelayBeforeBlink, false);
-	}
+void ASCHCharacter::AddStamina(float Amount)
+{
+	Stamina = FMath::Clamp(Stamina + Amount, 0.0f, MaxStamina);
 }
 
 void ASCHCharacter::BeginBlinkSequence()
@@ -300,8 +378,6 @@ void ASCHCharacter::ToggleHandLight()
 
 	LightOn = !LightOn;
 	HandLight->SetVisibility(LightOn);
-
-	UE_LOG(LogTemp, Verbose, TEXT("HandLight Toggle: %s"), LightOn ? TEXT("On") : TEXT("Off"));
 }
 
 void ASCHCharacter::FinishBlinkSequence()
@@ -324,8 +400,6 @@ void ASCHCharacter::FinishBlinkSequence()
 		HandLight->SetVisibility(false);
 		LightOn = false;
 	}
-
-	UE_LOG(LogTemp, Log, TEXT("HandLight finished blinking. Final state: %s"), LightOn ? TEXT("On") : TEXT("Off"));
 }
 
 void ASCHCharacter::ClearBlinkTimers()
@@ -338,4 +412,3 @@ void ASCHCharacter::ClearBlinkTimers()
 	}
 	IsBlinking = false;
 }
-
