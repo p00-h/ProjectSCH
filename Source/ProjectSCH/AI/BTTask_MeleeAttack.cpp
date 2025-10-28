@@ -5,6 +5,7 @@
 #include "BehaviorTree/BlackboardComponent.h"
 #include "AIController.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "BehaviorTree/BehaviorTreeComponent.h"
 
 UBTTask_MeleeAttack::UBTTask_MeleeAttack()
@@ -50,6 +51,12 @@ EBTNodeResult::Type UBTTask_MeleeAttack::ExecuteTask(UBehaviorTreeComponent& Own
 	FVector DirectionToTarget = (TargetActor->GetActorLocation() - BossPawn->GetActorLocation()).GetSafeNormal();
 	FRotator LookAtRotation = FRotator(0, DirectionToTarget.Rotation().Yaw, 0);
 	BossPawn->SetActorRotation(LookAtRotation);
+
+	// 공격의 Root Motion 제어를 위한 움직임 제어
+	if (UCharacterMovementComponent* MovementComponent = BossPawn->GetCharacterMovement())
+	{
+		MovementComponent->StopMovementKeepPathing();
+	}
 
 	// 델리게이트 바인딩 - 캐릭터의 공격이 끝나면 OnAttackMontageEnded 함수 호출
 	BossPawn->OnAttackFinished.AddDynamic(this, &UBTTask_MeleeAttack::OnAttackMontageEnded);
@@ -103,7 +110,7 @@ EBTNodeResult::Type UBTTask_MeleeAttack::AbortTask(UBehaviorTreeComponent& Owner
 	return EBTNodeResult::Aborted;
 }
 
-// Task가 어떤 이유로든 (Succeeded, Failed, Aborted) 종료될 때 호출
+// Task가 어떤 이유로든 (Succeeded, Failed, Aborted) 종료될 때 호출	
 void UBTTask_MeleeAttack::OnTaskFinished(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, EBTNodeResult::Type TaskResult)
 {
 	// AbortTask가 아닌 다른 이유로 종료되었는데(예: Succeeded)
@@ -120,7 +127,5 @@ void UBTTask_MeleeAttack::OnTaskFinished(UBehaviorTreeComponent& OwnerComp, uint
 		}
 	}
 
-	// Behavior Tree에게 Task가 성공적으로 완료되었음을 알림
-	FinishLatentTask(*MyOwnerComp, EBTNodeResult::Succeeded);
 	MyOwnerComp = nullptr; // 정리
 }
