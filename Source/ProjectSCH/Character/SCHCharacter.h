@@ -82,12 +82,16 @@ public:
 	float MaxHealth; 
 	UPROPERTY(VisibleAnywhere, Category = "Status")
 	float MaxStamina;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon")
-	int32 CurrentAmmoCount; 
+	int32 CurrentAmmoCount;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
-	TArray<int32> TotalAmmoBox;
+	TArray<int32> TotalAmmoBox;  
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
+	int32 NeedAmmo; 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
 	int32 MaxAmmoCount;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
 	TObjectPtr<UAnimMontage> P_ShotMontage;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")

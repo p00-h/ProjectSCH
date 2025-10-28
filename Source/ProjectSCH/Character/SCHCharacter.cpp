@@ -196,20 +196,21 @@ void ASCHCharacter::PickUp(const FInputActionValue& Value)
 }
 void ASCHCharacter::Fire(const FInputActionValue& Value)
 {
-	UAnimInstance* AnimInstance = SkeletalComp->GetAnimInstance();
+	UAnimInstance* AnimArmInstance = SkeletalComp->GetAnimInstance();
+	UAnimInstance* AnimGunInstance = EquipWeaponMesh->GetAnimInstance();
 	if (EquipWeaponMesh->IsVisible())
 	{
 		if (BulletTraceComponent)
 		{
-			if (CurrentAmmoCount <= 0) {
+			if (CurrentAmmoCount == 0) {
 				GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("No Ammo")));
 				return; 
 			}
 			else
 			{
 				BulletTraceComponent->PerformBulletTrace();
-				AnimInstance->Montage_Play(G_ShotMontage); 
-				AnimInstance->Montage_Play(P_ShotMontage);
+				AnimArmInstance->Montage_Play(G_ShotMontage);
+				AnimGunInstance->Montage_Play(P_ShotMontage);
 				CurrentAmmoCount--; 
 			}
 		}
@@ -217,37 +218,87 @@ void ASCHCharacter::Fire(const FInputActionValue& Value)
 }
 void ASCHCharacter::Reload(const FInputActionValue& Value)
 {
-	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("ReLoad Function")));
-
-	UAnimInstance* AnimArmInstance = SkeletalComp->GetAnimInstance();
-	UAnimInstance* AnimGunInstance = EquipWeaponMesh->GetAnimInstance(); 
-
-	//탄창 X  
-	if (TotalAmmoBox.Num() == 0)
+	//탄창 없을 떄 
+	if (TotalAmmoBox.Num() <= 0)
 	{
 		GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("Empty AmmoBox")));
-		AnimArmInstance->Montage_Play(P_ReloadEmptyMontage);
-		AnimGunInstance->Montage_Play(G_ReloadEmptyMontage);
-		return; 
 	}
-	else //탄창 >= 1 
+	//탄창 있을 떄  
+	else 
 	{
-		for (int i = 0; i < MaxAmmoCount; ++i)
+		//풀 장전 상태 
+		if (CurrentAmmoCount == MaxAmmoCount)
 		{
-			if (CurrentAmmoCount >= MaxAmmoCount)
+			GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("Full Ammo")));
+			return;
+		}; 
+
+		UAnimInstance* AnimArmInstance = SkeletalComp->GetAnimInstance();
+		UAnimInstance* AnimGunInstance = EquipWeaponMesh->GetAnimInstance();
+		//권총에 총알이 없을 때 - Reload Empty Montage  
+		if (CurrentAmmoCount == 0)
+		{
+			if (AnimArmInstance && P_ReloadEmptyMontage)
 			{
-				GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("Full Ammo")));
-
-				return;
+				AnimArmInstance->Montage_Play(P_ReloadEmptyMontage);
 			}
-			CurrentAmmoCount++;
+			if (AnimGunInstance && G_ReloadEmptyMontage)
+			{
+				AnimGunInstance->Montage_Play(G_ReloadEmptyMontage);
+			}
+		}
+		//권총에 총알이 있을 때 - Reload Montage  
+		else
+		{
+			if (AnimArmInstance && P_ReloadEmptyMontage)
+			{
+				AnimArmInstance->Montage_Play(P_ReloadMontage);
+			}
+			if (AnimGunInstance && G_ReloadEmptyMontage)
+			{
+				AnimGunInstance->Montage_Play(G_ReloadMontage);
+			}
+		}
 
+		NeedAmmo = MaxAmmoCount - CurrentAmmoCount;
+		int32 AmmoIndex = TotalAmmoBox.Num() - 1;
+		if (TotalAmmoBox.Num() == 1)
+		{
+			if (TotalAmmoBox[0] < NeedAmmo)
+			{
+				CurrentAmmoCount += TotalAmmoBox[0];
+				GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Red, FString::Printf(TEXT("탄창이 부족합니다. 총알: %d / %d"), MaxAmmoCount, CurrentAmmoCount));
+				TotalAmmoBox.RemoveAt(TotalAmmoBox.Num() - 1);
+				return; 
+			}
+			else
+			{
+				CurrentAmmoCount += NeedAmmo;
+				TotalAmmoBox[0] -= NeedAmmo; 
+				if (TotalAmmoBox[0] <= 0)
+					TotalAmmoBox.RemoveAt(0);
+			}
+		}
+		else
+		{
+			if (TotalAmmoBox[AmmoIndex] < NeedAmmo)
+			{
+				CurrentAmmoCount += TotalAmmoBox[AmmoIndex];
+				NeedAmmo -= TotalAmmoBox[AmmoIndex];
+				TotalAmmoBox.RemoveAt(TotalAmmoBox.Num() - 1);
+				CurrentAmmoCount += NeedAmmo;
+			}
+			else
+			{
+				CurrentAmmoCount += NeedAmmo;
+			}
+			TotalAmmoBox[TotalAmmoBox.Num() - 1] -= NeedAmmo;
+			if (TotalAmmoBox[TotalAmmoBox.Num() - 1] <= 0)
+			{
+				TotalAmmoBox.RemoveAt(TotalAmmoBox.Num() - 1);
+			}
 		}
 	}
-	AnimArmInstance->Montage_Play(P_ReloadMontage);
-	AnimGunInstance->Montage_Play(G_ReloadMontage);
-	//장전 중에 이동 또는 사격 멈추기 - 추후 구현 
-	//Reloading 구현 
 }
 int32 ASCHCharacter::GetAmmoBoxIndex() const 
 {
