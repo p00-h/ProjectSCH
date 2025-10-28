@@ -18,7 +18,7 @@ void UBulletTraceComponent::PerformBulletTrace()
 {
 	ASCHCharacter* Character = Cast<ASCHCharacter>(GetOwner());
 	ASCHPlayerController* PlayerController = Cast<ASCHPlayerController>(Character->GetController());
-	if (!PlayerController) return; 
+	if (!PlayerController || !Character) return; 
 
 	FVector CameraLocation = PlayerController->PlayerCameraManager->GetCameraLocation();
 	FRotator CameraRotation = PlayerController->PlayerCameraManager->GetCameraRotation(); 
@@ -50,6 +50,6 @@ void UBulletTraceComponent::PerformBulletTrace()
 
 void UBulletTraceComponent::DebugDrawLine(const FVector& Start, const FVector& End )
 {
-	DrawDebugLine(GetWorld(), Start, End, FColor::Blue, false, 5.0f, 0, 0.1f);
+	DrawDebugLine(GetWorld(), Start, End, FColor::Blue, false, 0.2f, 0, 0.1f);
 }
 

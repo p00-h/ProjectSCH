@@ -1,10 +1,9 @@
-#include "AmmoBoxItem.h"
+#include "Item/Public/AmmoBoxItem.h"
 #include "Character/SCHCharacter.h"
 
 AAmmoBoxItem::AAmmoBoxItem()
 {
 	ItemType = "AmmoBox";
-	MaxAmmoCount = 7; //장전 가능 총알
 }
 
 void AAmmoBoxItem::OnPickup(ASCHCharacter* Picker)
