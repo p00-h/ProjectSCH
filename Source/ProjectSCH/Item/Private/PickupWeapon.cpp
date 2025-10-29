@@ -3,6 +3,7 @@
 #include "Controller/SCHPlayerController.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Character/SCHCharacter.h"
+#include "Components/SpotLightComponent.h"
 #include "Blueprint/UserWidget.h"
 
 #include "TimerManager.h"
@@ -29,6 +30,8 @@ void APickupWeapon::OnPickup(ASCHCharacter* Picker)
 	{
 		//EquipWeapon Mesh ��Ÿ��  
 		Picker->EquipWeaponMesh->SetVisibility(true);
+		Picker->PistolLightMesh->SetVisibility(true);
+		Picker->SkeletalComp->SetVisibility(true);
 		AnimInstance->Montage_Play(P_RaiseMontage);
 	}
 	//���忡�� WeaponActor ����� 
