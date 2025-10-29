@@ -5,9 +5,9 @@
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "EnhancedInputComponent.h"
-#include "Components/SpotLightComponent.h"
-#include "TimerManager.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/SpotLightComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "LineTrace/BulletTraceComponent.h"
 #include "LineTrace/ItemeTraceComponent.h"
 #include "Item/Public/BaseItem.h"
@@ -29,14 +29,38 @@ ASCHCharacter::ASCHCharacter()
 
 	SkeletalComp = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("SkeletalComp"));
 	SkeletalComp->SetupAttachment(Camera);
-	
+
+	EquipWeaponMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("EquipWeaponMesh"));
+	EquipWeaponMesh->SetupAttachment(SkeletalComp, TEXT("WeaponSocket"));
+	EquipWeaponMesh->SetVisibility(false);
+
+	PistolLightMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PistolLight"));
+	PistolLightMesh->SetupAttachment(EquipWeaponMesh);
+	PistolLightMesh->SetVisibility(false);
+
 	HandLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("HandLight"));
-	HandLight->SetupAttachment(SkeletalComp);
-	HandLight->SetVisibility(true);
+	HandLight->SetupAttachment(EquipWeaponMesh, TEXT("PistolLight"));
+	HandLight->SetVisibility(false);
+
+	BulletTraceComponent = CreateDefaultSubobject<UBulletTraceComponent>(TEXT("BulletTraceComp"));
+	ItemeTraceComponent = CreateDefaultSubobject<UItemeTraceComponent>(TEXT("LineTraceComp"));
+
+	//카메라 1개로 테스트 진행을 위해 주석 처리
+	//ZoomCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("ZoomCamera"));
+	//ZoomCamera->SetupAttachment(GetCapsuleComponent());
+	//ZoomCamera->bUsePawnControlRotation = true;
 
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = true;
 	bUseControllerRotationRoll = false;
+
+	DelayBeforeBlink = 0.5f;
+	BlinkDuration = 2.f;
+	BlinkInterval = 0.1f;
+
+	bEndStateOn = true;
+	IsBlinking = false;
+	LightOn = false;
 
 	WalkSpeed = 200.f;
 	SprintSpeed = 450.f;
@@ -45,32 +69,23 @@ ASCHCharacter::ASCHCharacter()
 	CrouchEyeOffset = FVector(0.f);
 	MouseSpeed = 20.f;
 
-	DelayBeforeBlink = 0.5f;
-	BlinkDuration = 2.f;
-	BlinkInterval = 0.1f;
-	bEndStateOn = true;
-	IsBlinking = false;
-	LightOn = false;
-	CrouchedHalfHeight = 40.f;
-	
 	// 앉기 관련 변수 초기화
 	DefaultHalfHeight = 96.f;
 	CrouchedHalfHeight = 40.f;
 	CapsuleInterpSpeed = 10.f;
 	TargetHalfHeight = 0.f;
 	bIsCrouchingSmooth = false;
-
-	EquipWeaponMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("EquipWeaponMesh"));
-	EquipWeaponMesh->SetupAttachment(SkeletalComp,TEXT("WeaponSocket"));
-	EquipWeaponMesh->SetVisibility(false);
-	
-
-	BulletTraceComponent = CreateDefaultSubobject<UBulletTraceComponent>(TEXT("BulletTraceComp"));
-	ItemeTraceComponent = CreateDefaultSubobject<UItemeTraceComponent>(TEXT("LineTraceComp"));
+	CrouchedHalfHeight = 40.f;
 
 	NearByItem = nullptr;
 	MaxAmmoCount = 7;
 	CurrentAmmoCount = 0;
+
+	//Zoom
+	DefaultFOV = 90.f; // 기본시야
+	ZoomFOV = 70.f;  // 줌 시야
+	ZoomSpeed = 20.f; // 전환 속도
+	IsZoom = false; // 줌 상태
 }
 
 void ASCHCharacter::BeginPlay()
@@ -83,6 +98,12 @@ void ASCHCharacter::BeginPlay()
 		ECollisionResponse::ECR_Overlap
 	);
 
+	if (HandLight)
+	{
+		HandLight->SetVisibility(false);
+		LightOn = false;
+	}
+
 	UCharacterMovementComponent* MoveComp = GetCharacterMovement();
 	if (MoveComp)
 	{
@@ -92,18 +113,18 @@ void ASCHCharacter::BeginPlay()
 		MoveComp->MaxAcceleration = 800.f;
 	}
 
-	if (HandLight)
-	{
-		HandLight->SetVisibility(true);
-		LightOn = false;
-	}
-
 	UCapsuleComponent* Capsule = GetCapsuleComponent();
 	if (Capsule)
 	{
 		DefaultHalfHeight = Capsule->GetUnscaledCapsuleHalfHeight();
 		CurrentHalfHeight = DefaultHalfHeight;
 		TargetHalfHeight = DefaultHalfHeight;
+	}
+
+	if (ZoomCamera)
+	{
+		//DefaultFOV = ZoomCamera->FieldOfView;
+		DefaultFOV = Camera->FieldOfView;
 	}
 }
 
@@ -123,6 +144,10 @@ void ASCHCharacter::Tick(float DeltaTime)
 		Capsule->SetWorldRotation(FixedRot);
 	}
 
+	float TargetFOV = IsZoom ? ZoomFOV : DefaultFOV;
+	float NewFOV = FMath::FInterpTo(Camera->FieldOfView, TargetFOV, DeltaTime, ZoomSpeed);
+	//ZoomCamera->SetFieldOfView(NewFOV);
+	Camera->SetFieldOfView(NewFOV);
 }
 
 void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -173,6 +198,12 @@ void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 			if (PlayerController->ReloadAction)
 			{
 				EnhancedInput->BindAction(PlayerController->ReloadAction, ETriggerEvent::Started, this, &ASCHCharacter::Reload);
+			}
+
+			if (PlayerController->ZoomAction)
+			{
+				EnhancedInput->BindAction(PlayerController->ZoomAction, ETriggerEvent::Started, this, &ASCHCharacter::Zoom);
+				//EnhancedInput->BindAction(PlayerController->ZoomAction, ETriggerEvent::Completed, this, &ASCHCharacter::ZoomEnd);
 			}
 		}
 	}
@@ -385,13 +416,15 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 	}
 }
 
-void ASCHCharacter::ZoomStart(const FInputActionValue& Value)
+void ASCHCharacter::Zoom(const FInputActionValue& Value)
 {
+	IsZoom = !IsZoom;
 }
 
-void ASCHCharacter::ZoomEnd(const FInputActionValue& Value)
-{
-}
+//void ASCHCharacter::ZoomEnd(const FInputActionValue& Value)
+//{
+//	IsZoom = false;
+//}
 
 int32 ASCHCharacter::GetAmmoBoxIndex() const 
 {

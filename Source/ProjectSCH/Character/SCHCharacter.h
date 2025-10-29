@@ -9,6 +9,7 @@ class UCameraComponent;
 class UCapsuleComponent;
 struct FInputActionValue;
 class USpotLightComponent;
+class UStaticMeshComponent;
 class AHealingItem;
 class AStaminaItem; 
 class USkeletalMeshComponent;
@@ -33,14 +34,19 @@ public:
 	UCapsuleComponent* CapsuleComp;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	USkeletalMeshComponent* SkeletalComp;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
+	UCameraComponent* ZoomCamera;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
 	USkeletalMeshComponent* EquipWeaponMesh;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+	UStaticMeshComponent* PistolLightMesh;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HandLight")
+	USpotLightComponent* HandLight;
 	UPROPERTY()
 	UBulletTraceComponent* BulletTraceComponent;
 	UPROPERTY()
 	UItemeTraceComponent* ItemeTraceComponent;
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HandLight")
-	USpotLightComponent* HandLight;
+	
 
 
 protected:
@@ -71,20 +77,10 @@ protected:
 	UFUNCTION()
 	void Reload(const FInputActionValue& Value);
 	UFUNCTION()
-	void ZoomStart(const FInputActionValue& Value);
-	UFUNCTION()
-	void ZoomEnd(const FInputActionValue& Value);
+	void Zoom(const FInputActionValue& Value);
+	//UFUNCTION()
+	//void ZoomEnd(const FInputActionValue& Value);
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
-	float DelayBeforeBlink; // 라이트 깜빡이기 까지 지연 시간
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
-	float BlinkDuration; // 깜빡이는 총 지속시간
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
-	float BlinkInterval; // 깜빡일 때 토글 간격
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
-	bool bEndStateOn; // 깜빡이 완료 후 최종 상태
-	UPROPERTY(EditDefaultsOnly, Category = "Crouch")
-	float CrouchedHalfHeight;
 
 public:
 	UFUNCTION()
@@ -136,14 +132,36 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mouse")
 	float MouseSpeed;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
+	float DelayBeforeBlink; // 라이트 깜빡이기 까지 지연 시간
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
+	float BlinkDuration; // 깜빡이는 총 지속시간
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
+	float BlinkInterval; // 깜빡일 때 토글 간격
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
+	bool bEndStateOn; // 깜빡이 완료 후 최종 상태
+
 	ABaseItem* NearByItem;
+
+	// Zoom
+	float DefaultFOV;
+	float ZoomFOV;
+	float ZoomSpeed;
+	bool IsZoom;
 
 public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Crouch")
 	FVector CrouchEyeOffset;
+	UPROPERTY(EditDefaultsOnly, Category = "Crouch")
+	float CrouchedHalfHeight;
 
 private:
+	float DefaultHalfHeight;
+	float TargetHalfHeight;
+	float CurrentHalfHeight;
+	float CapsuleInterpSpeed;
+	bool bIsCrouchingSmooth;
 
 	FTimerHandle TimerHandle_Delay;
 	FTimerHandle TimerHandle_Blink;
@@ -156,10 +174,4 @@ private:
 	void ToggleHandLight();
 	void FinishBlinkSequence();
 	void ClearBlinkTimers();
-
-	float DefaultHalfHeight;
-	float TargetHalfHeight;
-	float CurrentHalfHeight;
-	float CapsuleInterpSpeed;
-	bool bIsCrouchingSmooth;
 };
