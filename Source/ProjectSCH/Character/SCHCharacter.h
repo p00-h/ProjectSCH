@@ -138,13 +138,16 @@ public:
 
 	ABaseItem* NearByItem;
 
-public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="UI")
+	TSubclassOf<UUserWidget> InteractionActor;
+	UPROPERTY()
+	UUserWidget* InteractionWidget; 
 
+public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Crouch")
 	FVector CrouchEyeOffset;
 
 private:
-
 	FTimerHandle TimerHandle_Delay;
 	FTimerHandle TimerHandle_Blink;
 	FTimerHandle TimerHandle_EndBlink;
