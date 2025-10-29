@@ -17,10 +17,12 @@ EBTNodeResult::Type UBTTask_ClearInvestigating::ExecuteTask(UBehaviorTreeCompone
 	{
 		BlackboardComponent->SetValueAsBool("IsInvestigating", false);
 
-		UE_LOG(LogTemp, Log, TEXT("[ClearInvestigating] Clear Investigating Flag"));
+		UE_LOG(LogTemp, Warning, TEXT("[ClearInvestigating] Clear Investigating Flag"));
 
 		return EBTNodeResult::Succeeded; // 성공
 	}
 
-	return EBTNodeResult::Failed; // 성공
+	return EBTNodeResult::Failed; // 실패
+
+	UE_LOG(LogTemp, Error, TEXT("[ClearInvestigating] Fail Investigating Flag"));
 }
