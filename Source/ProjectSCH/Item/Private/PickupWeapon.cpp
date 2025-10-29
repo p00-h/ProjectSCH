@@ -32,6 +32,7 @@ void APickupWeapon::OnPickup(ASCHCharacter* Picker)
 		Picker->EquipWeaponMesh->SetVisibility(true);
 		Picker->PistolLightMesh->SetVisibility(true);
 		Picker->SkeletalComp->SetVisibility(true);
+		Picker->HandLight->SetVisibility(true);
 		AnimInstance->Montage_Play(P_RaiseMontage);
 	}
 	//���忡�� WeaponActor ����� 
