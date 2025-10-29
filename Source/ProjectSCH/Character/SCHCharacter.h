@@ -1,14 +1,14 @@
-#pragma once
+﻿#pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "SCHCharacter.generated.h"
 
-
 class USpringArmComponent;
 class UCameraComponent;
 class UCapsuleComponent;
 struct FInputActionValue;
+class USpotLightComponent;
 class AHealingItem;
 class AStaminaItem; 
 class USkeletalMeshComponent;
@@ -39,9 +39,13 @@ public:
 	UBulletTraceComponent* BulletTraceComponent;
 	UPROPERTY()
 	UItemeTraceComponent* ItemeTraceComponent;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HandLight")
+	USpotLightComponent* HandLight;
+
+
 protected:
 	virtual void BeginPlay() override;
-	virtual void Tick(float DeltaTime) override; 
+	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
 	UFUNCTION()
@@ -66,6 +70,21 @@ protected:
 	void Fire(const FInputActionValue& Value);
 	UFUNCTION()
 	void Reload(const FInputActionValue& Value);
+	UFUNCTION()
+	void ZoomStart(const FInputActionValue& Value);
+	UFUNCTION()
+	void ZoomEnd(const FInputActionValue& Value);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
+	float DelayBeforeBlink; // 라이트 깜빡이기 까지 지연 시간
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
+	float BlinkDuration; // 깜빡이는 총 지속시간
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
+	float BlinkInterval; // 깜빡일 때 토글 간격
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
+	bool bEndStateOn; // 깜빡이 완료 후 최종 상태
+	UPROPERTY(EditDefaultsOnly, Category = "Crouch")
+	float CrouchedHalfHeight;
 
 public:
 	UFUNCTION()
@@ -114,11 +133,36 @@ public:
 	float CrouchSpeed;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MoveSpeed")
 	float ProneSpeed;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mouse")
+	float MouseSpeed;
 
 	ABaseItem* NearByItem;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="UI")
 	TSubclassOf<UUserWidget> InteractionActor;
 	UPROPERTY()
 	UUserWidget* InteractionWidget; 
 
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Crouch")
+	FVector CrouchEyeOffset;
+
+private:
+	FTimerHandle TimerHandle_Delay;
+	FTimerHandle TimerHandle_Blink;
+	FTimerHandle TimerHandle_EndBlink;
+
+	bool IsBlinking;
+	bool LightOn;
+
+	void BeginBlinkSequence();
+	void ToggleHandLight();
+	void FinishBlinkSequence();
+	void ClearBlinkTimers();
+
+	float DefaultHalfHeight;
+	float TargetHalfHeight;
+	float CurrentHalfHeight;
+	float CapsuleInterpSpeed;
+	bool bIsCrouchingSmooth;
 };
