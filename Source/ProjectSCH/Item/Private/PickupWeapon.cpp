@@ -1,9 +1,12 @@
-#include "Item/Public/PickupWeapon.h"
+ï»¿#include "Item/Public/PickupWeapon.h"
 #include "Components/SphereComponent.h"
 #include "Controller/SCHPlayerController.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Character/SCHCharacter.h"
 #include "Components/SpotLightComponent.h"
 #include "Blueprint/UserWidget.h"
+
+#include "TimerManager.h"
 
 APickupWeapon::APickupWeapon()
 {
@@ -11,27 +14,31 @@ APickupWeapon::APickupWeapon()
 	SkeletalMesh->SetupAttachment(RootComponent);
 
 	ItemType = "Pistol";
+
 }
 
 
 void APickupWeapon::OnPickup(ASCHCharacter* Picker)
 {
-	//BaseItem - OnItemBeginOverlap¿¡¼­ Ä³¸¯ÅÍ ÁÖ¼Ò°¡ ÀÎÀÚ·Î Àü´ÞµÈ »óÅÂ 
+	//BaseItem - OnItemBeginOverlapï¿½ï¿½ï¿½ï¿½ Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½Ö¼Ò°ï¿½ ï¿½ï¿½ï¿½Ú·ï¿½ ï¿½ï¿½ï¿½Þµï¿½ ï¿½ï¿½ï¿½ï¿½ 
 	UAnimInstance* AnimInstance = Picker->SkeletalComp->GetAnimInstance();
 
 	if (!Picker || !AnimInstance) return;
+	//ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ 
 
 	if (AnimInstance)
 	{
-		//EquipWeapon Mesh ³ªÅ¸³²  
+		//EquipWeapon Mesh ï¿½ï¿½Å¸ï¿½ï¿½  
 		Picker->EquipWeaponMesh->SetVisibility(true);
 		Picker->PistolLightMesh->SetVisibility(true);
 		Picker->SkeletalComp->SetVisibility(true);
 		AnimInstance->Montage_Play(P_RaiseMontage);
 	}
+	//ï¿½ï¿½ï¿½å¿¡ï¿½ï¿½ WeaponActor ï¿½ï¿½ï¿½ï¿½ï¿½ 
 	if (Picker->InteractionWidget)
 	{
 		Picker->InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
 	}
 	DestroyItem(); 
 }
+

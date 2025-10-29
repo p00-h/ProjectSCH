@@ -47,8 +47,7 @@ public:
 	UBulletTraceComponent* BulletTraceComponent;
 	UPROPERTY()
 	UItemeTraceComponent* ItemeTraceComponent;
-	//UPROPERTY()
-	//UInventoryComponent* InventoryComponent;
+	
 
 
 protected:

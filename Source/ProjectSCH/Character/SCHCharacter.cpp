@@ -30,17 +30,15 @@ ASCHCharacter::ASCHCharacter()
 
 	SkeletalComp = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("SkeletalComp"));
 	SkeletalComp->SetupAttachment(Camera);
-	SkeletalComp->SetVisibility(false);
 	SkeletalComp->SetCastShadow(false); // 그림자
 
 	EquipWeaponMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("EquipWeaponMesh"));
 	EquipWeaponMesh->SetupAttachment(SkeletalComp, TEXT("WeaponSocket"));
-	EquipWeaponMesh->SetVisibility(false);
 	EquipWeaponMesh->SetCastShadow(false);// 그림자
 
 	PistolLightMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PistolLight"));
 	PistolLightMesh->SetupAttachment(EquipWeaponMesh);
-	PistolLightMesh->SetVisibility(false);
+	PistolLightMesh->SetVisibility(true);
 	PistolLightMesh->SetCastShadow(false); // 그림자
 
 	HandLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("HandLight"));
@@ -88,7 +86,7 @@ ASCHCharacter::ASCHCharacter()
 
 	//Zoom
 	DefaultFOV = 90.f; // 기본시야
-	ZoomFOV = 70.f;  // 줌 시야
+	ZoomFOV = 50.f;  // 줌 시야
 	ZoomSpeed = 20.f; // 전환 속도
 	IsZoom = false; // 줌 상태
 
@@ -164,8 +162,8 @@ void ASCHCharacter::Tick(float DeltaTime)
 	float NewFOV = FMath::FInterpTo(Camera->FieldOfView, TargetFOV, DeltaTime, ZoomSpeed);
 	//ZoomCamera->SetFieldOfView(NewFOV);
 	Camera->SetFieldOfView(NewFOV);
-	if (!InteractionWidget) return;
-	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(false);
+	if (!InteractionWidget) return; 
+	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(false); 
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
 	bool bCanPickUp = (NearByItem && NearByItem == LookItem);
 	if (bCanPickUp)
@@ -260,8 +258,10 @@ void ASCHCharacter::Walk(const FInputActionValue& Value)
 void ASCHCharacter::Look(const FInputActionValue& Value)
 {
 	FVector2D LookInput = Value.Get<FVector2D>();
-	AddControllerYawInput(LookInput.X * GetWorld()->DeltaTimeSeconds * MouseSpeed);
-	AddControllerPitchInput(LookInput.Y * GetWorld()->DeltaTimeSeconds * MouseSpeed);
+
+	float CurrentMouseSpeed = IsZoom ? MouseSpeed * 0.3f : MouseSpeed;
+	AddControllerYawInput(LookInput.X * GetWorld()->DeltaTimeSeconds * CurrentMouseSpeed);
+	AddControllerPitchInput(LookInput.Y * GetWorld()->DeltaTimeSeconds * CurrentMouseSpeed);
 
 	if (Controller)
 	{
@@ -456,7 +456,12 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 
 void ASCHCharacter::Zoom(const FInputActionValue& Value)
 {
-	IsZoom = !IsZoom;
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+
+	if(GetCharacterMovement()->MaxWalkSpeed <= WalkSpeed)
+	{
+		IsZoom = !IsZoom;
+	}
 }
 
 int32 ASCHCharacter::GetAmmoBoxIndex() const
