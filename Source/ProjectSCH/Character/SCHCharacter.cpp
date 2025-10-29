@@ -34,7 +34,6 @@ ASCHCharacter::ASCHCharacter()
 
 	EquipWeaponMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("EquipWeaponMesh"));
 	EquipWeaponMesh->SetupAttachment(SkeletalComp, TEXT("WeaponSocket"));
-	EquipWeaponMesh->SetVisibility(false);
 	EquipWeaponMesh->SetCastShadow(false);// 그림자
 
 	PistolLightMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PistolLight"));
@@ -45,9 +44,6 @@ ASCHCharacter::ASCHCharacter()
 	HandLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("HandLight"));
 	HandLight->SetupAttachment(EquipWeaponMesh, TEXT("PistolLight"));
 	HandLight->SetVisibility(true);
-
-	BulletTraceComponent = CreateDefaultSubobject<UBulletTraceComponent>(TEXT("BulletTraceComp"));
-	ItemeTraceComponent = CreateDefaultSubobject<UItemeTraceComponent>(TEXT("LineTraceComp"));
 
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = true;
@@ -60,9 +56,6 @@ ASCHCharacter::ASCHCharacter()
 	bEndStateOn = true;
 	IsBlinking = false;
 	LightOn = false;
-	EquipWeaponMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("EquipWeaponMesh"));
-	EquipWeaponMesh->SetupAttachment(SkeletalComp, TEXT("WeaponSocket"));
-	EquipWeaponMesh->SetVisibility(false);
 
 	BulletTraceComponent = CreateDefaultSubobject<UBulletTraceComponent>(TEXT("BulletTraceComp"));
 	ItemeTraceComponent = CreateDefaultSubobject<UItemeTraceComponent>(TEXT("LineTraceComp"));
@@ -140,7 +133,7 @@ void ASCHCharacter::BeginPlay()
 		//DefaultFOV = ZoomCamera->FieldOfView;
 		DefaultFOV = Camera->FieldOfView;
 	}
-}
+
 
 	InteractionWidget = CreateWidget<UUserWidget>(GetWorld(), InteractionActor);
 	if (InteractionWidget)
