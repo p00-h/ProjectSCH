@@ -20,11 +20,14 @@ public:
 
     UPROPERTY(EditAnywhere, Category = "AI")
     float WalkSpeed = 300.0f; // 걷기 속도
-
+    
     UPROPERTY(EditAnywhere, Category = "AI")
     float RunSpeed = 600.0f; // 달리기 속도
 
     void SetMovementSpeed(float NewSpeed); // 속도 제어 함수
+
+    UPROPERTY(EditAnywhere, Category = "Combat")
+    float AttackDamage = 20.0f;
 
     // 공격 완료 시 브로드캐스트할 델리게이트
     UPROPERTY(BlueprintAssignable, Category = "Combat")
@@ -75,6 +78,9 @@ private:
     // 몽타주 종료 시 호출될 함수
     UFUNCTION()
     void OnMontageEnded(UAnimMontage* Montage, bool bInterrupted);
+
+    UFUNCTION(BlueprintCallable, Category = "Combat")
+    void AttackHitCheck();
 
     //UFUNCTION()
     //void Die();
