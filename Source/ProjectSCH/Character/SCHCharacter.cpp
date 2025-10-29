@@ -30,7 +30,7 @@ ASCHCharacter::ASCHCharacter()
 
 	SkeletalComp = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("SkeletalComp"));
 	SkeletalComp->SetupAttachment(Camera);
-	
+
 	HandLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("HandLight"));
 	HandLight->SetupAttachment(SkeletalComp);
 	HandLight->SetVisibility(true);
@@ -60,7 +60,7 @@ ASCHCharacter::ASCHCharacter()
 	IsBlinking = false;
 	LightOn = false;
 	CrouchedHalfHeight = 40.f;
-	
+
 	// 앉기 관련 변수 초기화
 	DefaultHalfHeight = 96.f;
 	CrouchedHalfHeight = 40.f;
@@ -134,8 +134,8 @@ void ASCHCharacter::Tick(float DeltaTime)
 		Capsule->SetWorldRotation(FixedRot);
 	}
 
-	if (!InteractionWidget) return; 
-	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(false); 
+	if (!InteractionWidget) return;
+	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(false);
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
 	bool bCanPickUp = (NearByItem && NearByItem == LookItem);
 	if (bCanPickUp)
@@ -158,7 +158,7 @@ void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 			{
 				EnhancedInput->BindAction(PlayerController->WalkAction, ETriggerEvent::Triggered, this, &ASCHCharacter::Walk);
 			}
-			
+
 			if (PlayerController->LookAction)
 			{
 				EnhancedInput->BindAction(PlayerController->LookAction, ETriggerEvent::Triggered, this, &ASCHCharacter::Look);
@@ -175,7 +175,7 @@ void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 				EnhancedInput->BindAction(PlayerController->CrouchAction, ETriggerEvent::Started, this, &ASCHCharacter::CrouchStart);
 				EnhancedInput->BindAction(PlayerController->CrouchAction, ETriggerEvent::Completed, this, &ASCHCharacter::CrouchEnd);
 			}
-			
+
 			if (PlayerController->ProneAction)
 			{
 				EnhancedInput->BindAction(PlayerController->ProneAction, ETriggerEvent::Started, this, &ASCHCharacter::ProneStart);
@@ -289,9 +289,9 @@ void ASCHCharacter::PickUp(const FInputActionValue& Value)
 {
 	if (!NearByItem) return;
 	//Overlap Event 발생 && ItemLineTrace 충돌했을 때 
-	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(true); 
+	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(true);
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
-	
+
 	if (NearByItem == LookItem)
 	{
 		NearByItem->OnPickup(this);
@@ -314,14 +314,14 @@ void ASCHCharacter::Fire(const FInputActionValue& Value)
 		{
 			if (CurrentAmmoCount == 0) {
 				GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("No Ammo")));
-				return; 
+				return;
 			}
 			else
 			{
 				BulletTraceComponent->PerformBulletTrace();
 				AnimArmInstance->Montage_Play(G_ShotMontage);
 				AnimGunInstance->Montage_Play(P_ShotMontage);
-				CurrentAmmoCount--; 
+				CurrentAmmoCount--;
 			}
 		}
 	}
@@ -335,14 +335,14 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 		GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("Empty AmmoBox")));
 	}
 	//탄창 있을 떄  
-	else 
+	else
 	{
 		//풀 장전 상태 
 		if (CurrentAmmoCount == MaxAmmoCount)
 		{
 			GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("Full Ammo")));
 			return;
-		}; 
+		};
 
 		UAnimInstance* AnimArmInstance = SkeletalComp->GetAnimInstance();
 		UAnimInstance* AnimGunInstance = EquipWeaponMesh->GetAnimInstance();
@@ -380,12 +380,12 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 				CurrentAmmoCount += TotalAmmoBox[0];
 				GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Red, FString::Printf(TEXT("탄창이 부족합니다. 총알: %d / %d"), MaxAmmoCount, CurrentAmmoCount));
 				TotalAmmoBox.RemoveAt(TotalAmmoBox.Num() - 1);
-				return; 
+				return;
 			}
 			else
 			{
 				CurrentAmmoCount += NeedAmmo;
-				TotalAmmoBox[0] -= NeedAmmo; 
+				TotalAmmoBox[0] -= NeedAmmo;
 				if (TotalAmmoBox[0] <= 0)
 					TotalAmmoBox.RemoveAt(0);
 			}
@@ -420,9 +420,9 @@ void ASCHCharacter::ZoomEnd(const FInputActionValue& Value)
 {
 }
 
-int32 ASCHCharacter::GetAmmoBoxIndex() const 
+int32 ASCHCharacter::GetAmmoBoxIndex() const
 {
-	return TotalAmmoBox.Num(); 
+	return TotalAmmoBox.Num();
 }
 
 void ASCHCharacter::AddHealth(float Amount)

@@ -10,7 +10,7 @@ class UCapsuleComponent;
 struct FInputActionValue;
 class USpotLightComponent;
 class AHealingItem;
-class AStaminaItem; 
+class AStaminaItem;
 class USkeletalMeshComponent;
 class UBulletTraceComponent;
 class ABaseItem;
@@ -24,7 +24,7 @@ class PROJECTSCH_API ASCHCharacter : public ACharacter
 
 public:
 	ASCHCharacter();
-	
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	USpringArmComponent* SpringArm;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
@@ -99,16 +99,16 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
 	float Stamina;
 	UPROPERTY(VisibleAnywhere, Category = "Status")
-	float MaxHealth; 
+	float MaxHealth;
 	UPROPERTY(VisibleAnywhere, Category = "Status")
 	float MaxStamina;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weapon")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
 	int32 CurrentAmmoCount;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
-	TArray<int32> TotalAmmoBox;  
+	TArray<int32> TotalAmmoBox;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
-	int32 NeedAmmo; 
+	int32 NeedAmmo;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
 	int32 MaxAmmoCount;
 
@@ -138,10 +138,10 @@ public:
 
 	ABaseItem* NearByItem;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="UI")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "UI")
 	TSubclassOf<UUserWidget> InteractionActor;
 	UPROPERTY()
-	UUserWidget* InteractionWidget; 
+	UUserWidget* InteractionWidget;
 
 public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Crouch")
