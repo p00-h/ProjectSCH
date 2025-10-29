@@ -78,8 +78,6 @@ protected:
 	void Reload(const FInputActionValue& Value);
 	UFUNCTION()
 	void Zoom(const FInputActionValue& Value);
-	//UFUNCTION()
-	//void ZoomEnd(const FInputActionValue& Value);
 
 
 public:
@@ -147,6 +145,7 @@ public:
 	float DefaultFOV;
 	float ZoomFOV;
 	float ZoomSpeed;
+	UPROPERTY(BlueprintReadOnly, Category = "Zoom")
 	bool IsZoom;
 
 public:
@@ -155,6 +154,11 @@ public:
 	FVector CrouchEyeOffset;
 	UPROPERTY(EditDefaultsOnly, Category = "Crouch")
 	float CrouchedHalfHeight;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mouse")
+	float MaxPitch;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mouse")
+	float LowPitch;
 
 private:
 	float DefaultHalfHeight;

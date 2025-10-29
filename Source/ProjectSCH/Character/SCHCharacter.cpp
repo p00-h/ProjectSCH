@@ -29,26 +29,24 @@ ASCHCharacter::ASCHCharacter()
 
 	SkeletalComp = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("SkeletalComp"));
 	SkeletalComp->SetupAttachment(Camera);
+	SkeletalComp->SetCastShadow(false); // 그림자
 
 	EquipWeaponMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("EquipWeaponMesh"));
 	EquipWeaponMesh->SetupAttachment(SkeletalComp, TEXT("WeaponSocket"));
 	EquipWeaponMesh->SetVisibility(false);
+	EquipWeaponMesh->SetCastShadow(false);// 그림자
 
 	PistolLightMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PistolLight"));
 	PistolLightMesh->SetupAttachment(EquipWeaponMesh);
-	PistolLightMesh->SetVisibility(false);
+	PistolLightMesh->SetVisibility(true);
+	PistolLightMesh->SetCastShadow(false); // 그림자
 
 	HandLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("HandLight"));
 	HandLight->SetupAttachment(EquipWeaponMesh, TEXT("PistolLight"));
-	HandLight->SetVisibility(false);
+	HandLight->SetVisibility(true);
 
 	BulletTraceComponent = CreateDefaultSubobject<UBulletTraceComponent>(TEXT("BulletTraceComp"));
 	ItemeTraceComponent = CreateDefaultSubobject<UItemeTraceComponent>(TEXT("LineTraceComp"));
-
-	//카메라 1개로 테스트 진행을 위해 주석 처리
-	//ZoomCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("ZoomCamera"));
-	//ZoomCamera->SetupAttachment(GetCapsuleComponent());
-	//ZoomCamera->bUsePawnControlRotation = true;
 
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = true;
@@ -86,6 +84,10 @@ ASCHCharacter::ASCHCharacter()
 	ZoomFOV = 70.f;  // 줌 시야
 	ZoomSpeed = 20.f; // 전환 속도
 	IsZoom = false; // 줌 상태
+
+	//Mouse
+	MaxPitch = 60.f;
+	LowPitch = -60.f;
 }
 
 void ASCHCharacter::BeginPlay()
@@ -100,7 +102,7 @@ void ASCHCharacter::BeginPlay()
 
 	if (HandLight)
 	{
-		HandLight->SetVisibility(false);
+		HandLight->SetVisibility(true);
 		LightOn = false;
 	}
 
@@ -203,7 +205,6 @@ void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 			if (PlayerController->ZoomAction)
 			{
 				EnhancedInput->BindAction(PlayerController->ZoomAction, ETriggerEvent::Started, this, &ASCHCharacter::Zoom);
-				//EnhancedInput->BindAction(PlayerController->ZoomAction, ETriggerEvent::Completed, this, &ASCHCharacter::ZoomEnd);
 			}
 		}
 	}
@@ -236,6 +237,13 @@ void ASCHCharacter::Look(const FInputActionValue& Value)
 	FVector2D LookInput = Value.Get<FVector2D>();
 	AddControllerYawInput(LookInput.X * GetWorld()->DeltaTimeSeconds * MouseSpeed);
 	AddControllerPitchInput(LookInput.Y * GetWorld()->DeltaTimeSeconds * MouseSpeed);
+
+	if (Controller)
+	{
+		FRotator ControlRot = Controller->GetControlRotation();
+		ControlRot.Pitch = FMath::ClampAngle(ControlRot.Pitch, LowPitch, MaxPitch);
+		Controller->SetControlRotation(ControlRot);
+	}
 }
 
 void ASCHCharacter::SprintStart(const FInputActionValue& Value)
@@ -420,11 +428,6 @@ void ASCHCharacter::Zoom(const FInputActionValue& Value)
 {
 	IsZoom = !IsZoom;
 }
-
-//void ASCHCharacter::ZoomEnd(const FInputActionValue& Value)
-//{
-//	IsZoom = false;
-//}
 
 int32 ASCHCharacter::GetAmmoBoxIndex() const 
 {
