@@ -30,15 +30,17 @@ ASCHCharacter::ASCHCharacter()
 
 	SkeletalComp = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("SkeletalComp"));
 	SkeletalComp->SetupAttachment(Camera);
+	SkeletalComp->SetVisibility(false);
 	SkeletalComp->SetCastShadow(false); // 그림자
 
 	EquipWeaponMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("EquipWeaponMesh"));
 	EquipWeaponMesh->SetupAttachment(SkeletalComp, TEXT("WeaponSocket"));
+	EquipWeaponMesh->SetVisibility(false);
 	EquipWeaponMesh->SetCastShadow(false);// 그림자
 
 	PistolLightMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PistolLight"));
 	PistolLightMesh->SetupAttachment(EquipWeaponMesh);
-	PistolLightMesh->SetVisibility(true);
+	PistolLightMesh->SetVisibility(false);
 	PistolLightMesh->SetCastShadow(false); // 그림자
 
 	HandLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("HandLight"));

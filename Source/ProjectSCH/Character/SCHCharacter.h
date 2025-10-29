@@ -17,6 +17,7 @@ class UBulletTraceComponent;
 class ABaseItem;
 class UItemeTraceComponent;
 class AAmmoBoxItem;
+//class UInventoryComponent;
 
 UCLASS()
 class PROJECTSCH_API ASCHCharacter : public ACharacter
@@ -46,7 +47,8 @@ public:
 	UBulletTraceComponent* BulletTraceComponent;
 	UPROPERTY()
 	UItemeTraceComponent* ItemeTraceComponent;
-
+	//UPROPERTY()
+	//UInventoryComponent* InventoryComponent;
 
 
 protected:
