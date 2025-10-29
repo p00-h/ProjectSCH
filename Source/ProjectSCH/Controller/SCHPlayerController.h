@@ -11,7 +11,7 @@ UCLASS()
 class PROJECTSCH_API ASCHPlayerController : public APlayerController
 {
 	GENERATED_BODY()
-	
+
 public:
 	ASCHPlayerController();
 
@@ -30,7 +30,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
 	UInputAction* PickUpAction;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
-	UInputAction* FireAction; 
+	UInputAction* FireAction;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
 	UInputAction* ReloadAction;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
