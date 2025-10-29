@@ -14,9 +14,6 @@ class PROJECTSCH_API AInventory : public AActor
 public:	
 	AInventory();
 	TArray<ABaseItem*> Items; 
-protected:
 	virtual void BeginPlay() override;
-
 	void AddItem(ABaseItem* item);
-
 };
