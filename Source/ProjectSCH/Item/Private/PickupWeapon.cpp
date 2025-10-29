@@ -3,6 +3,7 @@
 #include "Controller/SCHPlayerController.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Character/SCHCharacter.h"
+#include "Blueprint/UserWidget.h"
 
 #include "TimerManager.h"
 
@@ -23,6 +24,7 @@ void APickupWeapon::OnPickup(ASCHCharacter* Picker)
 
 	if (!Picker || !AnimInstance) return;
 	//�� ���� 
+
 	if (AnimInstance)
 	{
 		//EquipWeapon Mesh ��Ÿ��  
@@ -30,6 +32,10 @@ void APickupWeapon::OnPickup(ASCHCharacter* Picker)
 		AnimInstance->Montage_Play(P_RaiseMontage);
 	}
 	//���忡�� WeaponActor ����� 
+	if (Picker->InteractionWidget)
+	{
+		Picker->InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
+	}
 	DestroyItem(); 
 }
 

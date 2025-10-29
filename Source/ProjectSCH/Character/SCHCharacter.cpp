@@ -12,6 +12,7 @@
 #include "LineTrace/ItemeTraceComponent.h"
 #include "Item/Public/BaseItem.h"
 #include "Item/Public/AmmoBoxItem.h"
+#include "Blueprint/UserWidget.h"
 
 ASCHCharacter::ASCHCharacter()
 {
@@ -59,6 +60,12 @@ ASCHCharacter::ASCHCharacter()
 	bEndStateOn = true;
 	IsBlinking = false;
 	LightOn = false;
+	EquipWeaponMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("EquipWeaponMesh"));
+	EquipWeaponMesh->SetupAttachment(SkeletalComp, TEXT("WeaponSocket"));
+	EquipWeaponMesh->SetVisibility(false);
+
+	BulletTraceComponent = CreateDefaultSubobject<UBulletTraceComponent>(TEXT("BulletTraceComp"));
+	ItemeTraceComponent = CreateDefaultSubobject<UItemeTraceComponent>(TEXT("LineTraceComp"));
 
 	WalkSpeed = 200.f;
 	SprintSpeed = 450.f;
@@ -74,6 +81,11 @@ ASCHCharacter::ASCHCharacter()
 	TargetHalfHeight = 0.f;
 	bIsCrouchingSmooth = false;
 	CrouchedHalfHeight = 40.f;
+
+	MaxHealth = 100.0f;
+	Health = MaxHealth;
+	MaxStamina = 100.0f;
+	Stamina = MaxStamina;
 
 	NearByItem = nullptr;
 	MaxAmmoCount = 7;
@@ -130,6 +142,13 @@ void ASCHCharacter::BeginPlay()
 	}
 }
 
+	InteractionWidget = CreateWidget<UUserWidget>(GetWorld(), InteractionActor);
+	if (InteractionWidget)
+	{
+		InteractionWidget->AddToViewport();
+		InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
+	}
+}
 void ASCHCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
@@ -150,8 +169,19 @@ void ASCHCharacter::Tick(float DeltaTime)
 	float NewFOV = FMath::FInterpTo(Camera->FieldOfView, TargetFOV, DeltaTime, ZoomSpeed);
 	//ZoomCamera->SetFieldOfView(NewFOV);
 	Camera->SetFieldOfView(NewFOV);
+	if (!InteractionWidget) return; 
+	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(false); 
+	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
+	bool bCanPickUp = (NearByItem && NearByItem == LookItem);
+	if (bCanPickUp)
+	{
+		InteractionWidget->SetVisibility(ESlateVisibility::Visible);
+	}
+	else
+	{
+		InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
+	}
 }
-
 void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
@@ -306,12 +336,17 @@ void ASCHCharacter::PickUp(const FInputActionValue& Value)
 {
 	if (!NearByItem) return;
 	//Overlap Event 발생 && ItemLineTrace 충돌했을 때 
-	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(); 
+	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(true); 
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
 	
 	if (NearByItem == LookItem)
 	{
 		NearByItem->OnPickup(this);
+		//위젯 끄기 
+		if (InteractionWidget)
+		{
+			InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
+		}
 		NearByItem = nullptr;
 	}
 }

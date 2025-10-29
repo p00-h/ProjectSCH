@@ -1,6 +1,7 @@
 
 #include "AI/BossDemoCharacter.h"
 #include "AI/BossAIController.h"
+#include "Character/SCHCharacter.h"
 #include "Components/WidgetComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -8,6 +9,9 @@
 #include "BehaviorTree/BlackboardComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Perception/AISense_Sight.h"
+#include "Kismet/GameplayStatics.h" 
+#include "Engine/World.h"
+#include "DrawDebugHelpers.h" // 디버그 편의를 위해 추가
 
 
 ABossDemoCharacter::ABossDemoCharacter()
@@ -93,4 +97,61 @@ void ABossDemoCharacter::OnMontageEnded(UAnimMontage* Montage, bool bInterrupted
 
 	// 델리게이트 브로드캐스트 (BTTask에게 알림)
 	OnAttackFinished.Broadcast();
+}
+
+void ABossDemoCharacter::AttackHitCheck()
+{
+	// 공격 판정 중심 
+	const FVector AttackCenter = GetActorLocation() + GetActorForwardVector() * 150.0f;
+	// 공격 반경
+	const float AttackRadius = 100.0f;
+
+	// 판정 감지를 위한 오브젝트 타입 설정
+	TArray<TEnumAsByte<EObjectTypeQuery>> ObjectTypes;
+	ObjectTypes.Add(UEngineTypes::ConvertToObjectType(ECollisionChannel::ECC_Pawn)); // Pawn 채널만 감지
+
+	// 무시할 액터
+	TArray<AActor*> ActorsToIgnore;
+	ActorsToIgnore.Add(this);
+
+	// 충돌(Overlap)감지 대상 액터 
+	TArray<AActor*> OverlappedActors;
+
+	// 구체 범위 내 액터 찾기
+	bool bHit = UKismetSystemLibrary::SphereOverlapActors(
+		GetWorld(),
+		AttackCenter, 
+		AttackRadius,
+		ObjectTypes,
+		nullptr,
+		ActorsToIgnore,
+		OverlappedActors
+	);
+
+	// 디버그용 공격 범위 표시
+	DrawDebugSphere(GetWorld(), AttackCenter, AttackRadius, 12, FColor::Red, false, 2.0f);
+
+	if (bHit)
+	{
+		for (AActor* HitActor : OverlappedActors)
+		{
+			// 플레이어인지 확인
+			if (HitActor && HitActor->IsA(ASCHCharacter::StaticClass()))
+			{
+				// 언리얼 내 데미지 시스템 활용
+				UGameplayStatics::ApplyDamage(
+					HitActor,			// 데미지를 입을 Actor
+					AttackDamage,		// 데미지양
+					GetController(),	// 데미지를 줄 컨트롤러 (AIController)
+					this,				// 데미지를 준 Actor 
+					nullptr				// 데미지 타입 (기본값)
+				);
+			}
+
+			UE_LOG(LogTemp, Warning, TEXT("[BossDemoCharacter] Attack Hit Player: %s"), *HitActor->GetName());
+
+			break;
+		}
+	}
+
 }

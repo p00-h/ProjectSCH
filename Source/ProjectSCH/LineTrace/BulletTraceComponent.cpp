@@ -50,6 +50,6 @@ void UBulletTraceComponent::PerformBulletTrace()
 
 void UBulletTraceComponent::DebugDrawLine(const FVector& Start, const FVector& End )
 {
-	DrawDebugLine(GetWorld(), Start, End, FColor::Blue, false, 0.2f, 0, 0.1f);
+	DrawDebugLine(GetWorld(), Start, End, FColor::Blue, false, 0.05f, 0, 0.1f);
 }
 
