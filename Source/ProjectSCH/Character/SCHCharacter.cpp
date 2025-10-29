@@ -82,67 +82,6 @@ void ASCHCharacter::BeginPlay()
 		ECC_GameTraceChannel2,
 		ECollisionResponse::ECR_Overlap
 	);
-
-	UCharacterMovementComponent* MoveComp = GetCharacterMovement();
-	if (MoveComp)
-	{
-		MoveComp->BrakingDecelerationWalking = 800.f;
-		MoveComp->BrakingFrictionFactor = 0.8f;
-		MoveComp->GroundFriction = 5.0f;
-		MoveComp->MaxAcceleration = 800.f;
-	}
-
-	if (HandLight)
-	{
-		HandLight->SetVisibility(true);
-		LightOn = false;
-	}
-
-	UCapsuleComponent* Capsule = GetCapsuleComponent();
-	if (Capsule)
-	{
-		DefaultHalfHeight = Capsule->GetUnscaledCapsuleHalfHeight();
-		CurrentHalfHeight = DefaultHalfHeight;
-		TargetHalfHeight = DefaultHalfHeight;
-	}
-
-	InteractionWidget = CreateWidget<UUserWidget>(GetWorld(), InteractionActor);
-	if (InteractionWidget)
-	{
-		InteractionWidget->AddToViewport();
-		InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
-	}
-}
-
-void ASCHCharacter::Tick(float DeltaTime)
-{
-	Super::Tick(DeltaTime);
-
-	UCapsuleComponent* Capsule = GetCapsuleComponent();
-	if (Capsule)
-	{
-		CurrentHalfHeight = FMath::FInterpTo(CurrentHalfHeight, TargetHalfHeight, DeltaTime, CapsuleInterpSpeed);
-		Capsule->SetCapsuleHalfHeight(CurrentHalfHeight, true);
-
-		FRotator FixedRot = Capsule->GetComponentRotation();
-		FixedRot.Pitch = 0.f;
-		FixedRot.Roll = 0.f;
-		Capsule->SetWorldRotation(FixedRot);
-	}
-
-	if (!InteractionWidget) return; 
-
-	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(false);
-	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
-	bool bCanPickUP = (NearByItem == LookItem && NearByItem);
-	if (bCanPickUP)
-	{
-		InteractionWidget->SetVisibility(ESlateVisibility::Visible);
-	}
-	else
-	{
-		InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
-	}
 }
 
 void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
