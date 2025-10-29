@@ -26,6 +26,9 @@ void APickupWeapon::OnPickup(ASCHCharacter* Picker)
 		Picker->EquipWeaponMesh->SetVisibility(true);
 		AnimInstance->Montage_Play(P_RaiseMontage);
 	}
-	Picker->InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
+	if (Picker->InteractionWidget)
+	{
+		Picker->InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
+	}
 	DestroyItem(); 
 }

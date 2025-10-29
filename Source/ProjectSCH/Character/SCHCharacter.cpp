@@ -137,7 +137,7 @@ void ASCHCharacter::Tick(float DeltaTime)
 	if (!InteractionWidget) return; 
 	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(false); 
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
-	bool bCanPickUp = NearByItem && NearByItem == LookItem;
+	bool bCanPickUp = (NearByItem && NearByItem == LookItem);
 	if (bCanPickUp)
 	{
 		InteractionWidget->SetVisibility(ESlateVisibility::Visible);
