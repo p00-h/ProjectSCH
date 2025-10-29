@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
@@ -11,7 +11,7 @@ UCLASS()
 class PROJECTSCH_API ASCHPlayerController : public APlayerController
 {
 	GENERATED_BODY()
-	
+
 public:
 	ASCHPlayerController();
 
@@ -30,9 +30,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
 	UInputAction* PickUpAction;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
-	UInputAction* FireAction; 
+	UInputAction* FireAction;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
-	UInputAction* ReloadAction; 
+	UInputAction* ReloadAction;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
+	UInputAction* ZoomAction;
 protected:
 	virtual void BeginPlay() override;
 };
