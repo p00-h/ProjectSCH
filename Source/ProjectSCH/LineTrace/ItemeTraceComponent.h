@@ -11,11 +11,10 @@ class PROJECTSCH_API UItemeTraceComponent : public UActorComponent
 	GENERATED_BODY()
 
 public:
-	UItemeTraceComponent();
-
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemTrace")
 	float TranceDistace = 300.0f;
+	AActor* PerformLineTrace(bool bDrawLine);
 
-	AActor* PerformLineTrace();
-	void DebugDrawLine(const FVector& Start, const FVector& End);
+private:
+	void DebugDrawLine(const FVector& Start, const FVector& End, FHitResult& HitActor);
 };

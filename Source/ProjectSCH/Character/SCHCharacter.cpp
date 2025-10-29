@@ -5,13 +5,14 @@
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "EnhancedInputComponent.h"
-#include "Components/SpotLightComponent.h"
-#include "TimerManager.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/SpotLightComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "LineTrace/BulletTraceComponent.h"
 #include "LineTrace/ItemeTraceComponent.h"
 #include "Item/Public/BaseItem.h"
-#include "AmmoBoxItem.h"
+#include "Item/Public/AmmoBoxItem.h"
+#include "Blueprint/UserWidget.h"
 
 ASCHCharacter::ASCHCharacter()
 {
@@ -29,14 +30,35 @@ ASCHCharacter::ASCHCharacter()
 
 	SkeletalComp = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("SkeletalComp"));
 	SkeletalComp->SetupAttachment(Camera);
-	
+	SkeletalComp->SetCastShadow(false); // 그림자
+
+	EquipWeaponMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("EquipWeaponMesh"));
+	EquipWeaponMesh->SetupAttachment(SkeletalComp, TEXT("WeaponSocket"));
+	EquipWeaponMesh->SetCastShadow(false);// 그림자
+
+	PistolLightMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PistolLight"));
+	PistolLightMesh->SetupAttachment(EquipWeaponMesh);
+	PistolLightMesh->SetVisibility(true);
+	PistolLightMesh->SetCastShadow(false); // 그림자
+
 	HandLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("HandLight"));
-	HandLight->SetupAttachment(SkeletalComp);
+	HandLight->SetupAttachment(EquipWeaponMesh, TEXT("PistolLight"));
 	HandLight->SetVisibility(true);
 
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = true;
 	bUseControllerRotationRoll = false;
+
+	DelayBeforeBlink = 0.5f;
+	BlinkDuration = 2.f;
+	BlinkInterval = 0.1f;
+
+	bEndStateOn = true;
+	IsBlinking = false;
+	LightOn = false;
+
+	BulletTraceComponent = CreateDefaultSubobject<UBulletTraceComponent>(TEXT("BulletTraceComp"));
+	ItemeTraceComponent = CreateDefaultSubobject<UItemeTraceComponent>(TEXT("LineTraceComp"));
 
 	WalkSpeed = 200.f;
 	SprintSpeed = 450.f;
@@ -45,32 +67,32 @@ ASCHCharacter::ASCHCharacter()
 	CrouchEyeOffset = FVector(0.f);
 	MouseSpeed = 20.f;
 
-	DelayBeforeBlink = 0.5f;
-	BlinkDuration = 2.f;
-	BlinkInterval = 0.1f;
-	bEndStateOn = true;
-	IsBlinking = false;
-	LightOn = false;
-	CrouchedHalfHeight = 40.f;
-	
 	// 앉기 관련 변수 초기화
 	DefaultHalfHeight = 96.f;
 	CrouchedHalfHeight = 40.f;
 	CapsuleInterpSpeed = 10.f;
 	TargetHalfHeight = 0.f;
 	bIsCrouchingSmooth = false;
+	CrouchedHalfHeight = 40.f;
 
-	EquipWeaponMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("EquipWeaponMesh"));
-	EquipWeaponMesh->SetupAttachment(SkeletalComp,TEXT("WeaponSocket"));
-	EquipWeaponMesh->SetVisibility(false);
-	
-
-	BulletTraceComponent = CreateDefaultSubobject<UBulletTraceComponent>(TEXT("BulletTraceComp"));
-	ItemeTraceComponent = CreateDefaultSubobject<UItemeTraceComponent>(TEXT("LineTraceComp"));
+	MaxHealth = 100.0f;
+	Health = MaxHealth;
+	MaxStamina = 100.0f;
+	Stamina = MaxStamina;
 
 	NearByItem = nullptr;
 	MaxAmmoCount = 7;
 	CurrentAmmoCount = 0;
+
+	//Zoom
+	DefaultFOV = 90.f; // 기본시야
+	ZoomFOV = 70.f;  // 줌 시야
+	ZoomSpeed = 20.f; // 전환 속도
+	IsZoom = false; // 줌 상태
+
+	//Mouse
+	MaxPitch = 60.f;
+	LowPitch = -60.f;
 }
 
 void ASCHCharacter::BeginPlay()
@@ -83,6 +105,12 @@ void ASCHCharacter::BeginPlay()
 		ECollisionResponse::ECR_Overlap
 	);
 
+	if (HandLight)
+	{
+		HandLight->SetVisibility(true);
+		LightOn = false;
+	}
+
 	UCharacterMovementComponent* MoveComp = GetCharacterMovement();
 	if (MoveComp)
 	{
@@ -92,12 +120,6 @@ void ASCHCharacter::BeginPlay()
 		MoveComp->MaxAcceleration = 800.f;
 	}
 
-	if (HandLight)
-	{
-		HandLight->SetVisibility(true);
-		LightOn = false;
-	}
-
 	UCapsuleComponent* Capsule = GetCapsuleComponent();
 	if (Capsule)
 	{
@@ -105,8 +127,21 @@ void ASCHCharacter::BeginPlay()
 		CurrentHalfHeight = DefaultHalfHeight;
 		TargetHalfHeight = DefaultHalfHeight;
 	}
-}
 
+	if (ZoomCamera)
+	{
+		//DefaultFOV = ZoomCamera->FieldOfView;
+		DefaultFOV = Camera->FieldOfView;
+	}
+
+
+	InteractionWidget = CreateWidget<UUserWidget>(GetWorld(), InteractionActor);
+	if (InteractionWidget)
+	{
+		InteractionWidget->AddToViewport();
+		InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
+	}
+}
 void ASCHCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
@@ -123,8 +158,23 @@ void ASCHCharacter::Tick(float DeltaTime)
 		Capsule->SetWorldRotation(FixedRot);
 	}
 
+	float TargetFOV = IsZoom ? ZoomFOV : DefaultFOV;
+	float NewFOV = FMath::FInterpTo(Camera->FieldOfView, TargetFOV, DeltaTime, ZoomSpeed);
+	//ZoomCamera->SetFieldOfView(NewFOV);
+	Camera->SetFieldOfView(NewFOV);
+	if (!InteractionWidget) return; 
+	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(false); 
+	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
+	bool bCanPickUp = (NearByItem && NearByItem == LookItem);
+	if (bCanPickUp)
+	{
+		InteractionWidget->SetVisibility(ESlateVisibility::Visible);
+	}
+	else
+	{
+		InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
+	}
 }
-
 void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
@@ -174,6 +224,11 @@ void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 			{
 				EnhancedInput->BindAction(PlayerController->ReloadAction, ETriggerEvent::Started, this, &ASCHCharacter::Reload);
 			}
+
+			if (PlayerController->ZoomAction)
+			{
+				EnhancedInput->BindAction(PlayerController->ZoomAction, ETriggerEvent::Started, this, &ASCHCharacter::Zoom);
+			}
 		}
 	}
 }
@@ -205,6 +260,13 @@ void ASCHCharacter::Look(const FInputActionValue& Value)
 	FVector2D LookInput = Value.Get<FVector2D>();
 	AddControllerYawInput(LookInput.X * GetWorld()->DeltaTimeSeconds * MouseSpeed);
 	AddControllerPitchInput(LookInput.Y * GetWorld()->DeltaTimeSeconds * MouseSpeed);
+
+	if (Controller)
+	{
+		FRotator ControlRot = Controller->GetControlRotation();
+		ControlRot.Pitch = FMath::ClampAngle(ControlRot.Pitch, LowPitch, MaxPitch);
+		Controller->SetControlRotation(ControlRot);
+	}
 }
 
 void ASCHCharacter::SprintStart(const FInputActionValue& Value)
@@ -267,32 +329,38 @@ void ASCHCharacter::PickUp(const FInputActionValue& Value)
 {
 	if (!NearByItem) return;
 	//Overlap Event 발생 && ItemLineTrace 충돌했을 때 
-	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(); 
+	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(true); 
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
 	
 	if (NearByItem == LookItem)
 	{
 		NearByItem->OnPickup(this);
+		//위젯 끄기 
+		if (InteractionWidget)
+		{
+			InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
+		}
 		NearByItem = nullptr;
 	}
 }
 
 void ASCHCharacter::Fire(const FInputActionValue& Value)
 {
-	UAnimInstance* AnimInstance = SkeletalComp->GetAnimInstance();
+	UAnimInstance* AnimArmInstance = SkeletalComp->GetAnimInstance();
+	UAnimInstance* AnimGunInstance = EquipWeaponMesh->GetAnimInstance();
 	if (EquipWeaponMesh->IsVisible())
 	{
 		if (BulletTraceComponent)
 		{
-			if (CurrentAmmoCount <= 0) {
+			if (CurrentAmmoCount == 0) {
 				GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("No Ammo")));
 				return; 
 			}
 			else
 			{
 				BulletTraceComponent->PerformBulletTrace();
-				AnimInstance->Montage_Play(G_ShotMontage); 
-				AnimInstance->Montage_Play(P_ShotMontage);
+				AnimArmInstance->Montage_Play(G_ShotMontage);
+				AnimGunInstance->Montage_Play(P_ShotMontage);
 				CurrentAmmoCount--; 
 			}
 		}
@@ -301,45 +369,92 @@ void ASCHCharacter::Fire(const FInputActionValue& Value)
 
 void ASCHCharacter::Reload(const FInputActionValue& Value)
 {
-	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("ReLoad Function")));
-
-	UAnimInstance* AnimArmInstance = SkeletalComp->GetAnimInstance();
-	UAnimInstance* AnimGunInstance = EquipWeaponMesh->GetAnimInstance(); 
-
-	//탄창 X  
-	if (TotalAmmoBox.Num() == 0)
+	//탄창 없을 떄 
+	if (TotalAmmoBox.Num() <= 0)
 	{
 		GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("Empty AmmoBox")));
-		AnimArmInstance->Montage_Play(P_ReloadEmptyMontage);
-		AnimGunInstance->Montage_Play(G_ReloadEmptyMontage);
-		return; 
 	}
-	else //탄창 >= 1 
+	//탄창 있을 떄  
+	else 
 	{
-		for (int i = 0; i < MaxAmmoCount; ++i)
+		//풀 장전 상태 
+		if (CurrentAmmoCount == MaxAmmoCount)
 		{
-			if (CurrentAmmoCount >= MaxAmmoCount)
+			GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("Full Ammo")));
+			return;
+		}; 
+
+		UAnimInstance* AnimArmInstance = SkeletalComp->GetAnimInstance();
+		UAnimInstance* AnimGunInstance = EquipWeaponMesh->GetAnimInstance();
+		//권총에 총알이 없을 때 - Reload Empty Montage  
+		if (CurrentAmmoCount == 0)
+		{
+			if (AnimArmInstance && P_ReloadEmptyMontage)
 			{
-				GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("Full Ammo")));
-
-				return;
+				AnimArmInstance->Montage_Play(P_ReloadEmptyMontage);
 			}
-			CurrentAmmoCount++;
+			if (AnimGunInstance && G_ReloadEmptyMontage)
+			{
+				AnimGunInstance->Montage_Play(G_ReloadEmptyMontage);
+			}
+		}
+		//권총에 총알이 있을 때 - Reload Montage  
+		else
+		{
+			if (AnimArmInstance && P_ReloadEmptyMontage)
+			{
+				AnimArmInstance->Montage_Play(P_ReloadMontage);
+			}
+			if (AnimGunInstance && G_ReloadEmptyMontage)
+			{
+				AnimGunInstance->Montage_Play(G_ReloadMontage);
+			}
+		}
 
+		NeedAmmo = MaxAmmoCount - CurrentAmmoCount;
+		int32 AmmoIndex = TotalAmmoBox.Num() - 1;
+		if (TotalAmmoBox.Num() == 1)
+		{
+			if (TotalAmmoBox[0] < NeedAmmo)
+			{
+				CurrentAmmoCount += TotalAmmoBox[0];
+				GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Red, FString::Printf(TEXT("탄창이 부족합니다. 총알: %d / %d"), MaxAmmoCount, CurrentAmmoCount));
+				TotalAmmoBox.RemoveAt(TotalAmmoBox.Num() - 1);
+				return; 
+			}
+			else
+			{
+				CurrentAmmoCount += NeedAmmo;
+				TotalAmmoBox[0] -= NeedAmmo; 
+				if (TotalAmmoBox[0] <= 0)
+					TotalAmmoBox.RemoveAt(0);
+			}
+		}
+		else
+		{
+			if (TotalAmmoBox[AmmoIndex] < NeedAmmo)
+			{
+				CurrentAmmoCount += TotalAmmoBox[AmmoIndex];
+				NeedAmmo -= TotalAmmoBox[AmmoIndex];
+				TotalAmmoBox.RemoveAt(TotalAmmoBox.Num() - 1);
+				CurrentAmmoCount += NeedAmmo;
+			}
+			else
+			{
+				CurrentAmmoCount += NeedAmmo;
+			}
+			TotalAmmoBox[TotalAmmoBox.Num() - 1] -= NeedAmmo;
+			if (TotalAmmoBox[TotalAmmoBox.Num() - 1] <= 0)
+			{
+				TotalAmmoBox.RemoveAt(TotalAmmoBox.Num() - 1);
+			}
 		}
 	}
-	AnimArmInstance->Montage_Play(P_ReloadMontage);
-	AnimGunInstance->Montage_Play(G_ReloadMontage);
-	//장전 중에 이동 또는 사격 멈추기 - 추후 구현 
-	//Reloading 구현 
 }
 
-void ASCHCharacter::ZoomStart(const FInputActionValue& Value)
+void ASCHCharacter::Zoom(const FInputActionValue& Value)
 {
-}
-
-void ASCHCharacter::ZoomEnd(const FInputActionValue& Value)
-{
+	IsZoom = !IsZoom;
 }
 
 int32 ASCHCharacter::GetAmmoBoxIndex() const 
