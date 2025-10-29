@@ -2,6 +2,7 @@
 #include "Components/SphereComponent.h"
 #include "Controller/SCHPlayerController.h"
 #include "Character/SCHCharacter.h"
+#include "Blueprint/UserWidget.h"
 
 APickupWeapon::APickupWeapon()
 {
@@ -18,13 +19,13 @@ void APickupWeapon::OnPickup(ASCHCharacter* Picker)
 	UAnimInstance* AnimInstance = Picker->SkeletalComp->GetAnimInstance();
 
 	if (!Picker || !AnimInstance) return;
-	//ÃÑ ÀåÂø 
+
 	if (AnimInstance)
 	{
 		//EquipWeapon Mesh ³ªÅ¸³²  
 		Picker->EquipWeaponMesh->SetVisibility(true);
 		AnimInstance->Montage_Play(P_RaiseMontage);
 	}
-	//¿ùµå¿¡¼­ WeaponActor »ç¶óÁü 
+	Picker->InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
 	DestroyItem(); 
 }

@@ -10,6 +10,7 @@
 #include "LineTrace/ItemeTraceComponent.h"
 #include "Item/Public/BaseItem.h"
 #include "Item/Public/AmmoBoxItem.h"
+#include "Blueprint/UserWidget.h"
 
 ASCHCharacter::ASCHCharacter()
 {
@@ -36,7 +37,6 @@ ASCHCharacter::ASCHCharacter()
 	EquipWeaponMesh->SetupAttachment(SkeletalComp,TEXT("WeaponSocket"));
 	EquipWeaponMesh->SetVisibility(false);
 	
-
 	BulletTraceComponent = CreateDefaultSubobject<UBulletTraceComponent>(TEXT("BulletTraceComp"));
 	ItemeTraceComponent = CreateDefaultSubobject<UItemeTraceComponent>(TEXT("LineTraceComp"));
 
@@ -59,8 +59,32 @@ void ASCHCharacter::BeginPlay()
 		ECC_GameTraceChannel2,
 		ECollisionResponse::ECR_Overlap
 	);
-}
 
+	InteractionWidget = CreateWidget<UUserWidget>(GetWorld(), InteractionActor);
+	if (InteractionWidget)
+	{
+		InteractionWidget->AddToViewport();
+		InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
+	}
+}
+void ASCHCharacter::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	
+	if (!InteractionWidget) return; 
+
+	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(false);
+	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
+	bool bCanPickUP = (NearByItem == LookItem && NearByItem);
+	if (bCanPickUP)
+	{
+		InteractionWidget->SetVisibility(ESlateVisibility::Visible);
+	}
+	else
+	{
+		InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
+	}
+}
 void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
@@ -185,15 +209,21 @@ void ASCHCharacter::PickUp(const FInputActionValue& Value)
 {
 	if (!NearByItem) return;
 	//Overlap Event 발생 && ItemLineTrace 충돌했을 때 
-	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(); 
+	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(true); 
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
 	
 	if (NearByItem == LookItem)
 	{
 		NearByItem->OnPickup(this);
+		//위젯 끄기 
+		if (InteractionWidget)
+		{
+			InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
+		}
 		NearByItem = nullptr;
 	}
 }
+
 void ASCHCharacter::Fire(const FInputActionValue& Value)
 {
 	UAnimInstance* AnimArmInstance = SkeletalComp->GetAnimInstance();

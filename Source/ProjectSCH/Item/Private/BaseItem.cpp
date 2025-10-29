@@ -3,6 +3,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/SphereComponent.h"
 #include "Character/SCHCharacter.h"
+#include "Item/Public/Inventory.h"
 
 ABaseItem::ABaseItem()
 {
@@ -10,7 +11,7 @@ ABaseItem::ABaseItem()
 
 	ItemType = "DefaultItem"; 
 	ItemCount = 0;
-	ItemCollisionRadius = 200.0f;
+	ItemCollisionRadius = 100.0f;
 
 	Scene = CreateDefaultSubobject<USceneComponent>(TEXT("Scene"));
 	SetRootComponent(Scene);
@@ -76,10 +77,11 @@ void ABaseItem::DestroyItem()
 }
 
 void ABaseItem::OnPickup(ASCHCharacter* Picker)
-{
-	ASCHCharacter* Character = Cast<ASCHCharacter>(Picker); 
-	
-	//인벤토리 저장 - 추후 개발 
+{	
+	//인벤토리 저장 - 추후 개발
+	AInventory* inv = Cast<AInventory>(GetOwner());
+	ItemCount++;
+	//inv->AddItem()
 	//월드에서 Destroy() 
 	DestroyItem();
 }

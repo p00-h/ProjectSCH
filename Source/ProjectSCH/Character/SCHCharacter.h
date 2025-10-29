@@ -41,6 +41,7 @@ public:
 	UItemeTraceComponent* ItemeTraceComponent;
 protected:
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaTime) override; 
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
 	UFUNCTION()
@@ -115,4 +116,9 @@ public:
 	float ProneSpeed;
 
 	ABaseItem* NearByItem;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="UI")
+	TSubclassOf<UUserWidget> InteractionActor;
+	UPROPERTY()
+	UUserWidget* InteractionWidget; 
+
 };

@@ -18,6 +18,7 @@ public class ProjectSCH : ModuleRules
 			,	"AIModule"
 			,	"NavigationSystem"
 			,	"GameplayTasks"
+			,   "UMG"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] {  });
