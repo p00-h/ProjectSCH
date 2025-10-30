@@ -13,6 +13,7 @@
 #include "Item/Public/BaseItem.h"
 #include "Item/Public/AmmoBoxItem.h"
 #include "Blueprint/UserWidget.h"
+#include "Inventory/InventoryComponent.h"
 
 ASCHCharacter::ASCHCharacter()
 {
@@ -62,6 +63,7 @@ ASCHCharacter::ASCHCharacter()
 
 	BulletTraceComponent = CreateDefaultSubobject<UBulletTraceComponent>(TEXT("BulletTraceComp"));
 	ItemeTraceComponent = CreateDefaultSubobject<UItemeTraceComponent>(TEXT("LineTraceComp"));
+	InventoryComponent = CreateDefaultSubobject<UInventoryComponent>(TEXT("InventoryComp"));
 
 	WalkSpeed = 200.f;
 	SprintSpeed = 450.f;
@@ -86,6 +88,7 @@ ASCHCharacter::ASCHCharacter()
 	NearByItem = nullptr;
 	MaxAmmoCount = 7;
 	CurrentAmmoCount = 0;
+	ItemCount = 0;
 
 	//Zoom
 	DefaultFOV = 90.f; // 기본시야
@@ -337,9 +340,13 @@ void ASCHCharacter::PickUp(const FInputActionValue& Value)
 	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(true);
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
 
+	//아이템 줍기 -> ItemInfo에 이름, 갯수 저장 
+	ItemInfo.Add(LookItem->GetItemType(), ItemCount);
+
 	if (NearByItem == LookItem)
 	{
 		NearByItem->OnPickup(this);
+
 		//위젯 끄기 
 		if (InteractionWidget)
 		{
@@ -456,6 +463,19 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 		}
 	}
 }
+//Ammo Getter 
+int32 ASCHCharacter::GetCurrAmmo() const //현재 총알 
+{
+	return CurrentAmmoCount;
+}
+int32 ASCHCharacter::GetMaxAmmo() const //최대 총알 
+{
+	return MaxAmmoCount;
+}
+int32 ASCHCharacter::GetAmmoBoxIndex() const //탄창 수 
+{
+	return TotalAmmoBox.Num();
+}
 
 void ASCHCharacter::Zoom(const FInputActionValue& Value)
 {
@@ -465,11 +485,6 @@ void ASCHCharacter::Zoom(const FInputActionValue& Value)
 	{
 		IsZoom = !IsZoom;
 	}
-}
-
-int32 ASCHCharacter::GetAmmoBoxIndex() const
-{
-	return TotalAmmoBox.Num();
 }
 
 void ASCHCharacter::AddHealth(float Amount)
