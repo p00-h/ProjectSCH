@@ -98,7 +98,11 @@ public:
 	float GetHealth() const; 
 	UFUNCTION(BlueprintPure, BlueprintCallable)
 	float GetStamina() const; 
-	
+	UFUNCTION(BlueprintPure, BlueprintCallable)
+	float GetMaxHealth() const; 
+	UFUNCTION(BlueprintPure, BlueprintCallable)
+	float GetMaxStamina() const;
+
 	UFUNCTION(BlueprintPure, BlueprintCallable)
 	int32 GetAmmoBoxIndex() const;
 	UFUNCTION(BlueprintPure, BlueprintCallable)
@@ -123,6 +127,7 @@ public:
 	int32 NeedAmmo;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
 	int32 MaxAmmoCount;
+
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
 	TObjectPtr<UAnimMontage> P_ShotMontage;

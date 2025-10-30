@@ -363,10 +363,12 @@ void ASCHCharacter::Fire(const FInputActionValue& Value)
 			}
 			else
 			{
-				BulletTraceComponent->PerformBulletTrace();
+				BulletTraceComponent->PerformBulletTrace(true, 5.0f);
+				
 				AnimArmInstance->Montage_Play(G_ShotMontage);
 				AnimGunInstance->Montage_Play(P_ShotMontage);
 				CurrentAmmoCount--;
+				
 			}
 		}
 	}
@@ -481,6 +483,14 @@ float ASCHCharacter::GetHealth() const
 float ASCHCharacter::GetStamina() const
 {
 	return Stamina; 
+}
+float ASCHCharacter::GetMaxHealth() const
+{
+	return MaxHealth; 
+}
+float ASCHCharacter::GetMaxStamina() const
+{
+	return MaxStamina;
 }
 
 void ASCHCharacter::Zoom(const FInputActionValue& Value)

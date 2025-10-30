@@ -14,11 +14,11 @@ void UBulletTraceComponent::BeginPlay()
 	Super::BeginPlay();
 }
 
-void UBulletTraceComponent::PerformBulletTrace()
+AActor* UBulletTraceComponent::PerformBulletTrace(bool bDrawLine, float rebound)
 {
 	ASCHCharacter* Character = Cast<ASCHCharacter>(GetOwner());
 	ASCHPlayerController* PlayerController = Cast<ASCHPlayerController>(Character->GetController());
-	if (!PlayerController || !Character) return; 
+	if (!PlayerController || !Character) return nullptr; 
 
 	FVector CameraLocation = PlayerController->PlayerCameraManager->GetCameraLocation();
 	FRotator CameraRotation = PlayerController->PlayerCameraManager->GetCameraRotation(); 
@@ -38,18 +38,29 @@ void UBulletTraceComponent::PerformBulletTrace()
 	bool IsHit = GetWorld()->LineTraceSingleByObjectType(HitResult, StartTrace, EndTrace, ObjParms,Parms);
 
 #if WITH_EDITOR
-	DebugDrawLine(StartTrace, EndTrace);
+	if (bDrawLine)
+	{
+		StartTrace.Y += rebound;
+		EndTrace.Y += rebound;
+		DebugDrawLine(StartTrace, EndTrace, HitResult);
+	}
 #endif
 
 	if (IsHit && HitResult.GetActor())
 	{
-		DrawDebugSphere(GetWorld(), HitResult.ImpactPoint, 5.0f, 5.0f, FColor::Green, false, 0.3);
-		GEngine->AddOnScreenDebugMessage(-1, 2.0, FColor::Green, FString::Printf(TEXT("HitResult Actor: %s"), *HitResult.GetActor()->GetName()));
+		return HitResult.GetActor(); 
 	}
+	return nullptr; 
 }
 
-void UBulletTraceComponent::DebugDrawLine(const FVector& Start, const FVector& End )
+void UBulletTraceComponent::DebugDrawLine(const FVector& Start, const FVector& End ,FHitResult& HitActor)
 {
 	DrawDebugLine(GetWorld(), Start, End, FColor::Blue, false, 0.05f, 0, 0.1f);
+
+	if (HitActor.GetActor())
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 2.0, FColor::Green, FString::Printf(TEXT("HitResult Actor: %s"), *HitActor.GetActor()->GetName()));
+		DrawDebugSphere(GetWorld(), HitActor.ImpactPoint, 5.0f, 5.0f, FColor::Green, false, 0.3);
+	}
 }
 

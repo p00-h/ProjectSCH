@@ -15,8 +15,8 @@ public:
 
 	virtual void BeginPlay() override;
 	
-	void PerformBulletTrace(); 
-	void DebugDrawLine(const FVector& Start, const FVector& End);
+	AActor* PerformBulletTrace(bool bDrawLine, float rebound);
+	void DebugDrawLine(const FVector& Start, const FVector& End, FHitResult& HitActor);
 	UPROPERTY(EditAnywhere,BlueprintReadWrite, Category = "Trace")
 	float TraceDistance; 
 };
