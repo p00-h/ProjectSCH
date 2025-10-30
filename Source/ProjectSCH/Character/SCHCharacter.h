@@ -17,7 +17,7 @@ class UBulletTraceComponent;
 class ABaseItem;
 class UItemeTraceComponent;
 class AAmmoBoxItem;
-//class UInventoryComponent;
+class UInventoryComponent;
 
 UCLASS()
 class PROJECTSCH_API ASCHCharacter : public ACharacter
@@ -47,7 +47,8 @@ public:
 	UBulletTraceComponent* BulletTraceComponent;
 	UPROPERTY()
 	UItemeTraceComponent* ItemeTraceComponent;
-	
+	UPROPERTY()
+	UInventoryComponent* InventoryComponent;
 
 
 protected:
@@ -86,8 +87,10 @@ public:
 	void AddHealth(float Amount);
 	UFUNCTION()
 	void AddStamina(float Amount);
-	UFUNCTION()
+
 	int32 GetAmmoBoxIndex() const;
+	int32 GetCurrAmmo() const;
+	int32 GetMaxAmmo() const;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
 	float Health;
@@ -140,8 +143,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
 	bool bEndStateOn; // 깜빡이 완료 후 최종 상태
 
+	// Item
 	ABaseItem* NearByItem;
-
+	TMap<FName, int32> ItemInfo;
+	int32 ItemCount; 
 	// Zoom
 	float DefaultFOV;
 	float ZoomFOV;
