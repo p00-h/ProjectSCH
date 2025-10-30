@@ -88,7 +88,6 @@ ASCHCharacter::ASCHCharacter()
 	NearByItem = nullptr;
 	MaxAmmoCount = 7;
 	CurrentAmmoCount = 0;
-	ItemCount = 0;
 
 	//Zoom
 	DefaultFOV = 90.f; // 기본시야
@@ -340,8 +339,8 @@ void ASCHCharacter::PickUp(const FInputActionValue& Value)
 	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(true);
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
 
-	//아이템 줍기 -> ItemInfo에 이름, 갯수 저장 
-	ItemInfo.Add(LookItem->GetItemType(), ItemCount);
+	//아이템 -> 인벤토리 
+	InventoryComponent->AddItem(LookItem->GetItemType());
 
 	if (NearByItem == LookItem)
 	{
