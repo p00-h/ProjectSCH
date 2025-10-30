@@ -458,7 +458,7 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 		}
 	}
 }
-//Ammo Getter 
+//Ammo Getter() 
 int32 ASCHCharacter::GetCurrAmmo() const //현재 총알 
 {
 	return CurrentAmmoCount;
@@ -470,6 +470,15 @@ int32 ASCHCharacter::GetMaxAmmo() const //최대 총알
 int32 ASCHCharacter::GetAmmoBoxIndex() const //탄창 수 
 {
 	return TotalAmmoBox.Num();
+}
+//Health & Stamina Getter() 
+float ASCHCharacter::GetHealth() const
+{
+	return Health; 
+}
+float ASCHCharacter::GetStamina() const
+{
+	return Stamina; 
 }
 
 void ASCHCharacter::Zoom(const FInputActionValue& Value)

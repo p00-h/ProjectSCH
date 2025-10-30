@@ -93,6 +93,9 @@ public:
 	UFUNCTION()
 	void AddStamina(float Amount);
 
+	float GetHealth() const; 
+	float GetStamina() const; 
+
 	int32 GetAmmoBoxIndex() const;
 	int32 GetCurrAmmo() const;
 	int32 GetMaxAmmo() const;
