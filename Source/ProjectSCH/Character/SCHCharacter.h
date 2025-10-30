@@ -41,6 +41,8 @@ public:
 	UStaticMeshComponent* PistolLightMesh;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MAG")
 	UStaticMeshComponent* MAG;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MAG_C")
+	UStaticMeshComponent* MAG_C;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HandLight")
 	USpotLightComponent* HandLight;
 	UPROPERTY()
@@ -90,6 +92,9 @@ public:
 	void AddHealth(float Amount);
 	UFUNCTION()
 	void AddStamina(float Amount);
+
+	float GetHealth() const; 
+	float GetStamina() const; 
 
 	int32 GetAmmoBoxIndex() const;
 	int32 GetCurrAmmo() const;
@@ -149,8 +154,6 @@ public:
 
 	// Item
 	ABaseItem* NearByItem;
-	TMap<FName, int32> ItemInfo;
-	int32 ItemCount; 
 	// Zoom
 	float DefaultFOV;
 	float ZoomFOV;

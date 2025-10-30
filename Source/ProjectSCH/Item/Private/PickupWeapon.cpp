@@ -38,6 +38,7 @@ void APickupWeapon::OnPickup(ASCHCharacter* Picker)
 		Picker->SkeletalComp->SetVisibility(true);
 		Picker->HandLight->SetVisibility(true);
 		Picker->MAG->SetVisibility(true);
+		Picker->MAG_C->SetVisibility(true);
 		Picker->HandLight->SetVisibility(true);
 		AnimInstance->Montage_Play(P_RaiseMontage);
 	}
