@@ -44,7 +44,6 @@ ASCHCharacter::ASCHCharacter()
 	PistolLightMesh->SetVisibility(false);
 	PistolLightMesh->SetCastShadow(false); // 그림자
 
-
 	HandLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("HandLight"));
 	HandLight->SetupAttachment(EquipWeaponMesh, TEXT("PistolLight"));
 	HandLight->SetVisibility(false);
