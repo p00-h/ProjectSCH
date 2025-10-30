@@ -53,6 +53,11 @@ ASCHCharacter::ASCHCharacter()
 	MAG->SetVisibility(false);
 	MAG->SetCastShadow(false); // 그림자
 
+	MAG_C = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MAG_C"));
+	MAG_C->SetupAttachment(EquipWeaponMesh, TEXT("MAG_C"));
+	MAG_C->SetVisibility(false);
+	MAG_C->SetCastShadow(false); // 그림자
+
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = true;
 	bUseControllerRotationRoll = false;
