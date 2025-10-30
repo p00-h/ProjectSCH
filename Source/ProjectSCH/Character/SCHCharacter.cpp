@@ -13,6 +13,7 @@
 #include "Item/Public/BaseItem.h"
 #include "Item/Public/AmmoBoxItem.h"
 #include "Blueprint/UserWidget.h"
+#include "Inventory/InventoryComponent.h"
 
 ASCHCharacter::ASCHCharacter()
 {
@@ -43,10 +44,19 @@ ASCHCharacter::ASCHCharacter()
 	PistolLightMesh->SetVisibility(false);
 	PistolLightMesh->SetCastShadow(false); // 그림자
 
-
 	HandLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("HandLight"));
 	HandLight->SetupAttachment(EquipWeaponMesh, TEXT("PistolLight"));
-	HandLight->SetVisibility(true);
+	HandLight->SetVisibility(false);
+
+	MAG = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MAG"));
+	MAG->SetupAttachment(EquipWeaponMesh, TEXT("MAG"));
+	MAG->SetVisibility(false);
+	MAG->SetCastShadow(false); // 그림자
+
+	MAG_C = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MAG_C"));
+	MAG_C->SetupAttachment(EquipWeaponMesh, TEXT("MAG_C"));
+	MAG_C->SetVisibility(false);
+	MAG_C->SetCastShadow(false); // 그림자
 
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = true;
@@ -56,12 +66,9 @@ ASCHCharacter::ASCHCharacter()
 	BlinkDuration = 2.f;
 	BlinkInterval = 0.1f;
 
-	bEndStateOn = true;
-	IsBlinking = false;
-	LightOn = false;
-
 	BulletTraceComponent = CreateDefaultSubobject<UBulletTraceComponent>(TEXT("BulletTraceComp"));
 	ItemeTraceComponent = CreateDefaultSubobject<UItemeTraceComponent>(TEXT("LineTraceComp"));
+	InventoryComponent = CreateDefaultSubobject<UInventoryComponent>(TEXT("InventoryComp"));
 
 	WalkSpeed = 200.f;
 	SprintSpeed = 450.f;
@@ -108,12 +115,6 @@ void ASCHCharacter::BeginPlay()
 		ECollisionResponse::ECR_Overlap
 	);
 
-	if (HandLight)
-	{
-		HandLight->SetVisibility(true);
-		LightOn = false;
-	}
-
 	UCharacterMovementComponent* MoveComp = GetCharacterMovement();
 	if (MoveComp)
 	{
@@ -130,13 +131,6 @@ void ASCHCharacter::BeginPlay()
 		CurrentHalfHeight = DefaultHalfHeight;
 		TargetHalfHeight = DefaultHalfHeight;
 	}
-
-	if (ZoomCamera)
-	{
-		//DefaultFOV = ZoomCamera->FieldOfView;
-		DefaultFOV = Camera->FieldOfView;
-	}
-
 
 	InteractionWidget = CreateWidget<UUserWidget>(GetWorld(), InteractionActor);
 	if (InteractionWidget)
@@ -163,7 +157,6 @@ void ASCHCharacter::Tick(float DeltaTime)
 
 	float TargetFOV = IsZoom ? ZoomFOV : DefaultFOV;
 	float NewFOV = FMath::FInterpTo(Camera->FieldOfView, TargetFOV, DeltaTime, ZoomSpeed);
-	//ZoomCamera->SetFieldOfView(NewFOV);
 	Camera->SetFieldOfView(NewFOV);
 	if (!InteractionWidget) return; 
 	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(false); 
@@ -337,9 +330,13 @@ void ASCHCharacter::PickUp(const FInputActionValue& Value)
 	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(true);
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
 
+	//아이템 -> 인벤토리 
+	InventoryComponent->AddItem(LookItem->GetItemType());
+
 	if (NearByItem == LookItem)
 	{
 		NearByItem->OnPickup(this);
+
 		//위젯 끄기 
 		if (InteractionWidget)
 		{
@@ -382,6 +379,7 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 	//탄창 있을 떄  
 	else
 	{
+		IsZoom = false;
 		//풀 장전 상태 
 		if (CurrentAmmoCount == MaxAmmoCount)
 		{
@@ -391,6 +389,8 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 
 		UAnimInstance* AnimArmInstance = SkeletalComp->GetAnimInstance();
 		UAnimInstance* AnimGunInstance = EquipWeaponMesh->GetAnimInstance();
+	
+
 		//권총에 총알이 없을 때 - Reload Empty Montage  
 		if (CurrentAmmoCount == 0)
 		{
@@ -398,6 +398,7 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 			{
 				AnimArmInstance->Montage_Play(P_ReloadEmptyMontage);
 			}
+	
 			if (AnimGunInstance && G_ReloadEmptyMontage)
 			{
 				AnimGunInstance->Montage_Play(G_ReloadEmptyMontage);
@@ -456,20 +457,42 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 		}
 	}
 }
+//Ammo Getter() 
+int32 ASCHCharacter::GetCurrAmmo() const //현재 총알 
+{
+	return CurrentAmmoCount;
+}
+int32 ASCHCharacter::GetMaxAmmo() const //최대 총알 
+{
+	return MaxAmmoCount;
+}
+int32 ASCHCharacter::GetAmmoBoxIndex() const //탄창 수 
+{
+	return TotalAmmoBox.Num();
+}
+//Health & Stamina Getter() 
+float ASCHCharacter::GetHealth() const
+{
+	return Health; 
+}
+float ASCHCharacter::GetStamina() const
+{
+	return Stamina; 
+}
 
 void ASCHCharacter::Zoom(const FInputActionValue& Value)
 {
+	if (!EquipWeaponMesh || !EquipWeaponMesh->IsVisible())
+	{
+		return;
+	}
+
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 
 	if(GetCharacterMovement()->MaxWalkSpeed <= WalkSpeed)
 	{
 		IsZoom = !IsZoom;
 	}
-}
-
-int32 ASCHCharacter::GetAmmoBoxIndex() const
-{
-	return TotalAmmoBox.Num();
 }
 
 void ASCHCharacter::AddHealth(float Amount)

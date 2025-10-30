@@ -17,7 +17,7 @@ class UBulletTraceComponent;
 class ABaseItem;
 class UItemeTraceComponent;
 class AAmmoBoxItem;
-//class UInventoryComponent;
+class UInventoryComponent;
 
 UCLASS()
 class PROJECTSCH_API ASCHCharacter : public ACharacter
@@ -35,19 +35,22 @@ public:
 	UCapsuleComponent* CapsuleComp;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	USkeletalMeshComponent* SkeletalComp;
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
-	UCameraComponent* ZoomCamera;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
 	USkeletalMeshComponent* EquipWeaponMesh;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	UStaticMeshComponent* PistolLightMesh;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MAG")
+	UStaticMeshComponent* MAG;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MAG_C")
+	UStaticMeshComponent* MAG_C;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HandLight")
 	USpotLightComponent* HandLight;
 	UPROPERTY()
 	UBulletTraceComponent* BulletTraceComponent;
 	UPROPERTY()
 	UItemeTraceComponent* ItemeTraceComponent;
-	
+	UPROPERTY()
+	UInventoryComponent* InventoryComponent;
 
 
 protected:
@@ -89,8 +92,17 @@ public:
 	void AddHealth(float Amount);
 	UFUNCTION()
 	void AddStamina(float Amount);
-	UFUNCTION()
+
+	UFUNCTION(BlueprintPure, BlueprintCallable)
+	float GetHealth() const; 
+	UFUNCTION(BlueprintPure, BlueprintCallable)
+	float GetStamina() const; 
+	UFUNCTION(BlueprintPure, BlueprintCallable)
 	int32 GetAmmoBoxIndex() const;
+	UFUNCTION(BlueprintPure, BlueprintCallable)
+	int32 GetCurrAmmo() const;
+	UFUNCTION(BlueprintPure, BlueprintCallable)
+	int32 GetMaxAmmo() const;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
 	float Health;
@@ -122,6 +134,7 @@ public:
 	TObjectPtr<UAnimMontage> P_ReloadMontage;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
 	TObjectPtr<UAnimMontage> G_ReloadMontage;
+	
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MoveSpeed")
 	float WalkSpeed;
@@ -143,8 +156,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
 	bool bEndStateOn; // 깜빡이 완료 후 최종 상태
 
+	// Item
 	ABaseItem* NearByItem;
-
 	// Zoom
 	float DefaultFOV;
 	float ZoomFOV;

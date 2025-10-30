@@ -3,7 +3,8 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/SphereComponent.h"
 #include "Character/SCHCharacter.h"
-#include "Item/Public/Inventory.h"
+#include "LineTrace/ItemeTraceComponent.h"
+#include "Inventory/InventoryComponent.h"
 
 ABaseItem::ABaseItem()
 {
@@ -77,13 +78,20 @@ void ABaseItem::DestroyItem()
 }
 
 void ABaseItem::OnPickup(ASCHCharacter* Picker)
-{	
-	//인벤토리 저장 - 추후 개발
-	AInventory* inv = Cast<AInventory>(GetOwner());
-	ItemCount++;
-	//inv->AddItem()
-	//월드에서 Destroy() 
+{
+	//AActor  
+	AActor* HitActor = Picker->ItemeTraceComponent->PerformLineTrace(false);
+	ABaseItem* Item = Cast<ABaseItem>(HitActor);
+	/*UInventoryComponent* Inv = Cast<UInventoryComponent>(Picker->FindComponentByClass<UInventoryComponent>());*/
+
+	/*if (!Inv || !Item) return;*/
+	//ItemCount++; //BaseItem ItemCount = 0 -> ItemCount++ -> 1 -> inv->AddItem(..ItemCount) -> Destroy() -> ItemCount = 0 -> ItemCount++ -> 1 -> Inv->AddItem(..ItemCount)
+	/*Inv->AddItem(Item, ItemCount);*/
+
 	DestroyItem();
 }
 
-
+void ABaseItem::SetItemCount(int itemCount) const 
+{
+	
+}
