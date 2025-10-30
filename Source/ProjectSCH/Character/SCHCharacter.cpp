@@ -479,7 +479,14 @@ float ASCHCharacter::GetStamina() const
 {
 	return Stamina; 
 }
-
+float ASCHCharacter::GetMaxHealth() const
+{
+	return MaxHealth;
+}
+float ASCHCharacter::GetMaxStamina() const
+{
+	return MaxStamina;
+}
 void ASCHCharacter::Zoom(const FInputActionValue& Value)
 {
 	if (!EquipWeaponMesh || !EquipWeaponMesh->IsVisible())
