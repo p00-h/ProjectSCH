@@ -16,7 +16,7 @@ public:
 	UInventoryComponent();
 	TMap<FName, int> Inventory;
 	int32 ItemCount;
-	void AddItem(FName item, int32& ItemCount);
+	void AddItem(const FName& item);
 
 protected:
 	virtual void BeginPlay() override;

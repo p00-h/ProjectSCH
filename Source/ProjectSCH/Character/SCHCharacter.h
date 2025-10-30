@@ -149,8 +149,6 @@ public:
 
 	// Item
 	ABaseItem* NearByItem;
-	TMap<FName, int32> ItemInfo;
-	int32 ItemCount; 
 	// Zoom
 	float DefaultFOV;
 	float ZoomFOV;
