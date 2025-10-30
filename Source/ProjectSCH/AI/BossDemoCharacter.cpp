@@ -148,7 +148,7 @@ void ABossDemoCharacter::AttackHitCheck()
 				);
 			}
 
-			UE_LOG(LogTemp, Warning, TEXT("[BossDemoCharacter] Attack Hit Player: %s"), *HitActor->GetName());
+			UE_LOG(LogTemp, Warning, TEXT("[BossDemoCharacter] Attack Hit Player: %s, Damage: %f"), *HitActor->GetName(), AttackDamage);
 
 			break;
 		}
