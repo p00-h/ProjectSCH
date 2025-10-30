@@ -55,6 +55,9 @@ protected:
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
+	// 데미지 피격 - TakeDamage()
+	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,class AController* EventInstigator, class AActor* DamageCauser) override;
+
 	UFUNCTION()
 	void Walk(const FInputActionValue& Value);
 	UFUNCTION()

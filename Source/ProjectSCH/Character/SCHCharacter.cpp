@@ -482,6 +482,27 @@ void ASCHCharacter::AddStamina(float Amount)
 	Stamina = FMath::Clamp(Stamina + Amount, 0.0f, MaxStamina);
 }
 
+// 데미지 피격 함수 [ 2025-10-30 : 강태웅]
+float ASCHCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent,AController* EventInstigator, AActor* DamageCauser)
+{
+	Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+
+	// 체력 감소
+	Health -= DamageAmount;
+	Health = FMath::Clamp(Health, 0.0f, MaxHealth);
+
+	UE_LOG(LogTemp, Warning, TEXT("[SCHCharacter] Took Damage: %.1f → Current HP: %.1f"), DamageAmount, Health);
+
+	// 체력이 0 이하라면 사망 처리
+	if (Health <= 0.0f)
+	{
+		UE_LOG(LogTemp, Error, TEXT("[SCHCharacter] Player Died!"));
+		// 사망 로직 추후 추가 요망
+	}
+
+	return DamageAmount;
+}
+
 void ASCHCharacter::BeginBlinkSequence()
 {
 	if (!HandLight || !GetWorld())
