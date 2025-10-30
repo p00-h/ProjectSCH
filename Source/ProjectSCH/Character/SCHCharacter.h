@@ -92,12 +92,17 @@ public:
 	void AddHealth(float Amount);
 	UFUNCTION()
 	void AddStamina(float Amount);
-
+	
+	UFUNCTION(BlueprintPure, BlueprintCallable)
 	float GetHealth() const; 
+	UFUNCTION(BlueprintPure, BlueprintCallable)
 	float GetStamina() const; 
-
+	
+	UFUNCTION(BlueprintPure, BlueprintCallable)
 	int32 GetAmmoBoxIndex() const;
+	UFUNCTION(BlueprintPure, BlueprintCallable)
 	int32 GetCurrAmmo() const;
+	UFUNCTION(BlueprintPure, BlueprintCallable)
 	int32 GetMaxAmmo() const;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
