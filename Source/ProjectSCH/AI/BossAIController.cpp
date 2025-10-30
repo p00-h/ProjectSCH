@@ -93,22 +93,31 @@ void ABossAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
 	{
 		SensedLocation = Actor->GetActorLocation(); // Target Actor의 현재위치
 	}
-	
+
 	if (Stimulus.WasSuccessfullySensed())
 	{
+		// 이미 DiscoveryAnim 실행 중이면 중복 실행 금지
+		if (BlackboardComponent->GetValueAsBool(TEXT("bDoDiscoveryAnim")))
+		{
+			return;
+		}
+
+		// 이미 타겟 추적 중이면 DiscoveryAnim 생략
+		if (BlackboardComponent->GetValueAsBool(TEXT("CanSeeTarget")))
+		{
+			return;
+		}
+
 		// Blackboard에 정보 저장
 		BlackboardComponent->SetValueAsObject(TEXT("TargetActor"), Actor);
-		// BlackboardComponent->SetValueAsBool(TEXT("CanSeeTarget"), true); // 추적 시작
 		BlackboardComponent->SetValueAsBool(TEXT("IsInvestigating"), false); // 조사 보류
 		BlackboardComponent->SetValueAsVector(TEXT("TargetLastKnownLocation"), SensedLocation); // 감지한 위치 저장 
 
-		// 추격 중 회전 보조
-		// SetFocus(Actor);
 		UE_LOG(LogTemp, Log, TEXT("[BossAIController] Saw %s at %s"), *Actor->GetName(), *SensedLocation.ToString());
 
 		// 발견 애니메이션 확률 결정
 		const float Chance = FMath::RandRange(0.0f, 1.0f); // 0 ~ 1 사이 랜덤값
-		float DiscoveryAnimProbability = 0.4f; // 40% 확률로 발견 애니메이션 실행
+		float DiscoveryAnimProbability = 0.35f; // 해당 확률로 발견 애니메이션 실행
 
 		if (Chance < DiscoveryAnimProbability)
 		{
@@ -119,21 +128,16 @@ void ABossAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
 		}
 		else
 		{
-			BlackboardComponent->SetValueAsBool(TEXT("DoDiscoveryAnim"), false);
 			BlackboardComponent->SetValueAsBool(TEXT("CanSeeTarget"), true); // 추적 시작 O
 
 			UE_LOG(LogTemp, Log, TEXT("[BossAIController] Directly Chase Started!"));
 		}
-
 	}
 	else
 	{ 
 		BlackboardComponent->SetValueAsBool(TEXT("CanSeeTarget"), false); // 추적 종료
 		BlackboardComponent->SetValueAsBool(TEXT("IsInvestigating"), true); // 조사 시작
 		BlackboardComponent->SetValueAsVector(TEXT("TargetLastKnownLocation"), SensedLocation); // 감지한 위치 저장 
-
-		// 초점 해제 - 조사/순찰 단계로 전환
-		// ClearFocus(EAIFocusPriority::Default);
 
 		UE_LOG(LogTemp, Log, TEXT("[BossAIController] Lost %s last at %s"), *Actor->GetName(), *SensedLocation.ToString());
 	}
