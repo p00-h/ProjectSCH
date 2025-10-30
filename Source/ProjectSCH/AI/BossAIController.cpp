@@ -20,7 +20,7 @@ ABossAIController::ABossAIController()
 	SightConfig = CreateDefaultSubobject<UAISenseConfig_Sight>(TEXT("SightConfig"));
 	SightConfig->SightRadius = 1000.0f; // 시야 거리 (타겟 인식)
 	SightConfig->LoseSightRadius = 1200.0f; // 소실 거리 (타겟 인식 해제)
-	SightConfig->PeripheralVisionAngleDegrees = 180.0f; // 시야각
+	SightConfig->PeripheralVisionAngleDegrees = 120.0f; // 시야각
 	SightConfig->SetMaxAge(5.0f); // 타겟 마지막 위치 기억 유지
 
 	// 감지 대상 설정
@@ -87,43 +87,59 @@ void ABossAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
 
 	if (!BossPawn) return; 
 
+	// Perception 이 전달하는 당시 감지 위치
+	FVector SensedLocation = Stimulus.StimulusLocation;
+	if (SensedLocation.IsNearlyZero() && IsValid(Actor)) // 유효성 체크
+	{
+		SensedLocation = Actor->GetActorLocation(); // Target Actor의 현재위치
+	}
+
 	if (Stimulus.WasSuccessfullySensed())
 	{
+		// 이미 DiscoveryAnim 실행 중이면 중복 실행 금지
+		if (BlackboardComponent->GetValueAsBool(TEXT("bDoDiscoveryAnim")))
+		{
+			return;
+		}
+
+		// 이미 타겟 추적 중이면 DiscoveryAnim 생략
+		if (BlackboardComponent->GetValueAsBool(TEXT("CanSeeTarget")))
+		{
+			return;
+		}
+
 		// Blackboard에 정보 저장
 		BlackboardComponent->SetValueAsObject(TEXT("TargetActor"), Actor);
-		BlackboardComponent->SetValueAsBool(TEXT("CanSeeTarget"), true); // 추적 시작
-		BlackboardComponent->SetValueAsVector(TEXT("TargetLastKnownLocation"), Actor->GetActorLocation()); // 대상 발견 위치 저장 
 		BlackboardComponent->SetValueAsBool(TEXT("IsInvestigating"), false); // 조사 보류
+		BlackboardComponent->SetValueAsVector(TEXT("TargetLastKnownLocation"), SensedLocation); // 감지한 위치 저장 
 
-		UE_LOG(LogTemp, Warning, TEXT("[BossAIController] Saw Something! %s"), *Actor->GetName());
+		UE_LOG(LogTemp, Log, TEXT("[BossAIController] Saw %s at %s"), *Actor->GetName(), *SensedLocation.ToString());
 
-		DrawDebugString(
-			GetWorld(),
-			BossPawn->GetActorLocation() + FVector(0, 0, 100),
-			FString::Printf(TEXT("SaW: %s"), *Actor->GetName()),
-			nullptr,
-			FColor::Green,
-			2.0f,
-			true
-		);
+		// 발견 애니메이션 확률 결정
+		const float Chance = FMath::RandRange(0.0f, 1.0f); // 0 ~ 1 사이 랜덤값
+		float DiscoveryAnimProbability = 0.35f; // 해당 확률로 발견 애니메이션 실행
+
+		if (Chance < DiscoveryAnimProbability)
+		{
+			BlackboardComponent->SetValueAsBool(TEXT("DoDiscoveryAnim"), true);
+			BlackboardComponent->SetValueAsBool(TEXT("CanSeeTarget"), false); // 추적 시작 X
+
+			UE_LOG(LogTemp, Log, TEXT("[BossAIController] Discovery Animation Triggered!"));
+		}
+		else
+		{
+			BlackboardComponent->SetValueAsBool(TEXT("CanSeeTarget"), true); // 추적 시작 O
+
+			UE_LOG(LogTemp, Log, TEXT("[BossAIController] Directly Chase Started!"));
+		}
 	}
 	else
-	{
-		BlackboardComponent->SetValueAsVector(TEXT("TargetLastKnownLocation"), Actor->GetActorLocation()); // 대상 발견 위치 저장 
+	{ 
 		BlackboardComponent->SetValueAsBool(TEXT("CanSeeTarget"), false); // 추적 종료
 		BlackboardComponent->SetValueAsBool(TEXT("IsInvestigating"), true); // 조사 시작
+		BlackboardComponent->SetValueAsVector(TEXT("TargetLastKnownLocation"), SensedLocation); // 감지한 위치 저장 
 
-		UE_LOG(LogTemp, Warning, TEXT("[BossAIController] Missed it! %s"), *Actor->GetName());
-
-		DrawDebugString(
-			GetWorld(),
-			BossPawn->GetActorLocation() + FVector(0, 0, 100),
-			FString::Printf(TEXT("Missed: %s"), *Actor->GetName()),
-			nullptr,
-			FColor::Red,
-			2.0f,
-			true
-		);
+		UE_LOG(LogTemp, Log, TEXT("[BossAIController] Lost %s last at %s"), *Actor->GetName(), *SensedLocation.ToString());
 	}
 }
 

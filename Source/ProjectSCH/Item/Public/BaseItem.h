@@ -19,10 +19,11 @@ public:
 	ABaseItem(); 
 	//Weapon은 줍기 -> 장착 
 	virtual void OnPickup(ASCHCharacter* Picker);
-
+	virtual FName GetItemType() const override;
+	void SetItemCount(int itemCount) const; 
 protected:
 
-	virtual FName GetItemType() const override;
+	/*virtual FName GetItemType() const override;*/
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Item")
 	int32 ItemCount;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Item")

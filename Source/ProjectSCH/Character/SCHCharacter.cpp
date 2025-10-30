@@ -13,6 +13,7 @@
 #include "Item/Public/BaseItem.h"
 #include "Item/Public/AmmoBoxItem.h"
 #include "Blueprint/UserWidget.h"
+#include "Inventory/InventoryComponent.h"
 
 ASCHCharacter::ASCHCharacter()
 {
@@ -63,6 +64,7 @@ ASCHCharacter::ASCHCharacter()
 
 	BulletTraceComponent = CreateDefaultSubobject<UBulletTraceComponent>(TEXT("BulletTraceComp"));
 	ItemeTraceComponent = CreateDefaultSubobject<UItemeTraceComponent>(TEXT("LineTraceComp"));
+	InventoryComponent = CreateDefaultSubobject<UInventoryComponent>(TEXT("InventoryComp"));
 
 	WalkSpeed = 200.f;
 	SprintSpeed = 450.f;
@@ -87,6 +89,7 @@ ASCHCharacter::ASCHCharacter()
 	NearByItem = nullptr;
 	MaxAmmoCount = 7;
 	CurrentAmmoCount = 0;
+	ItemCount = 0;
 
 	//Zoom
 	DefaultFOV = 90.f; // 기본시야
@@ -324,9 +327,13 @@ void ASCHCharacter::PickUp(const FInputActionValue& Value)
 	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(true);
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
 
+	//아이템 줍기 -> ItemInfo에 이름, 갯수 저장 
+	ItemInfo.Add(LookItem->GetItemType(), ItemCount);
+
 	if (NearByItem == LookItem)
 	{
 		NearByItem->OnPickup(this);
+
 		//위젯 끄기 
 		if (InteractionWidget)
 		{
@@ -447,6 +454,19 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 		}
 	}
 }
+//Ammo Getter 
+int32 ASCHCharacter::GetCurrAmmo() const //현재 총알 
+{
+	return CurrentAmmoCount;
+}
+int32 ASCHCharacter::GetMaxAmmo() const //최대 총알 
+{
+	return MaxAmmoCount;
+}
+int32 ASCHCharacter::GetAmmoBoxIndex() const //탄창 수 
+{
+	return TotalAmmoBox.Num();
+}
 
 void ASCHCharacter::Zoom(const FInputActionValue& Value)
 {
@@ -463,11 +483,6 @@ void ASCHCharacter::Zoom(const FInputActionValue& Value)
 	}
 }
 
-int32 ASCHCharacter::GetAmmoBoxIndex() const
-{
-	return TotalAmmoBox.Num();
-}
-
 void ASCHCharacter::AddHealth(float Amount)
 {
 	Health = FMath::Clamp(Health + Amount, 0.0f, MaxHealth);
@@ -476,4 +491,81 @@ void ASCHCharacter::AddHealth(float Amount)
 void ASCHCharacter::AddStamina(float Amount)
 {
 	Stamina = FMath::Clamp(Stamina + Amount, 0.0f, MaxStamina);
+}
+
+// 데미지 피격 함수 [ 2025-10-30 : 강태웅]
+float ASCHCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent,AController* EventInstigator, AActor* DamageCauser)
+{
+	Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+
+	// 체력 감소
+	Health -= DamageAmount;
+	Health = FMath::Clamp(Health, 0.0f, MaxHealth);
+
+	UE_LOG(LogTemp, Warning, TEXT("[SCHCharacter] Took Damage: %.1f → Current HP: %.1f"), DamageAmount, Health);
+
+	// 체력이 0 이하라면 사망 처리
+	if (Health <= 0.0f)
+	{
+		UE_LOG(LogTemp, Error, TEXT("[SCHCharacter] Player Died!"));
+		// 사망 로직 추후 추가 요망
+	}
+
+	return DamageAmount;
+}
+
+void ASCHCharacter::BeginBlinkSequence()
+{
+	if (!HandLight || !GetWorld())
+	{
+		return;
+	}
+
+	IsBlinking = true;
+	LightOn = false;
+	HandLight->SetVisibility(false);
+
+	GetWorld()->GetTimerManager().SetTimer(TimerHandle_Blink, this, &ASCHCharacter::ToggleHandLight, BlinkInterval, true);
+	GetWorld()->GetTimerManager().SetTimer(TimerHandle_EndBlink, this, &ASCHCharacter::FinishBlinkSequence, BlinkDuration, false);
+}
+
+void ASCHCharacter::ToggleHandLight()
+{
+	if (!HandLight) return;
+
+	LightOn = !LightOn;
+	HandLight->SetVisibility(LightOn);
+}
+
+void ASCHCharacter::FinishBlinkSequence()
+{
+	if (!HandLight || !GetWorld()) return;
+
+	GetWorld()->GetTimerManager().ClearTimer(TimerHandle_Blink);
+	GetWorld()->GetTimerManager().ClearTimer(TimerHandle_EndBlink);
+	GetWorld()->GetTimerManager().ClearTimer(TimerHandle_Delay);
+
+	IsBlinking = false;
+
+	if (bEndStateOn)
+	{
+		HandLight->SetVisibility(true);
+		LightOn = true;
+	}
+	else
+	{
+		HandLight->SetVisibility(false);
+		LightOn = false;
+	}
+}
+
+void ASCHCharacter::ClearBlinkTimers()
+{
+	if (GetWorld())
+	{
+		GetWorld()->GetTimerManager().ClearTimer(TimerHandle_Delay);
+		GetWorld()->GetTimerManager().ClearTimer(TimerHandle_Blink);
+		GetWorld()->GetTimerManager().ClearTimer(TimerHandle_EndBlink);
+	}
+	IsBlinking = false;
 }
