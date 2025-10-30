@@ -93,6 +93,7 @@ public:
 	UFUNCTION()
 	void AddStamina(float Amount);
 	
+
 	UFUNCTION(BlueprintPure, BlueprintCallable)
 	float GetHealth() const; 
 	UFUNCTION(BlueprintPure, BlueprintCallable)
