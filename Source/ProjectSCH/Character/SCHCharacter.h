@@ -35,12 +35,12 @@ public:
 	UCapsuleComponent* CapsuleComp;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	USkeletalMeshComponent* SkeletalComp;
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
-	UCameraComponent* ZoomCamera;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
 	USkeletalMeshComponent* EquipWeaponMesh;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	UStaticMeshComponent* PistolLightMesh;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MAG")
+	UStaticMeshComponent* MAG;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HandLight")
 	USpotLightComponent* HandLight;
 	UPROPERTY()
@@ -125,6 +125,7 @@ public:
 	TObjectPtr<UAnimMontage> P_ReloadMontage;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
 	TObjectPtr<UAnimMontage> G_ReloadMontage;
+	
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MoveSpeed")
 	float WalkSpeed;

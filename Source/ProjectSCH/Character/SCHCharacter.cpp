@@ -47,7 +47,12 @@ ASCHCharacter::ASCHCharacter()
 
 	HandLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("HandLight"));
 	HandLight->SetupAttachment(EquipWeaponMesh, TEXT("PistolLight"));
-	HandLight->SetVisibility(true);
+	HandLight->SetVisibility(false);
+
+	MAG = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MAG"));
+	MAG->SetupAttachment(EquipWeaponMesh, TEXT("MAG"));
+	MAG->SetVisibility(false);
+	MAG->SetCastShadow(false); // 그림자
 
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = true;
@@ -56,10 +61,6 @@ ASCHCharacter::ASCHCharacter()
 	DelayBeforeBlink = 0.5f;
 	BlinkDuration = 2.f;
 	BlinkInterval = 0.1f;
-
-	bEndStateOn = true;
-	IsBlinking = false;
-	LightOn = false;
 
 	BulletTraceComponent = CreateDefaultSubobject<UBulletTraceComponent>(TEXT("BulletTraceComp"));
 	ItemeTraceComponent = CreateDefaultSubobject<UItemeTraceComponent>(TEXT("LineTraceComp"));
@@ -111,12 +112,6 @@ void ASCHCharacter::BeginPlay()
 		ECollisionResponse::ECR_Overlap
 	);
 
-	if (HandLight)
-	{
-		HandLight->SetVisibility(true);
-		LightOn = false;
-	}
-
 	UCharacterMovementComponent* MoveComp = GetCharacterMovement();
 	if (MoveComp)
 	{
@@ -133,13 +128,6 @@ void ASCHCharacter::BeginPlay()
 		CurrentHalfHeight = DefaultHalfHeight;
 		TargetHalfHeight = DefaultHalfHeight;
 	}
-
-	if (ZoomCamera)
-	{
-		//DefaultFOV = ZoomCamera->FieldOfView;
-		DefaultFOV = Camera->FieldOfView;
-	}
-
 
 	InteractionWidget = CreateWidget<UUserWidget>(GetWorld(), InteractionActor);
 	if (InteractionWidget)
@@ -166,7 +154,6 @@ void ASCHCharacter::Tick(float DeltaTime)
 
 	float TargetFOV = IsZoom ? ZoomFOV : DefaultFOV;
 	float NewFOV = FMath::FInterpTo(Camera->FieldOfView, TargetFOV, DeltaTime, ZoomSpeed);
-	//ZoomCamera->SetFieldOfView(NewFOV);
 	Camera->SetFieldOfView(NewFOV);
 	if (!InteractionWidget) return; 
 	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(false); 
@@ -389,6 +376,7 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 	//탄창 있을 떄  
 	else
 	{
+		IsZoom = false;
 		//풀 장전 상태 
 		if (CurrentAmmoCount == MaxAmmoCount)
 		{
@@ -398,6 +386,8 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 
 		UAnimInstance* AnimArmInstance = SkeletalComp->GetAnimInstance();
 		UAnimInstance* AnimGunInstance = EquipWeaponMesh->GetAnimInstance();
+	
+
 		//권총에 총알이 없을 때 - Reload Empty Montage  
 		if (CurrentAmmoCount == 0)
 		{
@@ -405,6 +395,7 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 			{
 				AnimArmInstance->Montage_Play(P_ReloadEmptyMontage);
 			}
+	
 			if (AnimGunInstance && G_ReloadEmptyMontage)
 			{
 				AnimGunInstance->Montage_Play(G_ReloadEmptyMontage);
@@ -479,6 +470,11 @@ int32 ASCHCharacter::GetAmmoBoxIndex() const //탄창 수
 
 void ASCHCharacter::Zoom(const FInputActionValue& Value)
 {
+	if (!EquipWeaponMesh || !EquipWeaponMesh->IsVisible())
+	{
+		return;
+	}
+
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 
 	if(GetCharacterMovement()->MaxWalkSpeed <= WalkSpeed)

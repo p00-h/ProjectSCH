@@ -13,6 +13,10 @@ APickupWeapon::APickupWeapon()
 	SkeletalMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("SkeletalMesh"));
 	SkeletalMesh->SetupAttachment(RootComponent);
 
+	MAG = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MAG"));
+	MAG->SetupAttachment(SkeletalMesh, TEXT("MAG"));
+	MAG->SetCastShadow(false); // 그림자
+
 	ItemType = "Pistol";
 
 }
@@ -32,6 +36,8 @@ void APickupWeapon::OnPickup(ASCHCharacter* Picker)
 		Picker->EquipWeaponMesh->SetVisibility(true);
 		Picker->PistolLightMesh->SetVisibility(true);
 		Picker->SkeletalComp->SetVisibility(true);
+		Picker->HandLight->SetVisibility(true);
+		Picker->MAG->SetVisibility(true);
 		Picker->HandLight->SetVisibility(true);
 		AnimInstance->Montage_Play(P_RaiseMontage);
 	}
