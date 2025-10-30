@@ -382,6 +382,7 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 	//탄창 있을 떄  
 	else
 	{
+		IsZoom = false;
 		//풀 장전 상태 
 		if (CurrentAmmoCount == MaxAmmoCount)
 		{
@@ -480,60 +481,4 @@ void ASCHCharacter::AddHealth(float Amount)
 void ASCHCharacter::AddStamina(float Amount)
 {
 	Stamina = FMath::Clamp(Stamina + Amount, 0.0f, MaxStamina);
-}
-
-void ASCHCharacter::BeginBlinkSequence()
-{
-	if (!HandLight || !GetWorld())
-	{
-		return;
-	}
-
-	IsBlinking = true;
-	LightOn = false;
-	HandLight->SetVisibility(false);
-
-	GetWorld()->GetTimerManager().SetTimer(TimerHandle_Blink, this, &ASCHCharacter::ToggleHandLight, BlinkInterval, true);
-	GetWorld()->GetTimerManager().SetTimer(TimerHandle_EndBlink, this, &ASCHCharacter::FinishBlinkSequence, BlinkDuration, false);
-}
-
-void ASCHCharacter::ToggleHandLight()
-{
-	if (!HandLight) return;
-
-	LightOn = !LightOn;
-	HandLight->SetVisibility(LightOn);
-}
-
-void ASCHCharacter::FinishBlinkSequence()
-{
-	if (!HandLight || !GetWorld()) return;
-
-	GetWorld()->GetTimerManager().ClearTimer(TimerHandle_Blink);
-	GetWorld()->GetTimerManager().ClearTimer(TimerHandle_EndBlink);
-	GetWorld()->GetTimerManager().ClearTimer(TimerHandle_Delay);
-
-	IsBlinking = false;
-
-	if (bEndStateOn)
-	{
-		HandLight->SetVisibility(true);
-		LightOn = true;
-	}
-	else
-	{
-		HandLight->SetVisibility(false);
-		LightOn = false;
-	}
-}
-
-void ASCHCharacter::ClearBlinkTimers()
-{
-	if (GetWorld())
-	{
-		GetWorld()->GetTimerManager().ClearTimer(TimerHandle_Delay);
-		GetWorld()->GetTimerManager().ClearTimer(TimerHandle_Blink);
-		GetWorld()->GetTimerManager().ClearTimer(TimerHandle_EndBlink);
-	}
-	IsBlinking = false;
 }
