@@ -100,7 +100,9 @@ public:
 	float GetStamina() const; 
 	UFUNCTION(BlueprintPure, BlueprintCallable)
 	float GetMaxHealth() const; 
-	UFUNCTION(BlueprintPure, BlueprintCallable)
+	UFUNCTION(BlueprintPure)
+	float GetMaxHealth() const;
+	UFUNCTION(BlueprintPure)
 	float GetMaxStamina() const;
 
 	UFUNCTION(BlueprintPure, BlueprintCallable)
