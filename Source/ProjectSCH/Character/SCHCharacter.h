@@ -97,9 +97,9 @@ public:
 	float GetHealth() const; 
 	UFUNCTION(BlueprintPure, BlueprintCallable)
 	float GetStamina() const; 
-	UFUNCTION(BlueprintCallable)
+	UFUNCTION(BlueprintPure)
 	float GetMaxHealth() const;
-	UFUNCTION(BlueprintCallable)
+	UFUNCTION(BlueprintPure)
 	float GetMaxStamina() const;
 	UFUNCTION(BlueprintPure, BlueprintCallable)
 	int32 GetAmmoBoxIndex() const;
