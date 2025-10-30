@@ -333,16 +333,19 @@ void ASCHCharacter::PickUp(const FInputActionValue& Value)
 	//아이템 -> 인벤토리 
 	InventoryComponent->AddItem(LookItem->GetItemType());
 
-	if (NearByItem == LookItem)
+	if (HitActor)
 	{
-		NearByItem->OnPickup(this);
-
-		//위젯 끄기 
-		if (InteractionWidget)
+		if (NearByItem == LookItem)
 		{
-			InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
+			NearByItem->OnPickup(this);
+
+			//위젯 끄기 
+			if (InteractionWidget)
+			{
+				InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
+			}
+			NearByItem = nullptr;
 		}
-		NearByItem = nullptr;
 	}
 }
 
