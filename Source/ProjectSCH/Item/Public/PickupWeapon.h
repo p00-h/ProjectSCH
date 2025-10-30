@@ -16,6 +16,8 @@ public:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	USkeletalMeshComponent* SkeletalMesh;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MAG")
+	UStaticMeshComponent* MAG;
 
 
 	UPROPERTY(EditAnywhere)
