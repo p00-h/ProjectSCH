@@ -41,6 +41,8 @@ public:
 	UStaticMeshComponent* PistolLightMesh;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MAG")
 	UStaticMeshComponent* MAG;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MAG_C")
+	UStaticMeshComponent* MAG_C;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HandLight")
 	USpotLightComponent* HandLight;
 	UPROPERTY()
