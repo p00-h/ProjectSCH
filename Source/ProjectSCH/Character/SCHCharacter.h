@@ -60,6 +60,7 @@ protected:
 
 	// 데미지 피격 - TakeDamage()
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,class AController* EventInstigator, class AActor* DamageCauser) override;
+	void OnTakeDamage(); 
 
 	UFUNCTION()
 	void Walk(const FInputActionValue& Value);
@@ -92,21 +93,32 @@ public:
 	void AddHealth(float Amount);
 	UFUNCTION()
 	void AddStamina(float Amount);
+	
 
-	UFUNCTION(BlueprintPure, BlueprintCallable)
+	UFUNCTION(BlueprintPure)
 	float GetHealth() const; 
-	UFUNCTION(BlueprintPure, BlueprintCallable)
+	UFUNCTION(BlueprintPure)
 	float GetStamina() const; 
 	UFUNCTION(BlueprintPure)
 	float GetMaxHealth() const;
 	UFUNCTION(BlueprintPure)
 	float GetMaxStamina() const;
-	UFUNCTION(BlueprintPure, BlueprintCallable)
+
+	UFUNCTION(BlueprintPure)
 	int32 GetAmmoBoxIndex() const;
-	UFUNCTION(BlueprintPure, BlueprintCallable)
+	UFUNCTION(BlueprintPure)
 	int32 GetCurrAmmo() const;
-	UFUNCTION(BlueprintPure, BlueprintCallable)
+	UFUNCTION(BlueprintPure)
 	int32 GetMaxAmmo() const;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Recoil")
+	float PitchMin; 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
+	float PitchMax;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
+	float YawMin;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
+	float YawMax;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
 	float Health;
@@ -116,6 +128,9 @@ public:
 	float MaxHealth;
 	UPROPERTY(VisibleAnywhere, Category = "Status")
 	float MaxStamina;
+	UPROPERTY(EditAnywhere, Category = "Status")
+	float AttackDamage; 
+
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
 	int32 CurrentAmmoCount;
@@ -125,6 +140,7 @@ public:
 	int32 NeedAmmo;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
 	int32 MaxAmmoCount;
+
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
 	TObjectPtr<UAnimMontage> P_ShotMontage;
