@@ -44,7 +44,6 @@ ASCHCharacter::ASCHCharacter()
 	PistolLightMesh->SetVisibility(false);
 	PistolLightMesh->SetCastShadow(false); // 그림자
 
-
 	HandLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("HandLight"));
 	HandLight->SetupAttachment(EquipWeaponMesh, TEXT("PistolLight"));
 	HandLight->SetVisibility(false);
@@ -94,7 +93,6 @@ ASCHCharacter::ASCHCharacter()
 	NearByItem = nullptr;
 	MaxAmmoCount = 7;
 	CurrentAmmoCount = 0;
-	ItemCount = 0;
 
 	//Zoom
 	DefaultFOV = 90.f; // 기본시야
@@ -332,8 +330,8 @@ void ASCHCharacter::PickUp(const FInputActionValue& Value)
 	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(true);
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
 
-	//아이템 줍기 -> ItemInfo에 이름, 갯수 저장 
-	ItemInfo.Add(LookItem->GetItemType(), ItemCount);
+	//아이템 -> 인벤토리 
+	InventoryComponent->AddItem(LookItem->GetItemType());
 
 	if (NearByItem == LookItem)
 	{
@@ -459,7 +457,7 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 		}
 	}
 }
-//Ammo Getter 
+//Ammo Getter() 
 int32 ASCHCharacter::GetCurrAmmo() const //현재 총알 
 {
 	return CurrentAmmoCount;
@@ -472,7 +470,23 @@ int32 ASCHCharacter::GetAmmoBoxIndex() const //탄창 수
 {
 	return TotalAmmoBox.Num();
 }
-
+//Health & Stamina Getter() 
+float ASCHCharacter::GetHealth() const
+{
+	return Health; 
+}
+float ASCHCharacter::GetStamina() const
+{
+	return Stamina; 
+}
+float ASCHCharacter::GetMaxHealth() const
+{
+	return MaxHealth;
+}
+float ASCHCharacter::GetMaxStamina() const
+{
+	return MaxStamina;
+}
 void ASCHCharacter::Zoom(const FInputActionValue& Value)
 {
 	if (!EquipWeaponMesh || !EquipWeaponMesh->IsVisible())
