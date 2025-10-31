@@ -6,6 +6,7 @@
 #include "GameFramework/Actor.h"
 #include "Components/BoxComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Components/PointLightComponent.h"
 #include "ExitDoor.generated.h"
 
 UENUM()
@@ -35,6 +36,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere)
 	UTextRenderComponent* InteractText;
+
+	UPROPERTY(VisibleAnywhere)
+	UPointLightComponent* TextLight;
 
 	bool bPlayerInRange;
 	EInteractionState InteractionState;

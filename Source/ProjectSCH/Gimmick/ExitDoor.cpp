@@ -4,9 +4,11 @@
 #include "Gimmick/ExitDoor.h"
 #include "Components/BoxComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Character.h"
+
 
 AExitDoor::AExitDoor()
 {
@@ -37,6 +39,14 @@ AExitDoor::AExitDoor()
 	InteractText->SetWorldSize(20.f);
 	InteractText->SetVisibility(false);
 
+	TextLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("TextLight"));
+	TextLight->SetupAttachment(InteractText);
+	TextLight->SetRelativeLocation(FVector(0.f, 0.f, 0.f));
+	TextLight->SetIntensity(200.f);
+	TextLight->SetLightColor(FLinearColor(1.f, 0.9f, 0.7f));
+	TextLight->SetAttenuationRadius(200.f);
+	TextLight->SetVisibility(false);  
+
 	bPlayerInRange = false;
 	CachedCharacter = nullptr;
 	InteractionState = EInteractionState::Idle;
@@ -64,6 +74,7 @@ void AExitDoor::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* Othe
 	CachedController = Cast<APlayerController>(CachedCharacter->GetController());
 	
 	InteractText->SetVisibility(true);
+	TextLight->SetVisibility(true);
 	InteractText->SetText(FText::FromString(TEXT("Press E")));
 }
 
@@ -82,6 +93,7 @@ void AExitDoor::OnOverlapEnd(UPrimitiveComponent* OverlappedComp, AActor* OtherA
 		CachedController = nullptr;
 		bPlayerInRange = false;
 		InteractText->SetVisibility(false);
+		TextLight->SetVisibility(false);
 		InteractionState = EInteractionState::Idle;
 	}
 }
