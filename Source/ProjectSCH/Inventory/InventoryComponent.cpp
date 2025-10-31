@@ -31,3 +31,8 @@ void UInventoryComponent::AddItem(const FName& item)
 		UE_LOG(LogTemp, Warning, TEXT("ItemType:%s , ItemCount:%d"), *it.Key.ToString(), it.Value);
 	}
 }
+
+TMap<FName, int32> UInventoryComponent::GetSnapshot() const
+{
+	return Inventory; 
+}
