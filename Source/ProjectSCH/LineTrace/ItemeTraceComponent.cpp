@@ -2,6 +2,12 @@
 #include "Controller/SCHPlayerController.h"
 #include "Character/SCHCharacter.h"
 
+UItemeTraceComponent::UItemeTraceComponent()
+{
+	PrimaryComponentTick.bCanEverTick = false;
+	ItemTranceDistace = 300.0f; 
+}
+
 AActor* UItemeTraceComponent::PerformLineTrace(bool bDrawLine)
 {
 	ASCHCharacter* Character = Cast<ASCHCharacter>(GetOwner());
@@ -13,7 +19,7 @@ AActor* UItemeTraceComponent::PerformLineTrace(bool bDrawLine)
 	FRotator CameraRotation = PlayerController->PlayerCameraManager->GetCameraRotation();
 
 	FVector StartTrace = CameraLocation;
-	FVector EndTrace = StartTrace + (CameraRotation.Vector() * TranceDistace);
+	FVector EndTrace = StartTrace + (CameraRotation.Vector() * ItemTranceDistace);
 
 	FHitResult HitResult;
 

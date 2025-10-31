@@ -60,6 +60,7 @@ protected:
 
 	// 데미지 피격 - TakeDamage()
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,class AController* EventInstigator, class AActor* DamageCauser) override;
+	void OnTakeDamage(); 
 
 	UFUNCTION()
 	void Walk(const FInputActionValue& Value);
@@ -98,8 +99,6 @@ public:
 	float GetHealth() const; 
 	UFUNCTION(BlueprintPure, BlueprintCallable)
 	float GetStamina() const; 
-	UFUNCTION(BlueprintPure, BlueprintCallable)
-	float GetMaxHealth() const; 
 	UFUNCTION(BlueprintPure)
 	float GetMaxHealth() const;
 	UFUNCTION(BlueprintPure)
@@ -111,6 +110,15 @@ public:
 	int32 GetCurrAmmo() const;
 	UFUNCTION(BlueprintPure, BlueprintCallable)
 	int32 GetMaxAmmo() const;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Recoil")
+	float PitchMin; 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
+	float PitchMax;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
+	float YawMin;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
+	float YawMax;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
 	float Health;
@@ -120,6 +128,9 @@ public:
 	float MaxHealth;
 	UPROPERTY(VisibleAnywhere, Category = "Status")
 	float MaxStamina;
+	UPROPERTY(EditAnywhere, Category = "Status")
+	float AttackDamage; 
+
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
 	int32 CurrentAmmoCount;

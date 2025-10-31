@@ -12,11 +12,12 @@ class PROJECTSCH_API UBulletTraceComponent : public UActorComponent
 
 public:	
 	UBulletTraceComponent();
-
-	virtual void BeginPlay() override;
 	
-	AActor* PerformBulletTrace(bool bDrawLine, float rebound);
-	void DebugDrawLine(const FVector& Start, const FVector& End, FHitResult& HitActor);
+	AActor* PerformBulletTrace(bool bDrawLine, FHitResult& HitActor, FVector& dir);
+	void DebugDrawLine(const FVector& Start, const FVector& End, FHitResult& , bool bHit);
 	UPROPERTY(EditAnywhere,BlueprintReadWrite, Category = "Trace")
-	float TraceDistance; 
+	float BulletTraceDistance; 
+
+	float RecoilPitch = 0.4f;
+	float RecoilYaw = 0.15f; 
 };

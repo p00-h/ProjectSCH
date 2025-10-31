@@ -5,62 +5,74 @@
 UBulletTraceComponent::UBulletTraceComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
-	TraceDistance = 1000.0f; 
+	BulletTraceDistance = 1000.0f; 
 }
 
-
-void UBulletTraceComponent::BeginPlay()
-{
-	Super::BeginPlay();
-}
-
-AActor* UBulletTraceComponent::PerformBulletTrace(bool bDrawLine, float rebound)
+AActor* UBulletTraceComponent::PerformBulletTrace(bool bDrawLine,FHitResult& HitActor, FVector& dir)
 {
 	ASCHCharacter* Character = Cast<ASCHCharacter>(GetOwner());
 	ASCHPlayerController* PlayerController = Cast<ASCHPlayerController>(Character->GetController());
-	if (!PlayerController || !Character) return nullptr; 
 
-	FVector CameraLocation = PlayerController->PlayerCameraManager->GetCameraLocation();
-	FRotator CameraRotation = PlayerController->PlayerCameraManager->GetCameraRotation(); 
+	if (!PlayerController || !Character) return nullptr;
 
-	FVector StartTrace = CameraLocation; 
-	FVector EndTrace = StartTrace + (CameraRotation.Vector() * TraceDistance);
+	//Weapon Muzzle Socket 예외처리  
+	const FName MuzzleSocket(TEXT("muzzle_socket"));
+	if (!Character->EquipWeaponMesh->DoesSocketExist(MuzzleSocket)) return nullptr;
 
-	FCollisionQueryParams Parms;
-	Parms.AddIgnoredActor(Character);
+	FVector CameraLocation; 
+	FRotator CameraRotation; 
+	//GetPlayerViewPoint() 내부에서 CameraManager의 현재 위치/회전 계산 -> CameraLoc, CameraRot에 대입
+	PlayerController->GetPlayerViewPoint(CameraLocation, CameraRotation);
 
+	const FVector CameraStart = CameraLocation;
+	const FVector CameraEnd = CameraStart + (CameraRotation.Vector() * BulletTraceDistance);
 
-	FCollisionObjectQueryParams ObjParms; 
-	ObjParms.AddObjectTypesToQuery(ECC_Pawn);
+	FHitResult AimHit; 
+	FCollisionQueryParams AimParms(TEXT("AimTrace"));//TraceTag : AimTrace 
+	AimParms.AddIgnoredActor(Character);
 
-	FHitResult HitResult; 
+	//Camera 기준 트레이스를 먼저 쏨 -> Block(Hit)된 위치를 AimPoint 설정  
+	const bool bAimBlocked = GetWorld()->LineTraceSingleByChannel(AimHit, CameraStart, CameraEnd, ECC_GameTraceChannel1, AimParms);
+	//bAimBlocked true => 히트된 지점을 에임 포인트 설정 /false => 기존 카메라 끝 점을 기준.
+	const FVector AimPoint = bAimBlocked ? AimHit.ImpactPoint : CameraEnd;
 
-	bool IsHit = GetWorld()->LineTraceSingleByObjectType(HitResult, StartTrace, EndTrace, ObjParms,Parms);
+	//Muzzle Socket LineTrace 구현 - 실제 사용 
+	const FVector MuzzleLocation = Character->EquipWeaponMesh->GetSocketLocation(MuzzleSocket);
+	//AimPoint - MuzzleLocation = FVector //.GetSafeNormal() 정규화된 방향벡터
+	const FVector Dir = (AimPoint - MuzzleLocation).GetSafeNormal(); 
+	const FVector ShotEnd = MuzzleLocation + (Dir * BulletTraceDistance);
 
+	FHitResult ShotHit;
+
+	FCollisionQueryParams ShotParms(TEXT("BulletTrace"));//TraceTag : BulletTrace  
+	ShotParms.AddIgnoredActor(Character);
+	//Muzzle_Socket -> AimPoint 방향으로 발사 
+	const bool bHit = GetWorld()->LineTraceSingleByChannel(ShotHit, MuzzleLocation, ShotEnd, ECC_GameTraceChannel1, ShotParms);
+
+	dir = Dir; 
+	HitActor = ShotHit;
 #if WITH_EDITOR
 	if (bDrawLine)
 	{
-		StartTrace.Y += rebound;
-		EndTrace.Y += rebound;
-		DebugDrawLine(StartTrace, EndTrace, HitResult);
+		//Hit true => Hit지점 포인트를, false => 사거리 끝 
+		DebugDrawLine(MuzzleLocation, bHit ? ShotHit.ImpactPoint : ShotEnd, ShotHit, bHit);
 	}
 #endif
 
-	if (IsHit && HitResult.GetActor())
+	if (bHit && ShotHit.GetActor())
 	{
-		return HitResult.GetActor(); 
+		return ShotHit.GetActor();
 	}
 	return nullptr; 
 }
 
-void UBulletTraceComponent::DebugDrawLine(const FVector& Start, const FVector& End ,FHitResult& HitActor)
+void UBulletTraceComponent::DebugDrawLine(const FVector& Start, const FVector& End ,FHitResult& HitActor, bool bHit)
 {
-	DrawDebugLine(GetWorld(), Start, End, FColor::Blue, false, 0.05f, 0, 0.1f);
+	DrawDebugLine(GetWorld(), Start, bHit ? HitActor.ImpactPoint : End, bHit ? FColor::Red : FColor::Green, false, 2.0f, 0, 1.0f);
 
 	if (HitActor.GetActor())
 	{
 		GEngine->AddOnScreenDebugMessage(-1, 2.0, FColor::Green, FString::Printf(TEXT("HitResult Actor: %s"), *HitActor.GetActor()->GetName()));
-		DrawDebugSphere(GetWorld(), HitActor.ImpactPoint, 5.0f, 5.0f, FColor::Green, false, 0.3);
+		DrawDebugSphere(GetWorld(), End, 8.f, 8.f, FColor::Cyan, false, 1.5f); 
 	}
 }
-
