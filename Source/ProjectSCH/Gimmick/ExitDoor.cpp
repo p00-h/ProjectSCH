@@ -7,6 +7,8 @@
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Character.h"
+#include "Game/SCHGameInstance.h"
+#include "Character/SCHCharacter.h"
 
 AExitDoor::AExitDoor()
 {
@@ -236,6 +238,18 @@ void AExitDoor::ConfirmFloorSelection()
 	FName TargetLevel = FName(*AvailableFloors[CurrentSelectionIndex]);
 	if (!TargetLevel.IsNone())
 	{
+		if (ACharacter* PC = UGameplayStatics::GetPlayerCharacter(this, 0))
+		{
+			if (ASCHCharacter* Player = Cast<ASCHCharacter>(PC))
+			{
+				if (USCHGameInstance* GI = GetGameInstance<USCHGameInstance>())
+				{
+					GI->SaveFromCharacter(Player);
+				}
+				UGameplayStatics::OpenLevel(this, TargetLevel);
+				GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Red, FString::Printf(TEXT("Health:%f, Stamina:%f"), Player->GetHealth(), Player->GetStamina()));
+			}
+		}
 		UE_LOG(LogTemp, Warning, TEXT("Moving to Level: %s"), *TargetLevel.ToString());
 		UGameplayStatics::OpenLevel(this, TargetLevel);
 	}

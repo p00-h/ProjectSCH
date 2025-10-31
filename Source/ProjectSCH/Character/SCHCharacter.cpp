@@ -17,6 +17,7 @@
 #include "AI/BossDemoCharacter.h"
 #include "Kismet/GameplayStatics.h"
 
+
 ASCHCharacter::ASCHCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -146,6 +147,13 @@ void ASCHCharacter::BeginPlay()
 		InteractionWidget->AddToViewport();
 		InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
 	}
+	if (USCHGameInstance* GI = GetGameInstance<USCHGameInstance>())
+	{
+		if (GI->bHasSaved)
+		{
+			GI->LoadIntoCharacter(this);
+		}
+	}
 }
 void ASCHCharacter::Tick(float DeltaTime)
 {
@@ -191,7 +199,6 @@ void ASCHCharacter::Tick(float DeltaTime)
 			GetCharacterMovement()->MaxWalkSpeed = WalkSpeed; 
 		}
 	}
-	
 }
 void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
@@ -250,6 +257,7 @@ void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 		}
 	}
 }
+
 
 void ASCHCharacter::Walk(const FInputActionValue& Value)
 {
@@ -531,6 +539,30 @@ float ASCHCharacter::GetMaxStamina() const
 	return MaxStamina;
 }
 
+TMap<FName, int32> ASCHCharacter::GetInventorySnapshot()
+{
+	if (UInventoryComponent* Inv = FindComponentByClass<UInventoryComponent>())
+	{
+		return Inv->GetSnapshot(); 
+	}
+	return {};
+}
+
+//Level 전환 시 복원하기 위해 체력/스테미나/현재 총알 저장 
+float ASCHCharacter::SetHealth(float Amount)
+{
+	Health = FMath::Clamp(Amount, 0.0f, MaxHealth);
+	return Health;
+}
+float ASCHCharacter::SetStamina(float Amount)
+{
+	Stamina = FMath::Clamp(Amount, 0.0f, MaxStamina);
+	return Stamina;
+}
+void ASCHCharacter::SetCurrAmmo(int32 Ammo)
+{
+	CurrentAmmoCount = Ammo; 
+}
 void ASCHCharacter::Zoom(const FInputActionValue& Value)
 {
 	if (!EquipWeaponMesh || !EquipWeaponMesh->IsVisible())
@@ -662,4 +694,12 @@ void ASCHCharacter::ClearBlinkTimers()
 		GetWorld()->GetTimerManager().ClearTimer(TimerHandle_EndBlink);
 	}
 	IsBlinking = false;
+}
+USkeletalMesh* ASCHCharacter::GetEquippedWeaponMesh() const
+{
+#if ENGINE_MAJOR_VERSION >=5
+	return EquipWeaponMesh ? Cast<USkeletalMesh>(EquipWeaponMesh->GetSkeletalMeshAsset()) : nullptr;
+#else
+	return EquipWeaponMesh ? EquipWeaponMesh->GetSkeletalMesh() : nullptr;
+#endif
 }
