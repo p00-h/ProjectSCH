@@ -18,6 +18,9 @@ public:
 	int32 ItemCount;
 	void AddItem(const FName& item);
 
+	//복구 위한 맵 반환 
+	UFUNCTION(BlueprintPure)
+	TMap<FName, int32> GetSnapshot() const;
 protected:
 	virtual void BeginPlay() override;
 };
