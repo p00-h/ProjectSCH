@@ -4,9 +4,11 @@
 #include "Gimmick/ExitDoor.h"
 #include "Components/BoxComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Character.h"
+
 
 AExitDoor::AExitDoor()
 {
@@ -29,13 +31,21 @@ AExitDoor::AExitDoor()
 
 	InteractText = CreateDefaultSubobject<UTextRenderComponent>(TEXT("InteractText"));
 	InteractText->SetupAttachment(RootComponent);
-	InteractText->SetRelativeLocation(FVector(0.f, 10.f, 190.f));
+	InteractText->SetRelativeLocation(FVector(0.f, 15.f, 170.f));
 	InteractText->SetHorizontalAlignment(EHTA_Center);
 	InteractText->SetVerticalAlignment(EVRTA_TextCenter);
 	InteractText->SetText(FText::FromString(TEXT("Press E")));
 	InteractText->SetTextRenderColor(FColor::Black);
-	InteractText->SetWorldSize(35.f);
+	InteractText->SetWorldSize(20.f);
 	InteractText->SetVisibility(false);
+
+	TextLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("TextLight"));
+	TextLight->SetupAttachment(InteractText);
+	TextLight->SetRelativeLocation(FVector(0.f, 0.f, 0.f));
+	TextLight->SetIntensity(200.f);
+	TextLight->SetLightColor(FLinearColor(1.f, 0.9f, 0.7f));
+	TextLight->SetAttenuationRadius(200.f);
+	TextLight->SetVisibility(false);  
 
 	bPlayerInRange = false;
 	CachedCharacter = nullptr;
@@ -61,7 +71,10 @@ void AExitDoor::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* Othe
 	if (!CachedCharacter) return;
 
 	bPlayerInRange = true;
+	CachedController = Cast<APlayerController>(CachedCharacter->GetController());
+	
 	InteractText->SetVisibility(true);
+	TextLight->SetVisibility(true);
 	InteractText->SetText(FText::FromString(TEXT("Press E")));
 }
 
@@ -70,9 +83,17 @@ void AExitDoor::OnOverlapEnd(UPrimitiveComponent* OverlappedComp, AActor* OtherA
 {
 	if (OtherActor == CachedCharacter)
 	{
+		if (CachedController)
+		{
+			CachedController->SetIgnoreMoveInput(false);
+			CachedController->SetIgnoreLookInput(false);
+		}
+
 		CachedCharacter = nullptr;
+		CachedController = nullptr;
 		bPlayerInRange = false;
 		InteractText->SetVisibility(false);
+		TextLight->SetVisibility(false);
 		InteractionState = EInteractionState::Idle;
 	}
 }
@@ -96,43 +117,65 @@ void AExitDoor::Tick(float DeltaTime)
 	if (bPlayerInRange && CachedCharacter)
 	{
 		APlayerController* PC = Cast<APlayerController>(CachedCharacter->GetController());
-		if (PC && PC->IsInputKeyDown(EKeys::E))
+		if (!PC) return;
+
+		if (PC->IsInputKeyDown(EKeys::E))
 		{
-			HandleInteract();
+			if (!bEKeyPressed)
+			{
+				HandleInteract();
+				bEKeyPressed = true;
+			}
 		}
-		else if (PC && PC->IsInputKeyDown(EKeys::Up))
+		else bEKeyPressed = false;
+
+		if (PC->IsInputKeyDown(EKeys::W))
 		{
-			HandleMoveUp();
+			if (!bUpPressed)
+			{
+				HandleMoveUp();
+				bUpPressed = true;
+			}
 		}
-		else if (PC && PC->IsInputKeyDown(EKeys::Down))
+		else bUpPressed = false;
+
+		if (PC->IsInputKeyDown(EKeys::S))
 		{
-			HandleMoveDown();
+			if (!bDownPressed)
+			{
+				HandleMoveDown();
+				bDownPressed = true;
+			}
 		}
+		else bDownPressed = false;
 	}
 }
 
 void AExitDoor::HandleInteract()
 {
 	if (!bPlayerInRange) return;
-
+	
 	if (InteractionState == EInteractionState::Idle)
 	{
 		InteractionState = EInteractionState::Selecting;
+		
+		if (CachedController)
+		{
+			CachedController->SetIgnoreMoveInput(true);
+			CachedController->SetIgnoreLookInput(true);
+		}
+
 		AvailableFloors.Empty();
 
 		FString LevelName = CurrentLevelName.ToString();
-		if (LevelName.Contains("FirstFloor"))
+		if (LevelName.Contains("FirstFloor") || LevelName.Contains("Basic"))
 			AvailableFloors = { TEXT("SecondFloor"), TEXT("Basement") };
-		else if (LevelName.Contains("SecondFloor") || LevelName.Contains("Basic"))
+		else if (LevelName.Contains("SecondFloor"))
 			AvailableFloors = { TEXT("FirstFloor") };
 		else if (LevelName.Contains("Basement"))
 			AvailableFloors = { TEXT("FirstFloor") };
 
 		UpdateFloorSelectionText();
-	}
-	else if (InteractionState == EInteractionState::Selecting)
-	{
-		ConfirmFloorSelection();
 	}
 }
 
@@ -141,12 +184,20 @@ void AExitDoor::HandleMoveUp()
 	if (InteractionState != EInteractionState::Selecting) return;
 	if (AvailableFloors.Num() == 0) return;
 
-	if (CurrentLevelName.ToString().Contains("Basement") ||
-		CurrentLevelName.ToString().Contains("FirstFloor"))
+	if (CurrentLevelName.ToString().Contains("Basement"))
 	{
 		CurrentSelectionIndex = 0;
-		UpdateFloorSelectionText();
 	}
+	else if (CurrentLevelName.ToString().Contains("FirstFloor") || CurrentLevelName.ToString().Contains("Basic"))
+	{
+		CurrentSelectionIndex = 0;
+	}
+	else
+	{
+		return;
+	}
+
+	ConfirmFloorSelection();
 }
 
 void AExitDoor::HandleMoveDown()
@@ -154,23 +205,32 @@ void AExitDoor::HandleMoveDown()
 	if (InteractionState != EInteractionState::Selecting) return;
 	if (AvailableFloors.Num() == 0) return;
 
-	if (CurrentLevelName.ToString().Contains("FirstFloor"))
+	if (CurrentLevelName.ToString().Contains("SecondFloor"))
+	{
+		CurrentSelectionIndex = 0;
+	}
+	else if (CurrentLevelName.ToString().Contains("FirstFloor") || CurrentLevelName.ToString().Contains("Basic"))
 	{
 		CurrentSelectionIndex = 1;
-		UpdateFloorSelectionText();
 	}
+	else
+	{
+		return;
+	}
+
+	ConfirmFloorSelection();
 }
 
 void AExitDoor::UpdateFloorSelectionText()
 {
 	FString DisplayText;
 
-	if (CurrentLevelName.ToString().Contains("SecondFloor") || CurrentLevelName.ToString().Contains("Basic"))
-		DisplayText = TEXT("↓ 1F");
-	else if (CurrentLevelName.ToString().Contains("FirstFloor"))
-		DisplayText = TEXT("↑ 2F\n↓ B1");
+	if (CurrentLevelName.ToString().Contains("SecondFloor"))
+		DisplayText = TEXT("S: 1F");
+	else if (CurrentLevelName.ToString().Contains("FirstFloor") || CurrentLevelName.ToString().Contains("Basic"))
+		DisplayText = TEXT("W: 2F\nS: B1");
 	else if (CurrentLevelName.ToString().Contains("Basement"))
-		DisplayText = TEXT("↑ 1F");
+		DisplayText = TEXT("W: 1F");
 
 	InteractText->SetText(FText::FromString(DisplayText));
 }
@@ -178,9 +238,19 @@ void AExitDoor::UpdateFloorSelectionText()
 void AExitDoor::ConfirmFloorSelection()
 {
 	if (AvailableFloors.Num() == 0) return;
+
+	if (CachedController)
+	{
+		CachedController->SetIgnoreMoveInput(false);
+		CachedController->SetIgnoreLookInput(false);
+	}
+
 	FName TargetLevel = FName(*AvailableFloors[CurrentSelectionIndex]);
 	if (!TargetLevel.IsNone())
 	{
+		UE_LOG(LogTemp, Warning, TEXT("Moving to Level: %s"), *TargetLevel.ToString());
 		UGameplayStatics::OpenLevel(this, TargetLevel);
 	}
+
+	InteractionState = EInteractionState::Idle;
 }
