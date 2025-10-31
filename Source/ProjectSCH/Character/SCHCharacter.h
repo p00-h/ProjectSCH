@@ -93,10 +93,13 @@ public:
 	void AddHealth(float Amount);
 	UFUNCTION()
 	void AddStamina(float Amount);
+
+	bool bWalk; 
+	bool bSprint; 
 	
 
 	UFUNCTION(BlueprintPure)
-	float GetHealth() const; 
+	float GetHealth() const;
 	UFUNCTION(BlueprintPure)
 	float GetStamina() const; 
 	UFUNCTION(BlueprintPure)
@@ -130,7 +133,10 @@ public:
 	float MaxStamina;
 	UPROPERTY(EditAnywhere, Category = "Status")
 	float AttackDamage; 
-
+	UPROPERTY(EditAnywhere,Category="Status|SubRate")
+	float WalkStaminaRate;
+	UPROPERTY(EditAnywhere, Category = "Status|SubRate")
+	float SprintStaminaRate;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
 	int32 CurrentAmmoCount;

@@ -106,6 +106,11 @@ ASCHCharacter::ASCHCharacter()
 	//Mouse
 	MaxPitch = 60.f;
 	LowPitch = -60.f;
+
+	bWalk = false;
+	bSprint = false; 
+	WalkStaminaRate = 0.2f;
+	SprintStaminaRate = 0.8f; 
 }
 
 void ASCHCharacter::BeginPlay()
@@ -173,6 +178,20 @@ void ASCHCharacter::Tick(float DeltaTime)
 	{
 		InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
 	}
+
+	bool IsMoving = (GetCharacterMovement() && GetCharacterMovement()->GetCurrentAcceleration().SizeSquared() > 1.f);
+	const float Rate = bSprint ? SprintStaminaRate : WalkStaminaRate; 
+	const float signRate = (IsMoving ? -Rate : Rate) * DeltaTime; 
+	Stamina = FMath::Clamp(Stamina + signRate, 0.f, MaxStamina);
+	if (Stamina <= 0.f && bSprint)
+	{
+		bSprint = false; 
+		if (GetCharacterMovement())
+		{
+			GetCharacterMovement()->MaxWalkSpeed = WalkSpeed; 
+		}
+	}
+	
 }
 void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
@@ -272,14 +291,29 @@ void ASCHCharacter::Look(const FInputActionValue& Value)
 
 void ASCHCharacter::SprintStart(const FInputActionValue& Value)
 {
-	if (GetCharacterMovement())
+	if (Stamina > 0.0f) bSprint = true; 
+
+	if (!bWalk)
 	{
-		GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
+		if (bSprint)
+		{
+			if (GetCharacterMovement())
+			{
+				GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
+			}
+			Stamina = FMath::Clamp(Stamina - SprintStaminaRate, 0.0f, MaxStamina);
+		}
+		else
+		{
+			Stamina = FMath::Clamp(Stamina + SprintStaminaRate, 0.0f, MaxStamina);
+		}
+		GEngine->AddOnScreenDebugMessage(-1, 1.f, FColor::Red, FString::Printf(TEXT("[Sprint]Stamina: %f"), GetStamina()));
 	}
 }
 
 void ASCHCharacter::SprintEnd(const FInputActionValue& Value)
 {
+	bSprint = false; 
 	if (GetCharacterMovement())
 	{
 		GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;

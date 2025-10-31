@@ -48,9 +48,11 @@ AActor* UBulletTraceComponent::PerformBulletTrace(bool bDrawLine,FHitResult& Hit
 	ShotParms.AddIgnoredActor(Character);
 	//Muzzle_Socket -> AimPoint 방향으로 발사 
 	const bool bHit = GetWorld()->LineTraceSingleByChannel(ShotHit, MuzzleLocation, ShotEnd, ECC_GameTraceChannel1, ShotParms);
-
+	
+	//TakeDamage()에 넘겨줄 인자 
 	dir = Dir; 
 	HitActor = ShotHit;
+
 #if WITH_EDITOR
 	if (bDrawLine)
 	{
