@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "Game/SCHGameInstance.h"
 #include "SCHCharacter.generated.h"
 
 class USpringArmComponent;
@@ -35,8 +36,13 @@ public:
 	UCapsuleComponent* CapsuleComp;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	USkeletalMeshComponent* SkeletalComp;
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
-	USkeletalMeshComponent* EquipWeaponMesh;
+
+	/*UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
+	USkeletalMeshComponent* EquipWeaponMesh;*/
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon");
+	TObjectPtr<class USkeletalMeshComponent> EquipWeaponMesh;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	UStaticMeshComponent* PistolLightMesh;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MAG")
@@ -93,10 +99,16 @@ public:
 	void AddHealth(float Amount);
 	UFUNCTION()
 	void AddStamina(float Amount);
+
+	bool bWalk; 
+	bool bSprint; 
+	//Level 전환 시 인벤토리 복원을 위해 통째로 반환 
+	UFUNCTION()
+	TMap<FName, int32> GetInventorySnapshot();
 	
 
 	UFUNCTION(BlueprintPure)
-	float GetHealth() const; 
+	float GetHealth() const;
 	UFUNCTION(BlueprintPure)
 	float GetStamina() const; 
 	UFUNCTION(BlueprintPure)
@@ -111,6 +123,16 @@ public:
 	UFUNCTION(BlueprintPure)
 	int32 GetMaxAmmo() const;
 	
+	UFUNCTION(BlueprintCallable) 
+	float SetHealth(float Amount);
+	UFUNCTION(BlueprintCallable)
+	float SetStamina(float Amount);
+	UFUNCTION(BlueprintCallable)
+	void SetCurrAmmo(int32 Ammo);
+
+	UFUNCTION(BlueprintCallable, Category="Weapon")
+	USkeletalMesh* GetEquippedWeaponMesh() const; 
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Recoil")
 	float PitchMin; 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
@@ -130,7 +152,10 @@ public:
 	float MaxStamina;
 	UPROPERTY(EditAnywhere, Category = "Status")
 	float AttackDamage; 
-
+	UPROPERTY(EditAnywhere,Category="Status|SubRate")
+	float WalkStaminaRate;
+	UPROPERTY(EditAnywhere, Category = "Status|SubRate")
+	float SprintStaminaRate;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
 	int32 CurrentAmmoCount;
@@ -140,7 +165,6 @@ public:
 	int32 NeedAmmo;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
 	int32 MaxAmmoCount;
-
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
 	TObjectPtr<UAnimMontage> P_ShotMontage;
