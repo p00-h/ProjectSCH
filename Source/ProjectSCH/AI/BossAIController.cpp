@@ -18,9 +18,9 @@ ABossAIController::ABossAIController()
 
 	// 시각(Sight) 세부 설정 객체 생성
 	SightConfig = CreateDefaultSubobject<UAISenseConfig_Sight>(TEXT("SightConfig"));
-	SightConfig->SightRadius = 1000.0f; // 시야 거리 (타겟 인식)
-	SightConfig->LoseSightRadius = 1200.0f; // 소실 거리 (타겟 인식 해제)
-	SightConfig->PeripheralVisionAngleDegrees = 120.0f; // 시야각
+	SightConfig->SightRadius = 1300.0f; // 시야 거리 (타겟 인식)
+	SightConfig->LoseSightRadius = 1800.0f; // 소실 거리 (타겟 인식 해제)
+	SightConfig->PeripheralVisionAngleDegrees = 150.0f; // 시야각
 	SightConfig->SetMaxAge(5.0f); // 타겟 마지막 위치 기억 유지
 
 	// 감지 대상 설정

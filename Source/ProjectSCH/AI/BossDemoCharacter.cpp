@@ -269,9 +269,6 @@ void ABossDemoCharacter::Die()
 		}
 	}
 
-	// 물리 시뮬레이션으로 넘기기
-	// GetMesh()->SetSimulatePhysics(true);
-
-	// 이후 삭제 비활성화 
-	SetLifeSpan(5.0f); // 5초 뒤 제거
+	// 이후 삭제
+	SetLifeSpan(2.0f); // 2초 뒤 제거
 }
