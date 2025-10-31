@@ -366,11 +366,13 @@ void ASCHCharacter::Fire(const FInputActionValue& Value)
 			}
 			else
 			{
-				AnimArmInstance->Montage_Play(G_ShotMontage);
-				AnimGunInstance->Montage_Play(P_ShotMontage);
-				OnTakeDamage();
-				CurrentAmmoCount--;
-				
+				if (GetCharacterMovement()->MaxWalkSpeed <= WalkSpeed)
+				{
+					AnimArmInstance->Montage_Play(G_ShotMontage);
+					AnimGunInstance->Montage_Play(P_ShotMontage);
+					OnTakeDamage();
+					CurrentAmmoCount--;
+				}
 			}
 		}
 	}

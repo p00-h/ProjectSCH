@@ -11,7 +11,7 @@
 #include "Perception/AISense_Sight.h"
 #include "Kismet/GameplayStatics.h" 
 #include "Engine/World.h"
-#include "DrawDebugHelpers.h" // 디버그 편의를 위해 추가
+#include "DrawDebugHelpers.h" 
 
 
 ABossDemoCharacter::ABossDemoCharacter()
@@ -162,9 +162,14 @@ void ABossDemoCharacter::PlayTakeDamage()
 	if (bIsTakeDamage || !TakeDamageMontage) return;
 
 	// 피격 중 이동 중지
-	if (AAIController* AICon = Cast<AAIController>(GetController()))
+	if (AAIController* AIController = Cast<AAIController>(GetController()))
 	{
-		AICon->StopMovement();
+		AIController->StopMovement();
+
+		if (UBehaviorTreeComponent* BehaviorTreeComponent = Cast<UBehaviorTreeComponent>(AIController->GetBrainComponent()))
+		{
+			BehaviorTreeComponent->PauseLogic(TEXT("Take Damage Reaction"));
+		}
 	}
 
 	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
@@ -177,8 +182,6 @@ void ABossDemoCharacter::PlayTakeDamage()
 	AnimInstance->OnMontageEnded.AddDynamic(this, &ABossDemoCharacter::OnTakeDamageMontageEnded);
 
 	AnimInstance->Montage_Play(TakeDamageMontage, 1.0f);
-
-	UE_LOG(LogTemp, Warning, TEXT("[BossDemoCharacter] Take Damage Played"));
 }
 
 void ABossDemoCharacter::OnTakeDamageMontageEnded(UAnimMontage* Montage, bool bInterrupted)
@@ -187,18 +190,20 @@ void ABossDemoCharacter::OnTakeDamageMontageEnded(UAnimMontage* Montage, bool bI
 	{
 		bIsTakeDamage = false;
 
-		UE_LOG(LogTemp, Warning, TEXT("[BossDemoCharacter] Take Damage Ended"));
-
 		// 이동 재개 (Behavior Tree가 자동으로 다시 실행됨)
 		if (AAIController* AICon = Cast<AAIController>(GetController()))
 		{
 			// MoveTo 태스크나 Patrol이 다시 작동할 수 있게 활성화
 			if (UCharacterMovementComponent* MoveComponent = GetCharacterMovement())
 			{
-				MoveComponent->SetMovementMode(MOVE_Walking);  // 이동 가능 모드 복원
+				MoveComponent->SetMovementMode(MOVE_Walking);  // 이동 가능
 			}
 
-			UE_LOG(LogTemp, Warning, TEXT("[BossDemoCharacter] Movement re-enabled after TakeDamage"));
+			if (UBehaviorTreeComponent* BehaviorTreeComponent = Cast<UBehaviorTreeComponent>(AICon->GetBrainComponent()))
+			{
+				// 피격 중 정지된 트리 재개
+				BehaviorTreeComponent->ResumeLogic(TEXT("Recovered from Hit"));
+			}
 		}
 
 		// 안전하게 해제
@@ -269,9 +274,6 @@ void ABossDemoCharacter::Die()
 		}
 	}
 
-	// 물리 시뮬레이션으로 넘기기
-	// GetMesh()->SetSimulatePhysics(true);
-
-	// 이후 삭제 비활성화 
-	SetLifeSpan(5.0f); // 5초 뒤 제거
+	// 이후 삭제
+	SetLifeSpan(2.0f); // 2초 뒤 제거
 }
