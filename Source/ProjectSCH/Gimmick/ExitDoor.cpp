@@ -226,11 +226,11 @@ void AExitDoor::UpdateFloorSelectionText()
 	FString DisplayText;
 
 	if (CurrentLevelName.ToString().Contains("SecondFloor"))
-		DisplayText = TEXT("↓ 1F");
+		DisplayText = TEXT("S: 1F");
 	else if (CurrentLevelName.ToString().Contains("FirstFloor") || CurrentLevelName.ToString().Contains("Basic"))
-		DisplayText = TEXT("↑ 2F\n↓ B1");
+		DisplayText = TEXT("W: 2F\nS: B1");
 	else if (CurrentLevelName.ToString().Contains("Basement"))
-		DisplayText = TEXT("↑ 1F");
+		DisplayText = TEXT("W: 1F");
 
 	InteractText->SetText(FText::FromString(DisplayText));
 }
