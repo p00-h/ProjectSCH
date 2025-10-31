@@ -60,6 +60,13 @@ protected:
 	void HandleMoveDown();
 	void UpdateFloorSelectionText();
 	void ConfirmFloorSelection();
+
+private:
+	bool bEKeyPressed;
+	bool bUpPressed;
+	bool bDownPressed;
+
+	APlayerController* CachedController;
 };
 
 
