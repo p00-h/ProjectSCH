@@ -22,5 +22,12 @@
 				"Editor"
 			]
 		}
+	],
+	"TargetPlatforms": [
+		"Mac",
+		"TVOS",
+		"VisionOS",
+		"Windows",
+		"IOS"
 	]
 }
