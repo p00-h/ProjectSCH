@@ -24,7 +24,10 @@ EBTNodeResult::Type UBTTask_FindRandomLocation::ExecuteTask(UBehaviorTreeCompone
 	APawn* MyPawn = AIController->GetPawn();
 	if (!MyPawn) return EBTNodeResult::Failed;
 
-	UNavigationSystemV1* NavSystem = UNavigationSystemV1::GetCurrent(GetWorld());
+	UWorld* World = AIController->GetWorld();
+	if (!World) return EBTNodeResult::Failed;
+
+	UNavigationSystemV1* NavSystem = UNavigationSystemV1::GetCurrent(World);
 	if (!NavSystem) return EBTNodeResult::Failed;
 
 	// 랜덤 위치 찾기

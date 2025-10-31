@@ -16,10 +16,11 @@ public:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	USkeletalMeshComponent* SkeletalMesh;
-
-
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MAG")
+	UStaticMeshComponent* MAG;
 	UPROPERTY(EditAnywhere)
 	TObjectPtr<UAnimMontage> P_RaiseMontage;
+
 	virtual void OnPickup(ASCHCharacter* Picker) override;
 
 };

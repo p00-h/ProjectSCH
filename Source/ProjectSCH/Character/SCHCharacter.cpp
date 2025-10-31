@@ -13,6 +13,9 @@
 #include "Item/Public/BaseItem.h"
 #include "Item/Public/AmmoBoxItem.h"
 #include "Blueprint/UserWidget.h"
+#include "Inventory/InventoryComponent.h"
+#include "AI/BossDemoCharacter.h"
+#include "Kismet/GameplayStatics.h"
 
 ASCHCharacter::ASCHCharacter()
 {
@@ -43,10 +46,19 @@ ASCHCharacter::ASCHCharacter()
 	PistolLightMesh->SetVisibility(false);
 	PistolLightMesh->SetCastShadow(false); // 그림자
 
-
 	HandLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("HandLight"));
 	HandLight->SetupAttachment(EquipWeaponMesh, TEXT("PistolLight"));
-	HandLight->SetVisibility(true);
+	HandLight->SetVisibility(false);
+
+	MAG = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MAG"));
+	MAG->SetupAttachment(EquipWeaponMesh, TEXT("MAG"));
+	MAG->SetVisibility(false);
+	MAG->SetCastShadow(false); // 그림자
+
+	MAG_C = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MAG_C"));
+	MAG_C->SetupAttachment(EquipWeaponMesh, TEXT("MAG_C"));
+	MAG_C->SetVisibility(false);
+	MAG_C->SetCastShadow(false); // 그림자
 
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = true;
@@ -56,12 +68,9 @@ ASCHCharacter::ASCHCharacter()
 	BlinkDuration = 2.f;
 	BlinkInterval = 0.1f;
 
-	bEndStateOn = true;
-	IsBlinking = false;
-	LightOn = false;
-
 	BulletTraceComponent = CreateDefaultSubobject<UBulletTraceComponent>(TEXT("BulletTraceComp"));
 	ItemeTraceComponent = CreateDefaultSubobject<UItemeTraceComponent>(TEXT("LineTraceComp"));
+	InventoryComponent = CreateDefaultSubobject<UInventoryComponent>(TEXT("InventoryComp"));
 
 	WalkSpeed = 200.f;
 	SprintSpeed = 450.f;
@@ -82,6 +91,7 @@ ASCHCharacter::ASCHCharacter()
 	Health = MaxHealth;
 	MaxStamina = 100.0f;
 	Stamina = MaxStamina;
+	AttackDamage = 30.0f;
 
 	NearByItem = nullptr;
 	MaxAmmoCount = 7;
@@ -108,12 +118,6 @@ void ASCHCharacter::BeginPlay()
 		ECollisionResponse::ECR_Overlap
 	);
 
-	if (HandLight)
-	{
-		HandLight->SetVisibility(true);
-		LightOn = false;
-	}
-
 	UCharacterMovementComponent* MoveComp = GetCharacterMovement();
 	if (MoveComp)
 	{
@@ -130,13 +134,6 @@ void ASCHCharacter::BeginPlay()
 		CurrentHalfHeight = DefaultHalfHeight;
 		TargetHalfHeight = DefaultHalfHeight;
 	}
-
-	if (ZoomCamera)
-	{
-		//DefaultFOV = ZoomCamera->FieldOfView;
-		DefaultFOV = Camera->FieldOfView;
-	}
-
 
 	InteractionWidget = CreateWidget<UUserWidget>(GetWorld(), InteractionActor);
 	if (InteractionWidget)
@@ -163,7 +160,6 @@ void ASCHCharacter::Tick(float DeltaTime)
 
 	float TargetFOV = IsZoom ? ZoomFOV : DefaultFOV;
 	float NewFOV = FMath::FInterpTo(Camera->FieldOfView, TargetFOV, DeltaTime, ZoomSpeed);
-	//ZoomCamera->SetFieldOfView(NewFOV);
 	Camera->SetFieldOfView(NewFOV);
 	if (!InteractionWidget) return; 
 	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(false); 
@@ -337,9 +333,16 @@ void ASCHCharacter::PickUp(const FInputActionValue& Value)
 	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(true);
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
 
+	//아이템 -> 인벤토리 
+	if (HitActor)
+	{
+		InventoryComponent->AddItem(LookItem->GetItemType());
+	}
+
 	if (NearByItem == LookItem)
 	{
 		NearByItem->OnPickup(this);
+
 		//위젯 끄기 
 		if (InteractionWidget)
 		{
@@ -363,10 +366,11 @@ void ASCHCharacter::Fire(const FInputActionValue& Value)
 			}
 			else
 			{
-				BulletTraceComponent->PerformBulletTrace();
 				AnimArmInstance->Montage_Play(G_ShotMontage);
 				AnimGunInstance->Montage_Play(P_ShotMontage);
+				OnTakeDamage();
 				CurrentAmmoCount--;
+				
 			}
 		}
 	}
@@ -382,6 +386,7 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 	//탄창 있을 떄  
 	else
 	{
+		IsZoom = false;
 		//풀 장전 상태 
 		if (CurrentAmmoCount == MaxAmmoCount)
 		{
@@ -391,6 +396,8 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 
 		UAnimInstance* AnimArmInstance = SkeletalComp->GetAnimInstance();
 		UAnimInstance* AnimGunInstance = EquipWeaponMesh->GetAnimInstance();
+	
+
 		//권총에 총알이 없을 때 - Reload Empty Montage  
 		if (CurrentAmmoCount == 0)
 		{
@@ -398,6 +405,7 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 			{
 				AnimArmInstance->Montage_Play(P_ReloadEmptyMontage);
 			}
+	
 			if (AnimGunInstance && G_ReloadEmptyMontage)
 			{
 				AnimGunInstance->Montage_Play(G_ReloadEmptyMontage);
@@ -456,20 +464,50 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 		}
 	}
 }
+//Ammo Getter() 
+int32 ASCHCharacter::GetCurrAmmo() const //현재 총알 
+{
+	return CurrentAmmoCount;
+}
+int32 ASCHCharacter::GetMaxAmmo() const //최대 총알 
+{
+	return MaxAmmoCount;
+}
+int32 ASCHCharacter::GetAmmoBoxIndex() const //탄창 수 
+{
+	return TotalAmmoBox.Num();
+}
+//Health & Stamina Getter() 
+float ASCHCharacter::GetHealth() const
+{
+	return Health; 
+}
+float ASCHCharacter::GetStamina() const
+{
+	return Stamina; 
+}
+float ASCHCharacter::GetMaxHealth() const
+{
+	return MaxHealth; 
+}
+float ASCHCharacter::GetMaxStamina() const
+{
+	return MaxStamina;
+}
 
 void ASCHCharacter::Zoom(const FInputActionValue& Value)
 {
+	if (!EquipWeaponMesh || !EquipWeaponMesh->IsVisible())
+	{
+		return;
+	}
+
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 
 	if(GetCharacterMovement()->MaxWalkSpeed <= WalkSpeed)
 	{
 		IsZoom = !IsZoom;
 	}
-}
-
-int32 ASCHCharacter::GetAmmoBoxIndex() const
-{
-	return TotalAmmoBox.Num();
 }
 
 void ASCHCharacter::AddHealth(float Amount)
@@ -480,6 +518,58 @@ void ASCHCharacter::AddHealth(float Amount)
 void ASCHCharacter::AddStamina(float Amount)
 {
 	Stamina = FMath::Clamp(Stamina + Amount, 0.0f, MaxStamina);
+}
+
+// 데미지 피격 함수 [ 2025-10-30 : 강태웅]
+float ASCHCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent,AController* EventInstigator, AActor* DamageCauser)
+{
+	Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+
+	// 체력 감소
+	Health -= DamageAmount;
+	Health = FMath::Clamp(Health, 0.0f, MaxHealth);
+
+	UE_LOG(LogTemp, Warning, TEXT("[SCHCharacter] Took Damage: %.1f → Current HP: %.1f"), DamageAmount, Health);
+	
+	// 체력이 0 이하라면 사망 처리
+	if (Health <= 0.0f)
+	{
+		UE_LOG(LogTemp, Error, TEXT("[SCHCharacter] Player Died!"));
+		// 사망 로직 추후 추가 요망
+	}
+
+	return DamageAmount;
+}
+
+//ApplyPointDamage 호출 -> FPointDamageEvent생성 -> TakeDamage()호출 + 인자 전달 
+void ASCHCharacter::OnTakeDamage()
+{
+	//트레이스 발사 방향 벡터 
+	FVector shotDir;
+	//트레이스 히트 결과 
+	FHitResult shotHit;
+	float Atk = AttackDamage;
+	AActor* HitActor = BulletTraceComponent->PerformBulletTrace(true, shotHit, shotDir);
+	ABossDemoCharacter* Boss = Cast<ABossDemoCharacter>(HitActor);
+
+	if (!shotHit.GetActor()) return; 
+
+	if (HitActor && HitActor->ActorHasTag("Boss"))
+	{
+		APlayerController* PlayerController = Cast<APlayerController>(GetController());
+		AController* InstigatorPC = PlayerController;
+		AActor* Causer = this; 
+ 
+		UGameplayStatics::ApplyPointDamage( 
+			HitActor,  //대상(보스)
+			Atk,       //캐릭터->AIBoss 입힐 데미지 
+			shotDir,   
+			shotHit,   
+			InstigatorPC,//쏜 컨트룰러 
+			Causer,      
+			UDamageType::StaticClass()
+		);
+	}
 }
 
 void ASCHCharacter::BeginBlinkSequence()

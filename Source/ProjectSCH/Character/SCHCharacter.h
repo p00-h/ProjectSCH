@@ -17,7 +17,7 @@ class UBulletTraceComponent;
 class ABaseItem;
 class UItemeTraceComponent;
 class AAmmoBoxItem;
-//class UInventoryComponent;
+class UInventoryComponent;
 
 UCLASS()
 class PROJECTSCH_API ASCHCharacter : public ACharacter
@@ -35,25 +35,32 @@ public:
 	UCapsuleComponent* CapsuleComp;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	USkeletalMeshComponent* SkeletalComp;
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
-	UCameraComponent* ZoomCamera;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
 	USkeletalMeshComponent* EquipWeaponMesh;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	UStaticMeshComponent* PistolLightMesh;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MAG")
+	UStaticMeshComponent* MAG;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MAG_C")
+	UStaticMeshComponent* MAG_C;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HandLight")
 	USpotLightComponent* HandLight;
 	UPROPERTY()
 	UBulletTraceComponent* BulletTraceComponent;
 	UPROPERTY()
 	UItemeTraceComponent* ItemeTraceComponent;
-	
+	UPROPERTY()
+	UInventoryComponent* InventoryComponent;
 
 
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+
+	// 데미지 피격 - TakeDamage()
+	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,class AController* EventInstigator, class AActor* DamageCauser) override;
+	void OnTakeDamage(); 
 
 	UFUNCTION()
 	void Walk(const FInputActionValue& Value);
@@ -86,8 +93,32 @@ public:
 	void AddHealth(float Amount);
 	UFUNCTION()
 	void AddStamina(float Amount);
-	UFUNCTION()
+	
+
+	UFUNCTION(BlueprintPure)
+	float GetHealth() const; 
+	UFUNCTION(BlueprintPure)
+	float GetStamina() const; 
+	UFUNCTION(BlueprintPure)
+	float GetMaxHealth() const;
+	UFUNCTION(BlueprintPure)
+	float GetMaxStamina() const;
+
+	UFUNCTION(BlueprintPure)
 	int32 GetAmmoBoxIndex() const;
+	UFUNCTION(BlueprintPure)
+	int32 GetCurrAmmo() const;
+	UFUNCTION(BlueprintPure)
+	int32 GetMaxAmmo() const;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Recoil")
+	float PitchMin; 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
+	float PitchMax;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
+	float YawMin;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
+	float YawMax;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
 	float Health;
@@ -97,6 +128,9 @@ public:
 	float MaxHealth;
 	UPROPERTY(VisibleAnywhere, Category = "Status")
 	float MaxStamina;
+	UPROPERTY(EditAnywhere, Category = "Status")
+	float AttackDamage; 
+
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
 	int32 CurrentAmmoCount;
@@ -106,6 +140,7 @@ public:
 	int32 NeedAmmo;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
 	int32 MaxAmmoCount;
+
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
 	TObjectPtr<UAnimMontage> P_ShotMontage;
@@ -119,6 +154,7 @@ public:
 	TObjectPtr<UAnimMontage> P_ReloadMontage;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
 	TObjectPtr<UAnimMontage> G_ReloadMontage;
+	
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MoveSpeed")
 	float WalkSpeed;
@@ -140,8 +176,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
 	bool bEndStateOn; // 깜빡이 완료 후 최종 상태
 
+	// Item
 	ABaseItem* NearByItem;
-
 	// Zoom
 	float DefaultFOV;
 	float ZoomFOV;
