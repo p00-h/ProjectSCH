@@ -5,7 +5,7 @@
 UBulletTraceComponent::UBulletTraceComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
-	BulletTraceDistance = 1000.0f; 
+	BulletTraceDistance = 1500.0f;
 }
 
 AActor* UBulletTraceComponent::PerformBulletTrace(bool bDrawLine,FHitResult& HitActor, FVector& dir)
@@ -24,8 +24,15 @@ AActor* UBulletTraceComponent::PerformBulletTrace(bool bDrawLine,FHitResult& Hit
 	//GetPlayerViewPoint() 내부에서 CameraManager의 현재 위치/회전 계산 -> CameraLoc, CameraRot에 대입
 	PlayerController->GetPlayerViewPoint(CameraLocation, CameraRotation);
 
+	//카메라 회전 방향벡터 - Spread
+	FVector AimDir = CameraRotation.Vector();
+
 	const FVector CameraStart = CameraLocation;
-	const FVector CameraEnd = CameraStart + (CameraRotation.Vector() * BulletTraceDistance);
+	//랜덤 방향으로의 방향 벡터 - Spread
+	FVector ShotDirCam = FMath::VRandCone(AimDir, FMath::DegreesToRadians(2.f));
+	/*const FVector CameraEnd = CameraStart + (CameraRotation.Vector() * BulletTraceDistance);*/
+
+	FVector CameraEnd = CameraLocation + (ShotDirCam * BulletTraceDistance);
 
 	FHitResult AimHit; 
 	FCollisionQueryParams AimParms(TEXT("AimTrace"));//TraceTag : AimTrace 
@@ -39,8 +46,8 @@ AActor* UBulletTraceComponent::PerformBulletTrace(bool bDrawLine,FHitResult& Hit
 	//Muzzle Socket LineTrace 구현 - 실제 사용 
 	const FVector MuzzleLocation = Character->EquipWeaponMesh->GetSocketLocation(MuzzleSocket);
 	//AimPoint - MuzzleLocation = FVector //.GetSafeNormal() 정규화된 방향벡터
-	const FVector Dir = (AimPoint - MuzzleLocation).GetSafeNormal(); 
-	const FVector ShotEnd = MuzzleLocation + (Dir * BulletTraceDistance);
+	const FVector ShotDir = (AimPoint - MuzzleLocation).GetSafeNormal(); 
+	const FVector ShotEnd = MuzzleLocation + (ShotDir * BulletTraceDistance);
 
 	FHitResult ShotHit;
 
@@ -50,7 +57,7 @@ AActor* UBulletTraceComponent::PerformBulletTrace(bool bDrawLine,FHitResult& Hit
 	const bool bHit = GetWorld()->LineTraceSingleByChannel(ShotHit, MuzzleLocation, ShotEnd, ECC_GameTraceChannel1, ShotParms);
 	
 	//TakeDamage()에 넘겨줄 인자 
-	dir = Dir; 
+	dir = ShotDir;
 	HitActor = ShotHit;
 
 #if WITH_EDITOR
@@ -77,4 +84,20 @@ void UBulletTraceComponent::DebugDrawLine(const FVector& Start, const FVector& E
 		GEngine->AddOnScreenDebugMessage(-1, 2.0, FColor::Green, FString::Printf(TEXT("HitResult Actor: %s"), *HitActor.GetActor()->GetName()));
 		DrawDebugSphere(GetWorld(), End, 8.f, 8.f, FColor::Cyan, false, 1.5f); 
 	}
+}
+
+float UBulletTraceComponent::GetSpreadAngle() const
+{
+	if (ASCHCharacter* Character = Cast<ASCHCharacter>(GetOwner()))
+	{
+		if (Character->IsZoom)
+		{
+			return 0.5f; 
+		}
+		if (Character->bWalk)
+		{
+			return 1.0f; 
+		}
+	}
+	return 0;
 }

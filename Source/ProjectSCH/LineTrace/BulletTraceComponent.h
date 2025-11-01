@@ -18,6 +18,14 @@ public:
 	UPROPERTY(EditAnywhere,BlueprintReadWrite, Category = "Trace")
 	float BulletTraceDistance; 
 
-	float RecoilPitch = 0.4f;
-	float RecoilYaw = 0.15f; 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spread")
+	float StateSpreadAngle;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spread")
+	float SpreadAngle_ADS; 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spread")
+	float RecoverSpeed; 
+	
+	UFUNCTION()
+	float GetSpreadAngle() const; 
+	
 };

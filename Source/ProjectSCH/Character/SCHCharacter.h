@@ -133,15 +133,6 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Weapon")
 	USkeletalMesh* GetEquippedWeaponMesh() const; 
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Recoil")
-	float PitchMin; 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
-	float PitchMax;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
-	float YawMin;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
-	float YawMax;
-
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
 	float Health;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
@@ -225,7 +216,22 @@ public:
 	float MaxPitch;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mouse")
 	float LowPitch;
-
+	
+	//감쇠 업데이트 저장 
+	float RecoilPitch;
+	float RecoilYaw; 
+	//감쇠 이전 값 저장 
+	float OldPitch; 
+	float OldYaw; 
+	//View Punch 카메라 흔들림 변수 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
+	float KickPitch;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
+	float KickYaw; 
+	//감쇠 속도 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
+	float InterpSpeed;
+	
 private:
 	float DefaultHalfHeight;
 	float TargetHalfHeight;
