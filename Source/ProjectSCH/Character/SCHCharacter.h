@@ -37,11 +37,8 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	USkeletalMeshComponent* SkeletalComp;
 
-	/*UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
-	USkeletalMeshComponent* EquipWeaponMesh;*/
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon");
-	TObjectPtr<class USkeletalMeshComponent> EquipWeaponMesh;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
+	USkeletalMeshComponent* EquipWeaponMesh;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	UStaticMeshComponent* PistolLightMesh;
@@ -131,7 +128,7 @@ public:
 	void SetCurrAmmo(int32 Ammo);
 
 	UFUNCTION(BlueprintCallable, Category="Weapon")
-	USkeletalMesh* GetEquippedWeaponMesh() const; 
+	USkeletalMesh* GetEquippedWeaponMesh() const;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Recoil")
 	float PitchMin; 
