@@ -6,6 +6,7 @@ UBulletTraceComponent::UBulletTraceComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
 	BulletTraceDistance = 1500.0f;
+	BaseSpreadAngle = 2.3f; 
 }
 
 AActor* UBulletTraceComponent::PerformBulletTrace(bool bDrawLine,FHitResult& HitActor, FVector& dir)
@@ -28,8 +29,11 @@ AActor* UBulletTraceComponent::PerformBulletTrace(bool bDrawLine,FHitResult& Hit
 	FVector AimDir = CameraRotation.Vector();
 
 	const FVector CameraStart = CameraLocation;
+
+	float SpreadMul = Character->GetSpreadMulByState(); 
+	StateSpreadAngle = SpreadMul * BaseSpreadAngle;
 	//랜덤 방향으로의 방향 벡터 - Spread
-	FVector ShotDirCam = FMath::VRandCone(AimDir, FMath::DegreesToRadians(2.f));
+	FVector ShotDirCam = FMath::VRandCone(AimDir, FMath::DegreesToRadians(StateSpreadAngle));
 	/*const FVector CameraEnd = CameraStart + (CameraRotation.Vector() * BulletTraceDistance);*/
 
 	FVector CameraEnd = CameraLocation + (ShotDirCam * BulletTraceDistance);
