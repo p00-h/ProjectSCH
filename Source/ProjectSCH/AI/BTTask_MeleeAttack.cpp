@@ -20,7 +20,7 @@ UBTTask_MeleeAttack::UBTTask_MeleeAttack()
 
 EBTNodeResult::Type UBTTask_MeleeAttack::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
-	// OwnerComp를 저장해 둠 (콜백 함수에서 사용)
+	// OwnerComp 저장 (For 콜백 함수 사용)
 	MyOwnerComp = &OwnerComp;
 
 	AAIController* AIController = OwnerComp.GetAIOwner();

@@ -24,29 +24,52 @@ APickupWeapon::APickupWeapon()
 
 void APickupWeapon::OnPickup(ASCHCharacter* Picker)
 {
-	//BaseItem - OnItemBeginOverlap���� ĳ���� �ּҰ� ���ڷ� ���޵� ���� 
-	UAnimInstance* AnimInstance = Picker->SkeletalComp->GetAnimInstance();
+	if (!Picker) return;
 
-	if (!Picker || !AnimInstance) return;
+	//BaseItem - OnItemBeginOverlap���� ĳ���� �ּҰ� ���ڷ� ���޵� ���� 
+	
+
 	//�� ���� 
 
-	if (AnimInstance)
+	if (Picker->SkeletalComp)
 	{
 		//EquipWeapon Mesh ��Ÿ��  
+		Picker->SkeletalComp->SetOnlyOwnerSee(true);
+		Picker->SkeletalComp->SetVisibility(true,true);
+	}
+	if (Picker->EquipWeaponMesh)
+	{
 		Picker->EquipWeaponMesh->SetVisibility(true);
 		Picker->PistolLightMesh->SetVisibility(true);
-		Picker->SkeletalComp->SetVisibility(true);
 		Picker->HandLight->SetVisibility(true);
 		Picker->MAG->SetVisibility(true);
 		Picker->MAG_C->SetVisibility(true);
 		Picker->HandLight->SetVisibility(true);
-		AnimInstance->Montage_Play(P_RaiseMontage);
+	}
+
+	UAnimInstance* AnimInstance = Picker->EquipWeaponMesh->GetAnimInstance();
+	UAnimInstance* PickUpWeapon = Picker->SkeletalComp->GetAnimInstance();
+
+	if (PickUpWeapon && P_RaiseMontage)
+	{
+		// 무기 픽업 몽타주 재생
+		PickUpWeapon->Montage_Play(P_RaiseMontage);
+		UE_LOG(LogTemp, Warning, TEXT("총 주워썽!"));
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("힣.. 총이 안보인다"));
 	}
 	//���忡�� WeaponActor ����� 
 	if (Picker->InteractionWidget)
 	{
 		Picker->InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
 	}
+	UE_LOG(LogTemp, Warning, TEXT("[Pickup] ArmsMesh=%s  ArmsVis=%d Hidden=%d OwnerNoSee=%d"),
+		Picker->SkeletalComp && Picker->SkeletalComp->GetSkeletalMeshAsset() ? *Picker->SkeletalComp->GetSkeletalMeshAsset()->GetName() : TEXT("NULL"),
+		Picker->SkeletalComp ? Picker->SkeletalComp->IsVisible() : -1,
+		Picker->SkeletalComp ? Picker->SkeletalComp->bHiddenInGame : -1,
+		Picker->SkeletalComp ? Picker->SkeletalComp->bOwnerNoSee : -1);
 	DestroyItem(); 
 }
 

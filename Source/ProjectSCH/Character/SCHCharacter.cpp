@@ -14,6 +14,9 @@
 #include "Item/Public/AmmoBoxItem.h"
 #include "Blueprint/UserWidget.h"
 #include "Inventory/InventoryComponent.h"
+#include "AI/BossDemoCharacter.h"
+#include "Kismet/GameplayStatics.h"
+
 
 ASCHCharacter::ASCHCharacter()
 {
@@ -89,6 +92,7 @@ ASCHCharacter::ASCHCharacter()
 	Health = MaxHealth;
 	MaxStamina = 100.0f;
 	Stamina = MaxStamina;
+	AttackDamage = 30.0f;
 
 	NearByItem = nullptr;
 	MaxAmmoCount = 7;
@@ -103,6 +107,19 @@ ASCHCharacter::ASCHCharacter()
 	//Mouse
 	MaxPitch = 60.f;
 	LowPitch = -60.f;
+
+	bWalk = false;
+	bSprint = false; 
+	WalkStaminaRate = 0.2f;
+	SprintStaminaRate = 0.8f; 
+
+	KickPitch = 1.2f; 
+	KickYaw = FMath::RandRange(-0.3f, 0.3f);
+	InterpSpeed = 6.0f; 
+	RecoilPitch = 0.f;
+	RecoilYaw = 0.f;
+	OldPitch = 0.f;
+	OldYaw = 0.f; 
 }
 
 void ASCHCharacter::BeginPlay()
@@ -138,6 +155,13 @@ void ASCHCharacter::BeginPlay()
 		InteractionWidget->AddToViewport();
 		InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
 	}
+	if (USCHGameInstance* GI = GetGameInstance<USCHGameInstance>())
+	{
+		if (GI->bHasSaved)
+		{
+			GI->LoadIntoCharacter(this);
+		}
+	}
 }
 void ASCHCharacter::Tick(float DeltaTime)
 {
@@ -169,6 +193,35 @@ void ASCHCharacter::Tick(float DeltaTime)
 	else
 	{
 		InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
+	}
+
+	bool IsMoving = (GetCharacterMovement() && GetCharacterMovement()->GetCurrentAcceleration().SizeSquared() > 1.f);
+	const float Rate = bSprint ? SprintStaminaRate : WalkStaminaRate; 
+	const float signRate = (IsMoving ? -Rate : Rate) * DeltaTime; 
+	Stamina = FMath::Clamp(Stamina + signRate, 0.f, MaxStamina);
+	if (Stamina <= 0.f && bSprint)
+	{
+		bSprint = false; 
+		if (GetCharacterMovement())
+		{
+			GetCharacterMovement()->MaxWalkSpeed = WalkSpeed; 
+		}
+	}
+	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());
+	if (!PC) return; 
+
+	OldPitch = RecoilPitch;
+	OldYaw = RecoilYaw; 
+	RecoilPitch = FMath::FInterpTo(RecoilPitch, 0.f, DeltaTime, InterpSpeed);
+	RecoilYaw = FMath::FInterpTo(RecoilYaw, 0.f, DeltaTime, InterpSpeed);
+	
+	if (!FMath::IsNearlyZero(RecoilPitch - OldPitch))
+	{
+		PC->AddPitchInput(RecoilPitch - OldPitch);
+	}
+	if (!FMath::IsNearlyZero(RecoilYaw - OldYaw))
+	{
+		PC->AddYawInput(RecoilYaw - OldYaw);
 	}
 }
 void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -229,6 +282,7 @@ void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 	}
 }
 
+
 void ASCHCharacter::Walk(const FInputActionValue& Value)
 {
 	FVector2D MoveInput = Value.Get<FVector2D>();
@@ -269,14 +323,29 @@ void ASCHCharacter::Look(const FInputActionValue& Value)
 
 void ASCHCharacter::SprintStart(const FInputActionValue& Value)
 {
-	if (GetCharacterMovement())
+	if (Stamina > 0.0f) bSprint = true; 
+
+	if (!bWalk)
 	{
-		GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
+		if (bSprint)
+		{
+			if (GetCharacterMovement())
+			{
+				GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
+			}
+			Stamina = FMath::Clamp(Stamina - SprintStaminaRate, 0.0f, MaxStamina);
+		}
+		else
+		{
+			Stamina = FMath::Clamp(Stamina + SprintStaminaRate, 0.0f, MaxStamina);
+		}
+		GEngine->AddOnScreenDebugMessage(-1, 1.f, FColor::Red, FString::Printf(TEXT("[Sprint]Stamina: %f"), GetStamina()));
 	}
 }
 
 void ASCHCharacter::SprintEnd(const FInputActionValue& Value)
 {
+	bSprint = false; 
 	if (GetCharacterMovement())
 	{
 		GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
@@ -331,7 +400,10 @@ void ASCHCharacter::PickUp(const FInputActionValue& Value)
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
 
 	//아이템 -> 인벤토리 
-	InventoryComponent->AddItem(LookItem->GetItemType());
+	if (HitActor)
+	{
+		InventoryComponent->AddItem(LookItem->GetItemType());
+	}
 
 	if (NearByItem == LookItem)
 	{
@@ -350,6 +422,8 @@ void ASCHCharacter::Fire(const FInputActionValue& Value)
 {
 	UAnimInstance* AnimArmInstance = SkeletalComp->GetAnimInstance();
 	UAnimInstance* AnimGunInstance = EquipWeaponMesh->GetAnimInstance();
+	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());
+
 	if (EquipWeaponMesh->IsVisible())
 	{
 		if (BulletTraceComponent)
@@ -360,10 +434,17 @@ void ASCHCharacter::Fire(const FInputActionValue& Value)
 			}
 			else
 			{
-				BulletTraceComponent->PerformBulletTrace();
-				AnimArmInstance->Montage_Play(G_ShotMontage);
-				AnimGunInstance->Montage_Play(P_ShotMontage);
-				CurrentAmmoCount--;
+				RecoilPitch += KickPitch;
+				RecoilYaw += KickYaw;
+				if (GetCharacterMovement()->MaxWalkSpeed <= WalkSpeed)
+				{
+					PC->AddPitchInput(KickPitch);
+					PC->AddYawInput(KickYaw);
+					AnimArmInstance->Montage_Play(G_ShotMontage);
+					AnimGunInstance->Montage_Play(P_ShotMontage);
+					OnTakeDamage();
+					CurrentAmmoCount--;
+				}
 			}
 		}
 	}
@@ -479,7 +560,39 @@ float ASCHCharacter::GetStamina() const
 {
 	return Stamina; 
 }
+float ASCHCharacter::GetMaxHealth() const
+{
+	return MaxHealth; 
+}
+float ASCHCharacter::GetMaxStamina() const
+{
+	return MaxStamina;
+}
 
+TMap<FName, int32> ASCHCharacter::GetInventorySnapshot()
+{
+	if (UInventoryComponent* Inv = FindComponentByClass<UInventoryComponent>())
+	{
+		return Inv->GetSnapshot(); 
+	}
+	return {};
+}
+
+//Level 전환 시 복원하기 위해 체력/스테미나/현재 총알 저장 
+float ASCHCharacter::SetHealth(float Amount)
+{
+	Health = FMath::Clamp(Amount, 0.0f, MaxHealth);
+	return Health;
+}
+float ASCHCharacter::SetStamina(float Amount)
+{
+	Stamina = FMath::Clamp(Amount, 0.0f, MaxStamina);
+	return Stamina;
+}
+void ASCHCharacter::SetCurrAmmo(int32 Ammo)
+{
+	CurrentAmmoCount = Ammo; 
+}
 void ASCHCharacter::Zoom(const FInputActionValue& Value)
 {
 	if (!EquipWeaponMesh || !EquipWeaponMesh->IsVisible())
@@ -515,7 +628,7 @@ float ASCHCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEv
 	Health = FMath::Clamp(Health, 0.0f, MaxHealth);
 
 	UE_LOG(LogTemp, Warning, TEXT("[SCHCharacter] Took Damage: %.1f → Current HP: %.1f"), DamageAmount, Health);
-
+	
 	// 체력이 0 이하라면 사망 처리
 	if (Health <= 0.0f)
 	{
@@ -524,6 +637,37 @@ float ASCHCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEv
 	}
 
 	return DamageAmount;
+}
+
+//ApplyPointDamage 호출 -> FPointDamageEvent생성 -> TakeDamage()호출 + 인자 전달 
+void ASCHCharacter::OnTakeDamage()
+{
+	//트레이스 발사 방향 벡터 
+	FVector shotDir;
+	//트레이스 히트 결과 
+	FHitResult shotHit;
+	float Atk = AttackDamage;
+	AActor* HitActor = BulletTraceComponent->PerformBulletTrace(true, shotHit, shotDir);
+	ABossDemoCharacter* Boss = Cast<ABossDemoCharacter>(HitActor);
+
+	if (!shotHit.GetActor()) return; 
+
+	if (HitActor && HitActor->ActorHasTag("Boss"))
+	{
+		APlayerController* PlayerController = Cast<APlayerController>(GetController());
+		AController* InstigatorPC = PlayerController;
+		AActor* Causer = this; 
+ 
+		UGameplayStatics::ApplyPointDamage( 
+			HitActor,  //대상(보스)
+			Atk,       //캐릭터->AIBoss 입힐 데미지 
+			shotDir,   
+			shotHit,   
+			InstigatorPC,//쏜 컨트룰러 
+			Causer,      
+			UDamageType::StaticClass()
+		);
+	}
 }
 
 void ASCHCharacter::BeginBlinkSequence()
@@ -580,4 +724,12 @@ void ASCHCharacter::ClearBlinkTimers()
 		GetWorld()->GetTimerManager().ClearTimer(TimerHandle_EndBlink);
 	}
 	IsBlinking = false;
+}
+USkeletalMesh* ASCHCharacter::GetEquippedWeaponMesh() const
+{
+#if ENGINE_MAJOR_VERSION >=5
+	return EquipWeaponMesh ? Cast<USkeletalMesh>(EquipWeaponMesh->GetSkeletalMeshAsset()) : nullptr;
+#else
+	return EquipWeaponMesh ? EquipWeaponMesh->GetSkeletalMesh() : nullptr;
+#endif
 }

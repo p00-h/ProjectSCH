@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "Game/SCHGameInstance.h"
 #include "SCHCharacter.generated.h"
 
 class USpringArmComponent;
@@ -35,8 +36,13 @@ public:
 	UCapsuleComponent* CapsuleComp;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	USkeletalMeshComponent* SkeletalComp;
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
-	USkeletalMeshComponent* EquipWeaponMesh;
+
+	/*UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
+	USkeletalMeshComponent* EquipWeaponMesh;*/
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon");
+	TObjectPtr<class USkeletalMeshComponent> EquipWeaponMesh;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	UStaticMeshComponent* PistolLightMesh;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MAG")
@@ -60,6 +66,7 @@ protected:
 
 	// 데미지 피격 - TakeDamage()
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,class AController* EventInstigator, class AActor* DamageCauser) override;
+	void OnTakeDamage(); 
 
 	UFUNCTION()
 	void Walk(const FInputActionValue& Value);
@@ -93,12 +100,38 @@ public:
 	UFUNCTION()
 	void AddStamina(float Amount);
 
-	float GetHealth() const; 
-	float GetStamina() const; 
+	bool bWalk; 
+	bool bSprint; 
+	//Level 전환 시 인벤토리 복원을 위해 통째로 반환 
+	UFUNCTION()
+	TMap<FName, int32> GetInventorySnapshot();
+	
 
+	UFUNCTION(BlueprintPure)
+	float GetHealth() const;
+	UFUNCTION(BlueprintPure)
+	float GetStamina() const; 
+	UFUNCTION(BlueprintPure)
+	float GetMaxHealth() const;
+	UFUNCTION(BlueprintPure)
+	float GetMaxStamina() const;
+
+	UFUNCTION(BlueprintPure)
 	int32 GetAmmoBoxIndex() const;
+	UFUNCTION(BlueprintPure)
 	int32 GetCurrAmmo() const;
+	UFUNCTION(BlueprintPure)
 	int32 GetMaxAmmo() const;
+	
+	UFUNCTION(BlueprintCallable) 
+	float SetHealth(float Amount);
+	UFUNCTION(BlueprintCallable)
+	float SetStamina(float Amount);
+	UFUNCTION(BlueprintCallable)
+	void SetCurrAmmo(int32 Ammo);
+
+	UFUNCTION(BlueprintCallable, Category="Weapon")
+	USkeletalMesh* GetEquippedWeaponMesh() const; 
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
 	float Health;
@@ -108,6 +141,12 @@ public:
 	float MaxHealth;
 	UPROPERTY(VisibleAnywhere, Category = "Status")
 	float MaxStamina;
+	UPROPERTY(EditAnywhere, Category = "Status")
+	float AttackDamage; 
+	UPROPERTY(EditAnywhere,Category="Status|SubRate")
+	float WalkStaminaRate;
+	UPROPERTY(EditAnywhere, Category = "Status|SubRate")
+	float SprintStaminaRate;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
 	int32 CurrentAmmoCount;
@@ -177,7 +216,22 @@ public:
 	float MaxPitch;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mouse")
 	float LowPitch;
-
+	
+	//감쇠 업데이트 저장 
+	float RecoilPitch;
+	float RecoilYaw; 
+	//감쇠 이전 값 저장 
+	float OldPitch; 
+	float OldYaw; 
+	//View Punch 카메라 흔들림 변수 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
+	float KickPitch;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
+	float KickYaw; 
+	//감쇠 속도 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
+	float InterpSpeed;
+	
 private:
 	float DefaultHalfHeight;
 	float TargetHalfHeight;
