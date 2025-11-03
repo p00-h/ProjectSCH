@@ -607,6 +607,15 @@ int32 ASCHCharacter::GetAmmoBoxIndex() const //탄창 수
 {
 	return TotalAmmoBox.Num();
 }
+int32 ASCHCharacter::GetTotalAmmoCount() const
+{
+	int32 Sum = 0;
+	for (int32 i : TotalAmmoBox)
+	{
+		Sum += i; 
+	}
+	return Sum; 
+}
 //Health & Stamina Getter() 
 float ASCHCharacter::GetHealth() const
 {
