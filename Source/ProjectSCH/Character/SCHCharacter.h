@@ -250,7 +250,7 @@ public:
 
 public:
 	//단발 | 연사 상태 
-	UPROPERTY(EditAnywhere,Category="Weapon | Fire")
+	UPROPERTY(EditAnywhere,BlueprintReadWrite, Category="Weapon | Fire")
 	EFireMode FireMode; 
 	//단발 | 연사 발사 속도 RPM 
 	UPROPERTY(EditAnywhere, Category = "Weapon | Fire")
