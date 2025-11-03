@@ -19,9 +19,9 @@ public:
 	float BulletTraceDistance; 
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spread")
-	float StateSpreadAngle;
+	float BaseSpreadAngle;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spread")
-	float SpreadAngle_ADS; 
+	float StateSpreadAngle;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spread")
 	float RecoverSpeed; 
 	

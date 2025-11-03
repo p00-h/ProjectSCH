@@ -6,6 +6,7 @@ UBulletTraceComponent::UBulletTraceComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
 	BulletTraceDistance = 1500.0f;
+	BaseSpreadAngle = 2.3f; 
 }
 
 AActor* UBulletTraceComponent::PerformBulletTrace(bool bDrawLine,FHitResult& HitActor, FVector& dir)
@@ -15,21 +16,24 @@ AActor* UBulletTraceComponent::PerformBulletTrace(bool bDrawLine,FHitResult& Hit
 
 	if (!PlayerController || !Character) return nullptr;
 
-	//Weapon Muzzle Socket 예외처리  
+	//Weapon Muzzle Socket 몄由  
 	const FName MuzzleSocket(TEXT("muzzle_socket"));
 	if (!Character->EquipWeaponMesh->DoesSocketExist(MuzzleSocket)) return nullptr;
 
 	FVector CameraLocation; 
 	FRotator CameraRotation; 
-	//GetPlayerViewPoint() 내부에서 CameraManager의 현재 위치/회전 계산 -> CameraLoc, CameraRot에 대입
+	//GetPlayerViewPoint() 대 CameraManager  移/� 怨 -> CameraLoc, CameraRot 
 	PlayerController->GetPlayerViewPoint(CameraLocation, CameraRotation);
 
-	//카메라 회전 방향벡터 - Spread
+	//移대 � 諛⑺λ깹 - Spread
 	FVector AimDir = CameraRotation.Vector();
 
 	const FVector CameraStart = CameraLocation;
+
+	float SpreadMul = Character->GetSpreadMulByState(); 
+	StateSpreadAngle = SpreadMul * BaseSpreadAngle;
 	//랜덤 방향으로의 방향 벡터 - Spread
-	FVector ShotDirCam = FMath::VRandCone(AimDir, FMath::DegreesToRadians(2.f));
+	FVector ShotDirCam = FMath::VRandCone(AimDir, FMath::DegreesToRadians(StateSpreadAngle));
 	/*const FVector CameraEnd = CameraStart + (CameraRotation.Vector() * BulletTraceDistance);*/
 
 	FVector CameraEnd = CameraLocation + (ShotDirCam * BulletTraceDistance);
@@ -38,14 +42,14 @@ AActor* UBulletTraceComponent::PerformBulletTrace(bool bDrawLine,FHitResult& Hit
 	FCollisionQueryParams AimParms(TEXT("AimTrace"));//TraceTag : AimTrace 
 	AimParms.AddIgnoredActor(Character);
 
-	//Camera 기준 트레이스를 먼저 쏨 -> Block(Hit)된 위치를 AimPoint 설정  
+	//Camera 湲곗 몃댁ㅻ� 癒쇱  -> Block(Hit) 移瑜 AimPoint ㅼ  
 	const bool bAimBlocked = GetWorld()->LineTraceSingleByChannel(AimHit, CameraStart, CameraEnd, ECC_GameTraceChannel1, AimParms);
-	//bAimBlocked true => 히트된 지점을 에임 포인트 설정 /false => 기존 카메라 끝 점을 기준.
+	//bAimBlocked true => 몃 吏�  ъ명 ㅼ /false => 湲곗〈 移대  � 湲곗.
 	const FVector AimPoint = bAimBlocked ? AimHit.ImpactPoint : CameraEnd;
 
-	//Muzzle Socket LineTrace 구현 - 실제 사용 
+	//Muzzle Socket LineTrace 援ы - ㅼ ъ 
 	const FVector MuzzleLocation = Character->EquipWeaponMesh->GetSocketLocation(MuzzleSocket);
-	//AimPoint - MuzzleLocation = FVector //.GetSafeNormal() 정규화된 방향벡터
+	//AimPoint - MuzzleLocation = FVector //.GetSafeNormal() �洹 諛⑺λ깹
 	const FVector ShotDir = (AimPoint - MuzzleLocation).GetSafeNormal(); 
 	const FVector ShotEnd = MuzzleLocation + (ShotDir * BulletTraceDistance);
 
@@ -53,17 +57,17 @@ AActor* UBulletTraceComponent::PerformBulletTrace(bool bDrawLine,FHitResult& Hit
 
 	FCollisionQueryParams ShotParms(TEXT("BulletTrace"));//TraceTag : BulletTrace  
 	ShotParms.AddIgnoredActor(Character);
-	//Muzzle_Socket -> AimPoint 방향으로 발사 
+	//Muzzle_Socket -> AimPoint 諛⑺μ쇰 諛 
 	const bool bHit = GetWorld()->LineTraceSingleByChannel(ShotHit, MuzzleLocation, ShotEnd, ECC_GameTraceChannel1, ShotParms);
 	
-	//TakeDamage()에 넘겨줄 인자 
+	//TakeDamage() 寃⑥ 몄 
 	dir = ShotDir;
 	HitActor = ShotHit;
 
 #if WITH_EDITOR
 	if (bDrawLine)
 	{
-		//Hit true => Hit지점 포인트를, false => 사거리 끝 
+		//Hit true => Hit吏� ъ명몃�, false => ш굅由  
 		DebugDrawLine(MuzzleLocation, bHit ? ShotHit.ImpactPoint : ShotEnd, ShotHit, bHit);
 	}
 #endif
