@@ -19,13 +19,13 @@ public:
 	bool bHasSaved = false; 
 
 public:
-	//ÇÃ·¹ÀÌ¾î »óÅÂ¸¦ ÀúÀå 
+	//í”Œë ˆì´ì–´ ìƒíƒœë¥¼ ì €ì¥ 
 	UFUNCTION(BlueprintCallable, Category="Persist")
 	void SaveFromCharacter(ASCHCharacter* Character);
-	//GameInstance -> Next Level Character¿¡ ÀÌÀü »óÅÂ Àü´Ş 
+	//GameInstance -> Next Level Characterì— ì´ì „ ìƒíƒœ ì „ë‹¬ 
 	UFUNCTION(BlueprintCallable, Category = "Persist")
 	void LoadIntoCharacter(ASCHCharacter* Character);
-	//ÇÃ·¹ÀÌ¾î »óÅÂ ÃÊ±âÈ­ 
+	//í”Œë ˆì´ì–´ ìƒíƒœ ì´ˆê¸°í™” 
 	UFUNCTION(BlueprintCallable, Category = "Persist")
 	void ClearSaved();
 };
