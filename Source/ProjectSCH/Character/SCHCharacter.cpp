@@ -187,18 +187,14 @@ void ASCHCharacter::Tick(float DeltaTime)
 	float TargetFOV = IsZoom ? ZoomFOV : DefaultFOV;
 	float NewFOV = FMath::FInterpTo(Camera->FieldOfView, TargetFOV, DeltaTime, ZoomSpeed);
 	Camera->SetFieldOfView(NewFOV);
+
 	if (!InteractionWidget) return; 
 	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(false); 
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
 	bool bCanPickUp = (NearByItem && NearByItem == LookItem);
-	if (bCanPickUp)
-	{
-		InteractionWidget->SetVisibility(ESlateVisibility::Visible);
-	}
-	else
-	{
-		InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
-	}
+	InteractionWidget->SetVisibility(bCanPickUp ? ESlateVisibility::Visible : ESlateVisibility::Hidden);
+	
+	LookItem->SetOutLine(bCanPickUp);
 
 	bool IsMoving = (GetCharacterMovement() && GetCharacterMovement()->GetCurrentAcceleration().SizeSquared() > 1.f);
 	const float Rate = bSprint ? SprintStaminaRate : WalkStaminaRate; 
