@@ -21,7 +21,8 @@ ABossAIController::ABossAIController()
 	SightConfig->SightRadius = 1300.0f; // 시야 거리 (타겟 인식)
 	SightConfig->LoseSightRadius = 1800.0f; // 소실 거리 (타겟 인식 해제)
 	SightConfig->PeripheralVisionAngleDegrees = 150.0f; // 시야각
-	SightConfig->SetMaxAge(5.0f); // 타겟 마지막 위치 기억 유지
+	SightConfig->SetMaxAge(10.0f); // 타겟 마지막 위치 기억 유지
+	SightConfig->AutoSuccessRangeFromLastSeenLocation = 300.0f; // 플레이어가 살짝 가려져도 시야 유지 가능 거리
 
 	// 감지 대상 설정
 	SightConfig->DetectionByAffiliation.bDetectEnemies = true; // 적
@@ -78,14 +79,11 @@ void ABossAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
 {
 	APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
 
-	if (Actor != PlayerPawn || !BlackboardComponent) // 유효성 체크
-	{
-		return;
-	}
+	if (Actor != PlayerPawn || !BlackboardComponent) return; // 유효성 체크
 
 	APawn* BossPawn = GetPawn();
 
-	if (!BossPawn) return; 
+	if (!BossPawn) return; // 유효성 체크
 
 	// Perception 이 전달하는 당시 감지 위치
 	FVector SensedLocation = Stimulus.StimulusLocation;
@@ -148,7 +146,6 @@ void ABossAIController::StartBehaviorTree()
 	if (BehaviorTreeAsset)
 	{
 		RunBehaviorTree(BehaviorTreeAsset);
-		UE_LOG(LogTemp, Warning, TEXT("[BossAIController] Behavior Tree started"));
 	}
 	else
 	{
