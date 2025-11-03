@@ -19,6 +19,7 @@ class ABaseItem;
 class UItemeTraceComponent;
 class AAmmoBoxItem;
 class UInventoryComponent;
+enum class EFireMode : uint8;
 
 UCLASS()
 class PROJECTSCH_API ASCHCharacter : public ACharacter
@@ -87,12 +88,17 @@ protected:
 	UFUNCTION()
 	void PickUp(const FInputActionValue& Value);
 	UFUNCTION()
-	void Fire(const FInputActionValue& Value);
+	void Fire();
+	UFUNCTION()
+	void FireStart(const FInputActionValue& Value);
+	UFUNCTION()
+	void FireStop(const FInputActionValue& Value);
 	UFUNCTION()
 	void Reload(const FInputActionValue& Value);
 	UFUNCTION()
 	void Zoom(const FInputActionValue& Value);
-
+	UFUNCTION()
+	void ToggleFire(const FInputActionValue& Value);
 
 public:
 	UFUNCTION()
@@ -122,6 +128,8 @@ public:
 	int32 GetCurrAmmo() const;
 	UFUNCTION(BlueprintPure)
 	int32 GetMaxAmmo() const;
+	UFUNCTION(BlueprintPure)
+	int32 GetTotalAmmoCount() const;
 	
 	UFUNCTION(BlueprintCallable) 
 	float SetHealth(float Amount);
@@ -216,14 +224,15 @@ public:
 	float MaxPitch;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mouse")
 	float LowPitch;
-	
+
+public:
 	//감쇠 업데이트 저장 
 	float RecoilPitch;
 	float RecoilYaw; 
 	//감쇠 이전 값 저장 
 	float OldPitch; 
 	float OldYaw; 
-	//View Punch 카메라 흔들림 변수 
+	//View Punch 카메라 흔들림 = 무기별 기본 반동 값 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
 	float KickPitch;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
@@ -231,6 +240,27 @@ public:
 	//감쇠 속도 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
 	float InterpSpeed;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Recoil")
+	float BaseInterpSpeed;
+	//상태에 따른 Recoil | SpreadHalfAngle가중치 
+	UFUNCTION() 
+	float GetSpreadMulByState() const; 
+	UFUNCTION()
+	float GetRecoilMulByState() const; 
+
+public:
+	//단발 | 연사 상태 
+	UPROPERTY(EditAnywhere,BlueprintReadWrite, Category="Weapon | Fire")
+	EFireMode FireMode; 
+	//단발 | 연사 발사 속도 RPM 
+	UPROPERTY(EditAnywhere, Category = "Weapon | Fire")
+	float SingleFireRPM; 
+	UPROPERTY(EditAnywhere, Category = "Weapon | Fire")
+	float AutoFireRPM; 
+
+	//Fire() - Completed TriggerEvnet 발생 시간 - UPdate 변수 
+	float LastFireTime; 
+	FTimerHandle AutoFireTimer;
 	
 private:
 	float DefaultHalfHeight;
