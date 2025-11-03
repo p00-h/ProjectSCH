@@ -19,10 +19,13 @@ public:
 	bool bHasSaved = false; 
 
 public:
+	//플레이어 상태를 저장 
 	UFUNCTION(BlueprintCallable, Category="Persist")
 	void SaveFromCharacter(ASCHCharacter* Character);
+	//GameInstance -> Next Level Character에 이전 상태 전달 
 	UFUNCTION(BlueprintCallable, Category = "Persist")
 	void LoadIntoCharacter(ASCHCharacter* Character);
+	//플레이어 상태 초기화 
 	UFUNCTION(BlueprintCallable, Category = "Persist")
 	void ClearSaved();
 };
