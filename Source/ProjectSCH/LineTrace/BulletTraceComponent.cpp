@@ -16,16 +16,14 @@ AActor* UBulletTraceComponent::PerformBulletTrace(bool bDrawLine,FHitResult& Hit
 
 	if (!PlayerController || !Character) return nullptr;
 
-	//Weapon Muzzle Socket 몄由  
+	
 	const FName MuzzleSocket(TEXT("muzzle_socket"));
 	if (!Character->EquipWeaponMesh->DoesSocketExist(MuzzleSocket)) return nullptr;
 
 	FVector CameraLocation; 
 	FRotator CameraRotation; 
-	//GetPlayerViewPoint() 대 CameraManager  移/� 怨 -> CameraLoc, CameraRot 
 	PlayerController->GetPlayerViewPoint(CameraLocation, CameraRotation);
 
-	//移대 � 諛⑺λ깹 - Spread
 	FVector AimDir = CameraRotation.Vector();
 
 	const FVector CameraStart = CameraLocation;
@@ -42,14 +40,10 @@ AActor* UBulletTraceComponent::PerformBulletTrace(bool bDrawLine,FHitResult& Hit
 	FCollisionQueryParams AimParms(TEXT("AimTrace"));//TraceTag : AimTrace 
 	AimParms.AddIgnoredActor(Character);
 
-	//Camera 湲곗 몃댁ㅻ� 癒쇱  -> Block(Hit) 移瑜 AimPoint ㅼ  
 	const bool bAimBlocked = GetWorld()->LineTraceSingleByChannel(AimHit, CameraStart, CameraEnd, ECC_GameTraceChannel1, AimParms);
-	//bAimBlocked true => 몃 吏�  ъ명 ㅼ /false => 湲곗〈 移대  � 湲곗.
 	const FVector AimPoint = bAimBlocked ? AimHit.ImpactPoint : CameraEnd;
 
-	//Muzzle Socket LineTrace 援ы - ㅼ ъ 
 	const FVector MuzzleLocation = Character->EquipWeaponMesh->GetSocketLocation(MuzzleSocket);
-	//AimPoint - MuzzleLocation = FVector //.GetSafeNormal() �洹 諛⑺λ깹
 	const FVector ShotDir = (AimPoint - MuzzleLocation).GetSafeNormal(); 
 	const FVector ShotEnd = MuzzleLocation + (ShotDir * BulletTraceDistance);
 
@@ -57,17 +51,14 @@ AActor* UBulletTraceComponent::PerformBulletTrace(bool bDrawLine,FHitResult& Hit
 
 	FCollisionQueryParams ShotParms(TEXT("BulletTrace"));//TraceTag : BulletTrace  
 	ShotParms.AddIgnoredActor(Character);
-	//Muzzle_Socket -> AimPoint 諛⑺μ쇰 諛 
 	const bool bHit = GetWorld()->LineTraceSingleByChannel(ShotHit, MuzzleLocation, ShotEnd, ECC_GameTraceChannel1, ShotParms);
 	
-	//TakeDamage() 寃⑥ 몄 
 	dir = ShotDir;
 	HitActor = ShotHit;
 
 #if WITH_EDITOR
 	if (bDrawLine)
 	{
-		//Hit true => Hit吏� ъ명몃�, false => ш굅由  
 		DebugDrawLine(MuzzleLocation, bHit ? ShotHit.ImpactPoint : ShotEnd, ShotHit, bHit);
 	}
 #endif
