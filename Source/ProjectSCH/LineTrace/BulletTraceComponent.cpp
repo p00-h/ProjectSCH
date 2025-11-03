@@ -16,23 +16,21 @@ AActor* UBulletTraceComponent::PerformBulletTrace(bool bDrawLine,FHitResult& Hit
 
 	if (!PlayerController || !Character) return nullptr;
 
-	//Weapon Muzzle Socket ¿¹¿ÜÃ³¸®  
+	
 	const FName MuzzleSocket(TEXT("muzzle_socket"));
 	if (!Character->EquipWeaponMesh->DoesSocketExist(MuzzleSocket)) return nullptr;
 
 	FVector CameraLocation; 
 	FRotator CameraRotation; 
-	//GetPlayerViewPoint() ³»ºÎ¿¡¼­ CameraManagerÀÇ ÇöÀç À§Ä¡/È¸Àü °è»ê -> CameraLoc, CameraRot¿¡ ´ëÀÔ
 	PlayerController->GetPlayerViewPoint(CameraLocation, CameraRotation);
 
-	//Ä«¸Þ¶ó È¸Àü ¹æÇâº¤ÅÍ - Spread
 	FVector AimDir = CameraRotation.Vector();
 
 	const FVector CameraStart = CameraLocation;
 
 	float SpreadMul = Character->GetSpreadMulByState(); 
 	StateSpreadAngle = SpreadMul * BaseSpreadAngle;
-	//·£´ý ¹æÇâÀ¸·ÎÀÇ ¹æÇâ º¤ÅÍ - Spread
+	//ëžœë¤ ë°©í–¥ìœ¼ë¡œì˜ ë°©í–¥ ë²¡í„° - Spread
 	FVector ShotDirCam = FMath::VRandCone(AimDir, FMath::DegreesToRadians(StateSpreadAngle));
 	/*const FVector CameraEnd = CameraStart + (CameraRotation.Vector() * BulletTraceDistance);*/
 
@@ -42,14 +40,10 @@ AActor* UBulletTraceComponent::PerformBulletTrace(bool bDrawLine,FHitResult& Hit
 	FCollisionQueryParams AimParms(TEXT("AimTrace"));//TraceTag : AimTrace 
 	AimParms.AddIgnoredActor(Character);
 
-	//Camera ±âÁØ Æ®·¹ÀÌ½º¸¦ ¸ÕÀú ½ô -> Block(Hit)µÈ À§Ä¡¸¦ AimPoint ¼³Á¤  
 	const bool bAimBlocked = GetWorld()->LineTraceSingleByChannel(AimHit, CameraStart, CameraEnd, ECC_GameTraceChannel1, AimParms);
-	//bAimBlocked true => È÷Æ®µÈ ÁöÁ¡À» ¿¡ÀÓ Æ÷ÀÎÆ® ¼³Á¤ /false => ±âÁ¸ Ä«¸Þ¶ó ³¡ Á¡À» ±âÁØ.
 	const FVector AimPoint = bAimBlocked ? AimHit.ImpactPoint : CameraEnd;
 
-	//Muzzle Socket LineTrace ±¸Çö - ½ÇÁ¦ »ç¿ë 
 	const FVector MuzzleLocation = Character->EquipWeaponMesh->GetSocketLocation(MuzzleSocket);
-	//AimPoint - MuzzleLocation = FVector //.GetSafeNormal() Á¤±ÔÈ­µÈ ¹æÇâº¤ÅÍ
 	const FVector ShotDir = (AimPoint - MuzzleLocation).GetSafeNormal(); 
 	const FVector ShotEnd = MuzzleLocation + (ShotDir * BulletTraceDistance);
 
@@ -57,17 +51,14 @@ AActor* UBulletTraceComponent::PerformBulletTrace(bool bDrawLine,FHitResult& Hit
 
 	FCollisionQueryParams ShotParms(TEXT("BulletTrace"));//TraceTag : BulletTrace  
 	ShotParms.AddIgnoredActor(Character);
-	//Muzzle_Socket -> AimPoint ¹æÇâÀ¸·Î ¹ß»ç 
 	const bool bHit = GetWorld()->LineTraceSingleByChannel(ShotHit, MuzzleLocation, ShotEnd, ECC_GameTraceChannel1, ShotParms);
 	
-	//TakeDamage()¿¡ ³Ñ°ÜÁÙ ÀÎÀÚ 
 	dir = ShotDir;
 	HitActor = ShotHit;
 
 #if WITH_EDITOR
 	if (bDrawLine)
 	{
-		//Hit true => HitÁöÁ¡ Æ÷ÀÎÆ®¸¦, false => »ç°Å¸® ³¡ 
 		DebugDrawLine(MuzzleLocation, bHit ? ShotHit.ImpactPoint : ShotEnd, ShotHit, bHit);
 	}
 #endif
