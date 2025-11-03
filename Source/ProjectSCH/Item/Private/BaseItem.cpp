@@ -91,7 +91,19 @@ void ABaseItem::OnPickup(ASCHCharacter* Picker)
 	DestroyItem();
 }
 
-void ABaseItem::SetItemCount(int itemCount) const 
+void ABaseItem::SetOutLine(bool bEnable)
 {
-	
+	if (!IsValid(this)) return; 
+
+	TArray<UMeshComponent*> MeshComps; 
+	GetComponents<UMeshComponent>(MeshComps);
+
+	for (UMeshComponent* MeshComp : MeshComps)
+	{
+		if (MeshComp)
+		{
+			MeshComp->SetRenderCustomDepth(bEnable);
+		}
+		MeshComp->MarkRenderStateDirty();
+	}
 }
