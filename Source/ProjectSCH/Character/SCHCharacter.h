@@ -128,6 +128,8 @@ public:
 	int32 GetCurrAmmo() const;
 	UFUNCTION(BlueprintPure)
 	int32 GetMaxAmmo() const;
+	UFUNCTION(BlueprintPure)
+	int32 GetTotalAmmoCount() const;
 	
 	UFUNCTION(BlueprintCallable) 
 	float SetHealth(float Amount);
