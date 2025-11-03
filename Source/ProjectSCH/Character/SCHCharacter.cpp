@@ -112,6 +112,14 @@ ASCHCharacter::ASCHCharacter()
 	bSprint = false; 
 	WalkStaminaRate = 0.2f;
 	SprintStaminaRate = 0.8f; 
+
+	KickPitch = 1.2f; 
+	KickYaw = FMath::RandRange(-0.3f, 0.3f);
+	InterpSpeed = 6.0f; 
+	RecoilPitch = 0.f;
+	RecoilYaw = 0.f;
+	OldPitch = 0.f;
+	OldYaw = 0.f; 
 }
 
 void ASCHCharacter::BeginPlay()
@@ -198,6 +206,22 @@ void ASCHCharacter::Tick(float DeltaTime)
 		{
 			GetCharacterMovement()->MaxWalkSpeed = WalkSpeed; 
 		}
+	}
+	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());
+	if (!PC) return; 
+
+	OldPitch = RecoilPitch;
+	OldYaw = RecoilYaw; 
+	RecoilPitch = FMath::FInterpTo(RecoilPitch, 0.f, DeltaTime, InterpSpeed);
+	RecoilYaw = FMath::FInterpTo(RecoilYaw, 0.f, DeltaTime, InterpSpeed);
+	
+	if (!FMath::IsNearlyZero(RecoilPitch - OldPitch))
+	{
+		PC->AddPitchInput(RecoilPitch - OldPitch);
+	}
+	if (!FMath::IsNearlyZero(RecoilYaw - OldYaw))
+	{
+		PC->AddYawInput(RecoilYaw - OldYaw);
 	}
 }
 void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -398,6 +422,8 @@ void ASCHCharacter::Fire(const FInputActionValue& Value)
 {
 	UAnimInstance* AnimArmInstance = SkeletalComp->GetAnimInstance();
 	UAnimInstance* AnimGunInstance = EquipWeaponMesh->GetAnimInstance();
+	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());
+
 	if (EquipWeaponMesh->IsVisible())
 	{
 		if (BulletTraceComponent)
@@ -408,8 +434,12 @@ void ASCHCharacter::Fire(const FInputActionValue& Value)
 			}
 			else
 			{
+				RecoilPitch += KickPitch;
+				RecoilYaw += KickYaw;
 				if (GetCharacterMovement()->MaxWalkSpeed <= WalkSpeed)
 				{
+					PC->AddPitchInput(KickPitch);
+					PC->AddYawInput(KickYaw);
 					AnimArmInstance->Montage_Play(G_ShotMontage);
 					AnimGunInstance->Montage_Play(P_ShotMontage);
 					OnTakeDamage();

@@ -27,6 +27,18 @@ EBTNodeResult::Type UBTTask_PlayDiscoveryAnim::ExecuteTask(UBehaviorTreeComponen
 	ABossDemoCharacter* Boss = Cast<ABossDemoCharacter>(AIController->GetPawn());
 	if (!Boss) return EBTNodeResult::Failed;
 
+	UBlackboardComponent* Blackboard = OwnerComp.GetBlackboardComponent();
+	if (!Blackboard) return EBTNodeResult::Failed;
+
+	AActor* TargetActor = Cast<AActor>(Blackboard->GetValueAsObject(TEXT("TargetActor")));
+	if (TargetActor)
+	{
+		// 플레이어 방향 바라보도록 회전
+		FVector ToTarget = (TargetActor->GetActorLocation() - Boss->GetActorLocation()).GetSafeNormal();
+		FRotator LookAtRotation(0.f, ToTarget.Rotation().Yaw, 0.f);
+		Boss->SetActorRotation(LookAtRotation);
+	}
+
 	AnimInstance = Boss->GetMesh()->GetAnimInstance();
 	if (!AnimInstance) return EBTNodeResult::Failed;
 
