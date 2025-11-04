@@ -167,6 +167,15 @@ void ASCHCharacter::BeginPlay()
 			GI->LoadIntoCharacter(this);
 		}
 	}
+
+	if (MainHUDWidgetClass)
+	{
+		if (ASCHPlayerController* PlayerController = Cast<ASCHPlayerController>(GetController()))
+		{
+			MainHUDWidget = CreateWidget<UUserWidget>(PlayerController, MainHUDWidgetClass);
+			MainHUDWidget->AddToViewport();
+		}
+	}
 }
 void ASCHCharacter::Tick(float DeltaTime)
 {
@@ -287,6 +296,15 @@ void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 			{
 				EnhancedInput->BindAction(PlayerController->ZoomAction, ETriggerEvent::Started, this, &ASCHCharacter::Zoom);
 			}
+			if (PlayerController->InventoryAction)
+			{
+				EnhancedInput->BindAction(PlayerController->InventoryAction, ETriggerEvent::Started, this, &ASCHCharacter::ToggleInventory);
+				GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Blue, FString::Printf(TEXT("ToggleInventory Success")));
+			}
+			else
+			{
+				GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Blue, FString::Printf(TEXT("ToggleInventory Failed")));
+			}
 		}
 	}
 }
@@ -371,6 +389,7 @@ void ASCHCharacter::CrouchStart(const FInputActionValue& Value)
 	TargetHalfHeight = CrouchedHalfHeight;
 	bIsCrouchingSmooth = true;
 	bIsCrouched = true;
+	UE_LOG(LogTemp, Warning, TEXT("전체총알: %d"), GetTotalAmmoCount());
 }
 
 void ASCHCharacter::CrouchEnd(const FInputActionValue& Value)
@@ -591,6 +610,19 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 			{
 				TotalAmmoBox.RemoveAt(TotalAmmoBox.Num() - 1);
 			}
+		}
+	}
+}
+
+void ASCHCharacter::ToggleInventory(const FInputActionValue& Value)
+{
+	if (MainHUDWidget)
+	{
+		FName const FunctionName = TEXT("ToggleInventoryWindow");
+
+		if (UFunction* Function = MainHUDWidget->FindFunction(FunctionName))
+		{
+			MainHUDWidget->ProcessEvent(Function, nullptr);
 		}
 	}
 }

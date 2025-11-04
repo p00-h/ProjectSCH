@@ -11,7 +11,6 @@ ABaseItem::ABaseItem()
 	PrimaryActorTick.bCanEverTick = false;
 
 	ItemType = "DefaultItem"; 
-	ItemCount = 0;
 	ItemCollisionRadius = 100.0f;
 
 	Scene = CreateDefaultSubobject<USceneComponent>(TEXT("Scene"));
@@ -103,6 +102,7 @@ void ABaseItem::SetOutLine(bool bEnable)
 		if (MeshComp)
 		{
 			MeshComp->SetRenderCustomDepth(bEnable);
+			MeshComp->CustomDepthStencilValue = 253; 
 		}
 		MeshComp->MarkRenderStateDirty();
 	}

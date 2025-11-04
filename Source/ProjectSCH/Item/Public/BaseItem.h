@@ -23,9 +23,6 @@ public:
 	void SetOutLine(bool bEnable);
 protected:
 
-	/*virtual FName GetItemType() const override;*/
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Item")
-	int32 ItemCount;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Item")
 	FName ItemType;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Item")
