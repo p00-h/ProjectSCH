@@ -147,16 +147,33 @@ void AExitDoor::ConfirmFloorSelection()
 	FName TargetLevel = FName(*AvailableFloors[CurrentSelectionIndex]);
 	if (!TargetLevel.IsNone())
 	{
-		if (ACharacter* PC = UGameplayStatics::GetPlayerCharacter(this, 0))
+		APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
+		if (PC && PC->PlayerCameraManager)
 		{
-			if (ASCHCharacter* Player = Cast<ASCHCharacter>(PC))
+			PC->PlayerCameraManager->StartCameraFade(
+				0.f,
+				1.f,
+				1.5f,
+				FLinearColor::Black,
+				false,
+				true
+			);
+		}
+
+		FTimerHandle FadeTimerHandle;
+		GetWorld()->GetTimerManager().SetTimer(FadeTimerHandle, [this, TargetLevel]()
+		{
+			if (ACharacter* PC = UGameplayStatics::GetPlayerCharacter(this, 0))
 			{
-				if (USCHGameInstance* GI = GetGameInstance<USCHGameInstance>())
+				if (ASCHCharacter* Player = Cast<ASCHCharacter>(PC))
 				{
-					GI->SaveFromCharacter(Player);
+					if (USCHGameInstance* GI = GetGameInstance<USCHGameInstance>())
+					{
+						GI->SaveFromCharacter(Player);
+					}
 				}
 			}
-		}
-		UGameplayStatics::OpenLevel(this, TargetLevel);
+			UGameplayStatics::OpenLevel(this, TargetLevel);
+		}, 1.5f, false);
 	}
 }
