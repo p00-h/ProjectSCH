@@ -12,7 +12,7 @@ ABoss::ABoss()
 {
 	bCanRevive = true;
 	ReviveDelay = 10.0f;
-	ReviveHealth = 0.5f;
+	ReviveHealth = 1.0f;
 }
 
 void ABoss::Die()
@@ -45,15 +45,6 @@ void ABoss::Die()
 	GetCharacterMovement()->SetMovementMode(MOVE_None);
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 
-	/*if (UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance())
-	{
-		if (DeathMontage)
-		{
-			AnimInstance->StopAllMontages(0.2f);
-			AnimInstance->Montage_Play(DeathMontage, 1.0f);
-		}
-	}*/
-
 	float ReviveMotionTime = ReviveDelay - 2.0f;
 	if (ReviveMotionTime > 0.0f)
 	{
@@ -81,12 +72,12 @@ void ABoss::PlayReviveMotion()
 
 	if (UAnimInstance* Anim = GetMesh()->GetAnimInstance())
 	{
-		if (DeathMontage)
+		if (ReviveMontage)
 		{
-			// 느리게 역재생 
-			Anim->Montage_Play(DeathMontage, -0.6f); // 느리게 역방향
-			Anim->Montage_SetPosition(DeathMontage, DeathMontage->GetPlayLength());
-			UE_LOG(LogTemp, Warning, TEXT("[Boss] Revive motion started (reverse death montage)"));
+			// 부활 모션 재생
+			Anim->StopAllMontages(0.2f); // 혹시 남은 Death 몽타주 중단
+			Anim->Montage_Play(ReviveMontage, 1.0f);
+			UE_LOG(LogTemp, Warning, TEXT("[Boss] Revive Montage started (ReviveMontage)"));
 		}
 	}
 }

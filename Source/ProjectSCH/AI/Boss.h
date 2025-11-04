@@ -45,6 +45,9 @@ protected:
 	float ReviveHealth = 1.0f;
 
 	UPROPERTY(EditAnywhere, Category = "Boss|Revive")
+	UAnimMontage* ReviveMontage;
+
+	UPROPERTY(EditAnywhere, Category = "Boss|Revive")
 	UAnimMontage* LeapMontage;
 
 	// 도약 공격 파라미터
