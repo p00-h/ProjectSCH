@@ -1,5 +1,11 @@
-#include "Inventory/InventoryComponent.h"
-#include "Item/Public/BaseItem.h"
+﻿#include "Inventory/InventoryComponent.h"
+#include "Item/Public/PotionItem.h"
+#include "Controller/SCHPlayerController.h"
+#include "Character/SCHCharacter.h"
+#include "Blueprint/UserWidget.h"
+#include "LineTrace/ItemeTraceComponent.h"
+#include "Components/SpotLightComponent.h"
+#include "Kismet/GameplayStatics.h"
 
 UInventoryComponent::UInventoryComponent()
 {
@@ -8,31 +14,180 @@ PrimaryComponentTick.bCanEverTick = false;
 
 void UInventoryComponent::BeginPlay()
 {
-Super::BeginPlay();
-}
-
-void UInventoryComponent::AddItem(const FName& item)
-{
-	/*ABaseItem* item = Cast<ABaseItem>(Item);*/
-	
-	if (int32& Val = Inventory.FindOrAdd(item))
+	Super::BeginPlay();
+	//인벤토리 크기를 설정 
+	Items.SetNum(InventorySize);
+	//인벤토리 위젯 존재여부 
+	if (InventoryWidgetClass)
 	{
-		Val++;
-		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Blue, FString::Printf(TEXT("Same ItemType:%s , ItemCount:%d"), *item.ToString(), Val));
-	}
-	else
-	{
-		Val++;
-		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Blue, FString::Printf(TEXT("New ItemType:%s , ItemCount:%d"), *item.ToString(), Val));
-	}
-
-	for (const auto& it : Inventory)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("ItemType:%s , ItemCount:%d"), *it.Key.ToString(), it.Value);
+		ASCHPlayerController* PlayerController = Cast<ASCHPlayerController>(GetOwner()->GetInstigatorController());
+		if (PlayerController)
+		{
+			InventoryWidget = CreateWidget<UUserWidget>(PlayerController, InventoryWidgetClass);
+		}
 	}
 }
-
-TMap<FName, int32> UInventoryComponent::GetSnapshot() const
+void UInventoryComponent::AddItem(FName ItemID)
 {
-	return Inventory; 
+	if (ItemID == NAME_None)
+	{
+		return; 
+	}
+
+	for (int32 i = 0; i < Items.Num(); i++)
+	{
+		if (Items[i].ItemID == NAME_None)
+		{
+			Items[i].ItemID = ItemID;
+			Items[i].ItemCount++;
+			GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("Add Item Slot[%d], ItemID:%s"), i, *ItemID.ToString()));
+			return;
+		}
+		if (Items[i].ItemID == ItemID)
+		{
+			Items[i].ItemCount++;
+			GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("Add Slot[%d], ItemID:%s , ItemCount:%d"), 
+				i, *ItemID.ToString(), Items[i].ItemCount));
+			return; 
+		}
+	}
+	GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("Full Item")));
+}
+
+void UInventoryComponent::UseItem(int32 SlotIndex)
+{
+	//사용할 아이템이 있는 특정 슬롯이 유효한지 체크 
+	if (!Items.IsValidIndex(SlotIndex))
+	{
+		return;
+	}
+
+	//사용할 아이템이 있는 특정 슬롯에 아이템이 유효한지 체크 
+	FName const ItemIDToUse = Items[SlotIndex].ItemID;
+	if (ItemIDToUse == NAME_None)
+	{
+		return;
+	}
+
+	if (ItemIDToUse == FName("HealingPotion"))
+	{
+		ASCHCharacter* Player = Cast<ASCHCharacter>(GetOwner());
+		ABaseItem* Item = Cast<ABaseItem>(GetOwner());
+
+		if (Player)
+		{
+			float heal = 30.0f; 
+			Player->AddHealth(heal);
+			GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("Health Item")));
+			if (Items[SlotIndex].ItemCount > 1)
+			{
+				Items[SlotIndex].ItemCount--;
+			}
+			else
+			{
+				Items[SlotIndex].ItemID = NAME_None;
+			}
+			OnInventoryUpdated.Broadcast();
+		}
+		else
+		{
+			GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("No Healing Item")));
+		}
+	}
+	else if (ItemIDToUse == FName("Pistol")) 
+	{
+		ASCHCharacter* Player = Cast<ASCHCharacter>(GetOwner());
+
+		if (Player)
+		{
+			if (Player->SkeletalComp)
+			{
+				//EquipWeapon Mesh ��Ÿ��  
+				Player->SkeletalComp->SetOnlyOwnerSee(true);
+				Player->SkeletalComp->SetVisibility(true, true);
+			}
+			if (Player->EquipWeaponMesh)
+			{
+				Player->EquipWeaponMesh->SetVisibility(true);
+				Player->PistolLightMesh->SetVisibility(true);
+				Player->HandLight->SetVisibility(true);
+				Player->MAG->SetVisibility(true);
+				Player->MAG_C->SetVisibility(true);
+				Player->HandLight->SetVisibility(true);
+			}
+			UAnimInstance* AnimInstance = Player->EquipWeaponMesh->GetAnimInstance();
+			UAnimInstance* PickUpWeapon = Player->SkeletalComp->GetAnimInstance();
+
+			if (PickUpWeapon && P_RaiseMontage)
+			{
+				// 무기 픽업 몽타주 재생
+				PickUpWeapon->Montage_Play(P_RaiseMontage);
+				PickUpWeapon->Montage_Play(G_RaiseMontage);
+				UE_LOG(LogTemp, Warning, TEXT("총 주워썽!"));
+			}
+
+			else
+			{
+				UE_LOG(LogTemp, Warning, TEXT("힣.. 총이 안보인다"));
+			}
+			if (Player->EquipSFX && Player->EquipWeaponMesh)
+			{
+				UGameplayStatics::SpawnSoundAttached(
+					Player->EquipSFX,
+					Player->EquipWeaponMesh,     // 총 메시에 붙여서 재생
+					NAME_None, FVector::ZeroVector,
+					EAttachLocation::KeepRelativeOffset,
+					true                          // bStopWhenAttachedToDestroyed
+				);
+			}
+			if (Player->ReloadSFX && Player->EquipWeaponMesh)
+			{
+				UGameplayStatics::SpawnSoundAttached(
+					Player->ReloadSFX,
+					Player->EquipWeaponMesh
+				);
+			}
+			if (Items[SlotIndex].ItemCount > 1)
+			{
+				Items[SlotIndex].ItemCount--;
+			}
+			else
+			{
+				Items[SlotIndex].ItemID = NAME_None;
+			}
+			OnInventoryUpdated.Broadcast();
+		}
+	}
+	else if (ItemIDToUse == FName("StaminaPotion")) // 아이템이 사과면
+	{
+		ASCHCharacter* Player = Cast<ASCHCharacter>(GetOwner());
+		
+		if (Player)
+		{
+			//스테미나 회복 가져오기 
+			float energy = 20.0f;
+			Player->AddStamina(energy);
+			//아이템을 소모 -> 빈칸으로 만들어준다.
+			if (Items[SlotIndex].ItemCount > 1)
+			{
+				Items[SlotIndex].ItemCount--;
+			}
+			else
+			{
+				Items[SlotIndex].ItemID = NAME_None;
+			}
+			OnInventoryUpdated.Broadcast();
+		}
+		
+		
+	}
+}
+
+TArray<FInventorySlot> UInventoryComponent::GetSnapshot() const
+{
+	return Items; 
+}
+FInventorySlot UInventoryComponent::GetSlot(int32 Index) const
+{
+	return Items.IsValidIndex(Index) ? Items[Index] : FInventorySlot{};
 }

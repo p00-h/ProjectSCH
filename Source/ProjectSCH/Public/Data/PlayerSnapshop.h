@@ -1,7 +1,9 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "Inventory/InventoryComponent.h"
 #include "PlayerSnapshop.generated.h"
 
+class UInventoryComponent;
 class ABaseItem; 
 class ASCHCharacter;
 
@@ -23,5 +25,5 @@ struct PROJECTSCH_API FPlayerSnapshot {
     bool bWeaponVisible = false; 
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite)
-    TMap<FName, int32> Inv; 
+    TArray<FInventorySlot> Inv;
 };
