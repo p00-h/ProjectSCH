@@ -29,7 +29,6 @@ ABaseItem::ABaseItem()
 	Collision->OnComponentEndOverlap.AddDynamic(this, &ABaseItem::OnItemEndOverlap);
 }
 
-
 void ABaseItem::OnItemOverlap(
 	UPrimitiveComponent* OverlappedComp,
 	AActor* OtherActor,
@@ -63,6 +62,7 @@ void ABaseItem::OnItemEndOverlap(
 			Player->NearByItem = nullptr; 
 		}
 	}
+	SetOutLine(false);
 }
 
 void ABaseItem::ActivateItem(AActor* Activator) {}
@@ -96,8 +96,9 @@ void ABaseItem::SetOutLine(bool bEnable)
 		if (MeshComp)
 		{
 			MeshComp->SetRenderCustomDepth(bEnable);
-			MeshComp->CustomDepthStencilValue = 253; 
+			MeshComp->SetCustomDepthStencilWriteMask(ERendererStencilMask::ERSM_Default);
+			MeshComp->SetCustomDepthStencilValue(bEnable ? true : false);
+			MeshComp->MarkRenderStateDirty();
 		}
-		MeshComp->MarkRenderStateDirty();
 	}
 }

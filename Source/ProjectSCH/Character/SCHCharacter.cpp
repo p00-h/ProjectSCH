@@ -204,7 +204,14 @@ void ASCHCharacter::Tick(float DeltaTime)
 	bool bCanPickUp = (NearByItem && NearByItem == LookItem);
 	InteractionWidget->SetVisibility(bCanPickUp ? ESlateVisibility::Visible : ESlateVisibility::Hidden);
 	
-	LookItem->SetOutLine(bCanPickUp);
+	if (LookItem != NearByItem)
+	{
+		LookItem->SetOutLine(false);
+	}
+	else
+	{
+		LookItem->SetOutLine(true);
+	}
 
 	bool IsMoving = (GetCharacterMovement() && GetCharacterMovement()->GetCurrentAcceleration().SizeSquared() > 1.f);
 	const float Rate = bSprint ? SprintStaminaRate : WalkStaminaRate; 
