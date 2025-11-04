@@ -42,7 +42,7 @@ public:
 
     // 공격 함수
     UFUNCTION(BlueprintCallable, Category = "Combat")
-    void Attack();
+    virtual void Attack();
 
     // 공격 중지 함수 (BT에서 Abort 시 호출)
     UFUNCTION(BlueprintCallable, Category = "Combat")
@@ -58,6 +58,9 @@ public:
     UFUNCTION(BlueprintPure, Category = "Status")
     bool IsDead() const; // 사망 확인
 
+    UFUNCTION()
+    virtual void Die(); // 사망 처리
+
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
@@ -65,8 +68,7 @@ protected:
     // StimuliSource 추가 - Perception에 인지 가능한 컴포넌트
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AI")
     UAIPerceptionStimuliSourceComponent* StimuliSource;
-
-private:
+    
     // 전투
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat", meta = (AllowPrivateAccess = "true"))
     UAnimMontage* AttackMontage; // 공격 애니메이션 몽타주
@@ -87,9 +89,9 @@ private:
     UFUNCTION(BlueprintCallable, Category = "Combat")
     void AttackHitCheck();
 
-    UFUNCTION()
-    void Die(); // 사망 처리
-
     // 현재 피격 중 여부 (중복 재생 방지)
     bool bIsTakeDamage = false;
+
+private:
+  
 };
