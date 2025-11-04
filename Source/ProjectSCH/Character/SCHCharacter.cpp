@@ -715,6 +715,8 @@ void ASCHCharacter::Zoom(const FInputActionValue& Value)
 void ASCHCharacter::AddHealth(float Amount)
 {
 	Health = FMath::Clamp(Health + Amount, 0.0f, MaxHealth);
+	OnHealthChanged.Broadcast(Health);
+	OnHealthChangedEvent(Health);
 }
 
 void ASCHCharacter::AddStamina(float Amount)
@@ -732,6 +734,7 @@ float ASCHCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEv
 	Health = FMath::Clamp(Health, 0.0f, MaxHealth);
 
 	OnHealthChanged.Broadcast(Health);
+	OnHealthChangedEvent(Health);
 
 	UE_LOG(LogTemp, Warning, TEXT("[SCHCharacter] Took Damage: %.1f → Current HP: %.1f"), DamageAmount, Health);
 	
