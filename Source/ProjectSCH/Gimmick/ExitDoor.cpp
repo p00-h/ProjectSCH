@@ -90,14 +90,32 @@ void AExitDoor::HandleInteract()
 void AExitDoor::HandleMoveUp()
 {
 	if (AvailableFloors.Num() == 0) return;
-	CurrentSelectionIndex = 0;
+	
+	FString LevelName = CurrentLevelName.ToString();
+	
+	if (LevelName.Contains("FirstFloor"))
+		CurrentSelectionIndex = 0;
+	else if (LevelName.Contains("Basement"))
+		CurrentSelectionIndex = 0;
+	else
+		return;
+	
 	ConfirmFloorSelection();
 }
 
 void AExitDoor::HandleMoveDown()
 {
-	if (AvailableFloors.Num() < 2) return;
-	CurrentSelectionIndex = 1;
+	if (AvailableFloors.Num() == 0) return;
+	
+	FString LevelName = CurrentLevelName.ToString();
+
+	if (LevelName.Contains("FirstFloor"))
+		CurrentSelectionIndex = 1;
+	else if (LevelName.Contains("SecondFloor"))
+		CurrentSelectionIndex = 0;
+	else
+		return;
+	
 	ConfirmFloorSelection();
 }
 
