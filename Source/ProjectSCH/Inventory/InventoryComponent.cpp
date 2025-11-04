@@ -1,8 +1,11 @@
-#include "Inventory/InventoryComponent.h"
-#include "Item/Public/BaseItem.h"
+ï»¿#include "Inventory/InventoryComponent.h"
+#include "Item/Public/PotionItem.h"
 #include "Controller/SCHPlayerController.h"
 #include "Character/SCHCharacter.h"
 #include "Blueprint/UserWidget.h"
+#include "LineTrace/ItemeTraceComponent.h"
+#include "Components/SpotLightComponent.h"
+#include "Kismet/GameplayStatics.h"
 
 UInventoryComponent::UInventoryComponent()
 {
@@ -12,9 +15,9 @@ PrimaryComponentTick.bCanEverTick = false;
 void UInventoryComponent::BeginPlay()
 {
 	Super::BeginPlay();
-	//ÀÎº¥Åä¸® Å©±â¸¦ ¼³Á¤ 
+	//ì¸ë²¤í† ë¦¬ í¬ê¸°ë¥¼ ì„¤ì • 
 	Items.SetNum(InventorySize);
-	//ÀÎº¥Åä¸® À§Á¬ Á¸Àç¿©ºÎ 
+	//ì¸ë²¤í† ë¦¬ ìœ„ì ¯ ì¡´ì¬ì—¬ë¶€ 
 	if (InventoryWidgetClass)
 	{
 		ASCHPlayerController* PlayerController = Cast<ASCHPlayerController>(GetOwner()->GetInstigatorController());
@@ -30,98 +33,161 @@ void UInventoryComponent::AddItem(FName ItemID)
 	{
 		return; 
 	}
-	for (int32 i=0; i<Items.Num(); i++)
+
+	for (int32 i = 0; i < Items.Num(); i++)
 	{
 		if (Items[i].ItemID == NAME_None)
 		{
 			Items[i].ItemID = ItemID;
-		}
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("Add Item Slot[%d], ItemID:%s" ), i, *ItemID.ToString()));
-		}
-		if (Items.Num() >= InventorySize)
-		{
-			GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("Full Item Slot")));
-
+			Items[i].ItemCount++;
+			GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("Add Item Slot[%d], ItemID:%s"), i, *ItemID.ToString()));
 			return;
 		}
+		if (Items[i].ItemID == ItemID)
+		{
+			Items[i].ItemCount++;
+			GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("Add Slot[%d], ItemID:%s , ItemCount:%d"), 
+				i, *ItemID.ToString(), Items[i].ItemCount));
+			return; 
+		}
 	}
+	GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("Full Item")));
 }
-
-//void UInventoryComponent::AddItem(const FName& item)
-//{
-//	/*ABaseItem* item = Cast<ABaseItem>(Item);*/
-//	
-//	if (int32& Val = Inventory.FindOrAdd(item))
-//	{
-//		Val++;
-//		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Blue, FString::Printf(TEXT("Same ItemType:%s , ItemCount:%d"), *item.ToString(), Val));
-//	}
-//	else
-//	{
-//		Val++;
-//		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Blue, FString::Printf(TEXT("New ItemType:%s , ItemCount:%d"), *item.ToString(), Val));
-//	}
-//
-//	for (const auto& it : Inventory)
-//	{
-//		UE_LOG(LogTemp, Warning, TEXT("ItemType:%s , ItemCount:%d"), *it.Key.ToString(), it.Value);
-//	}
-//}
 
 void UInventoryComponent::UseItem(int32 SlotIndex)
 {
-	// Æ¯Á¤ ½½·Ô¿¡ ¾ÆÀÌÅÛÀÌ ÀÖ´ÂÁö È®ÀÎ 
+	//ì‚¬ìš©í•  ì•„ì´í…œì´ ìˆëŠ” íŠ¹ì • ìŠ¬ë¡¯ì´ ìœ íš¨í•œì§€ ì²´í¬ 
 	if (!Items.IsValidIndex(SlotIndex))
 	{
 		return;
 	}
 
+	//ì‚¬ìš©í•  ì•„ì´í…œì´ ìˆëŠ” íŠ¹ì • ìŠ¬ë¡¯ì— ì•„ì´í…œì´ ìœ íš¨í•œì§€ ì²´í¬ 
 	FName const ItemIDToUse = Items[SlotIndex].ItemID;
 	if (ItemIDToUse == NAME_None)
 	{
 		return;
 	}
 
-	if (ItemIDToUse == "HealingPotion")
+	if (ItemIDToUse == FName("HealingPotion"))
 	{
 		ASCHCharacter* Player = Cast<ASCHCharacter>(GetOwner());
 		ABaseItem* Item = Cast<ABaseItem>(GetOwner());
+
 		if (Player)
 		{
-			//Ã¼·Â È¸º¹ °¡Á®¿À±â 
-
-			// ¾ÆÀÌÅÛÀ» ¼Ò¸ğÇßÀ¸´Ï ºóÄ­À¸·Î ¸¸µé¾îÁİ´Ï´Ù.
-			Items[SlotIndex].ItemID = NAME_None;
+			float heal = 30.0f; 
+			Player->AddHealth(heal);
+			GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("Health Item")));
+			if (Items[SlotIndex].ItemCount > 1)
+			{
+				Items[SlotIndex].ItemCount--;
+			}
+			else
+			{
+				Items[SlotIndex].ItemID = NAME_None;
+			}
+			OnInventoryUpdated.Broadcast();
+		}
+		else
+		{
+			GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("No Healing Item")));
 		}
 	}
-	else if (ItemIDToUse == "Pistol") // ¾ÆÀÌÅÛÀÌ ÃÑÀÌ¸é
+	else if (ItemIDToUse == FName("Pistol")) 
 	{
-		ACharacter* Player = Cast<ACharacter>(GetOwner());
+		ASCHCharacter* Player = Cast<ASCHCharacter>(GetOwner());
+
 		if (Player)
 		{
-			if (GEngine)
+			if (Player->SkeletalComp)
 			{
-				// ÃÑÀ» ÀåÂøÇß´Ù°í ¸Ş¼¼Áö ¶Ù¿ó´Ï´Ù.
-				GEngine->AddOnScreenDebugMessage(-1, 2.f, FColor::Blue, TEXT("ÃÑ ÀåÂø!"));
+				//EquipWeapon Mesh ï¿½ï¿½Å¸ï¿½ï¿½  
+				Player->SkeletalComp->SetOnlyOwnerSee(true);
+				Player->SkeletalComp->SetVisibility(true, true);
+			}
+			if (Player->EquipWeaponMesh)
+			{
+				Player->EquipWeaponMesh->SetVisibility(true);
+				Player->PistolLightMesh->SetVisibility(true);
+				Player->HandLight->SetVisibility(true);
+				Player->MAG->SetVisibility(true);
+				Player->MAG_C->SetVisibility(true);
+				Player->HandLight->SetVisibility(true);
+			}
+			UAnimInstance* AnimInstance = Player->EquipWeaponMesh->GetAnimInstance();
+			UAnimInstance* PickUpWeapon = Player->SkeletalComp->GetAnimInstance();
+
+			if (PickUpWeapon && P_RaiseMontage)
+			{
+				// ë¬´ê¸° í”½ì—… ëª½íƒ€ì£¼ ì¬ìƒ
+				PickUpWeapon->Montage_Play(P_RaiseMontage);
+				PickUpWeapon->Montage_Play(G_RaiseMontage);
+				UE_LOG(LogTemp, Warning, TEXT("ì´ ì£¼ì›Œì½!"));
 			}
 
-			// ÇØ´ç ¾ÆÀÌÅÛ ½½·ÔÀ» ºó ½½·ÔÀ¸·Î ¸¸µì´Ï´Ù.
-			Items[SlotIndex].ItemID = NAME_None;
+			else
+			{
+				UE_LOG(LogTemp, Warning, TEXT("í£.. ì´ì´ ì•ˆë³´ì¸ë‹¤"));
+			}
+			if (Player->EquipSFX && Player->EquipWeaponMesh)
+			{
+				UGameplayStatics::SpawnSoundAttached(
+					Player->EquipSFX,
+					Player->EquipWeaponMesh,     // ì´ ë©”ì‹œì— ë¶™ì—¬ì„œ ì¬ìƒ
+					NAME_None, FVector::ZeroVector,
+					EAttachLocation::KeepRelativeOffset,
+					true                          // bStopWhenAttachedToDestroyed
+				);
+			}
+			if (Player->ReloadSFX && Player->EquipWeaponMesh)
+			{
+				UGameplayStatics::SpawnSoundAttached(
+					Player->ReloadSFX,
+					Player->EquipWeaponMesh
+				);
+			}
+			if (Items[SlotIndex].ItemCount > 1)
+			{
+				Items[SlotIndex].ItemCount--;
+			}
+			else
+			{
+				Items[SlotIndex].ItemID = NAME_None;
+			}
+			OnInventoryUpdated.Broadcast();
 		}
 	}
-	else if (ItemIDToUse == "StaminaPotion") // ¾ÆÀÌÅÛÀÌ »ç°ú¸é
+	else if (ItemIDToUse == FName("StaminaPotion")) // ì•„ì´í…œì´ ì‚¬ê³¼ë©´
 	{
-		if (GEngine)
+		ASCHCharacter* Player = Cast<ASCHCharacter>(GetOwner());
+		
+		if (Player)
 		{
-			// AddOnScreenDebugMessageÇÔ¼ö¸¦ ÀÌ¿ëÇØ¼­ »ç¿ëÇÒ ¼ö ¾ø´Â ¾ÆÀÌÅÛÀÌ¶ó°í Ãâ·Â
-			GEngine->AddOnScreenDebugMessage(-1, 2.f, FColor::Yellow, TEXT("»ç¿ëÇÒ ¼ö ¾ø´Â ¾ÆÀÌÅÛÀÔ´Ï´Ù."));
+			//ìŠ¤í…Œë¯¸ë‚˜ íšŒë³µ ê°€ì ¸ì˜¤ê¸° 
+			float energy = 20.0f;
+			Player->AddStamina(energy);
+			//ì•„ì´í…œì„ ì†Œëª¨ -> ë¹ˆì¹¸ìœ¼ë¡œ ë§Œë“¤ì–´ì¤€ë‹¤.
+			if (Items[SlotIndex].ItemCount > 1)
+			{
+				Items[SlotIndex].ItemCount--;
+			}
+			else
+			{
+				Items[SlotIndex].ItemID = NAME_None;
+			}
+			OnInventoryUpdated.Broadcast();
 		}
+		
+		
 	}
 }
 
-TMap<FName, int32> UInventoryComponent::GetSnapshot() const
+TArray<FInventorySlot> UInventoryComponent::GetSnapshot() const
 {
-	return Inventory; 
+	return Items; 
+}
+FInventorySlot UInventoryComponent::GetSlot(int32 Index) const
+{
+	return Items.IsValidIndex(Index) ? Items[Index] : FInventorySlot{};
 }

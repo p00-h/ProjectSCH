@@ -17,6 +17,7 @@
 #include "AI/BossDemoCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "Public/FireModes.h"
+#include "Item/Public/PotionItem.h"
 
 ASCHCharacter::ASCHCharacter()
 {
@@ -422,28 +423,27 @@ void ASCHCharacter::ProneEnd(const FInputActionValue& Value)
 
 void ASCHCharacter::PickUp(const FInputActionValue& Value)
 {
-	if (!NearByItem) return;
+	if (!IsValid(NearByItem)) return;
 	//Overlap Event 발생 && ItemLineTrace 충돌했을 때 
 	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(true);
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
 
+	if (!IsValid(NearByItem) || LookItem != NearByItem) return; 
 	//아이템 -> 인벤토리 
-	if (HitActor)
+	if (InventoryComponent)
 	{
-		InventoryComponent->AddItem(LookItem->GetItemType());
-	}
+		InventoryComponent->AddItem(LookItem->GetItemID());
 
-	if (NearByItem == LookItem)
+		InventoryComponent->OnInventoryUpdated.Broadcast(); 
+	}
+	NearByItem->OnPickup(this);
+
+	//위젯 끄기 
+	if (InteractionWidget)
 	{
-		NearByItem->OnPickup(this);
-
-		//위젯 끄기 
-		if (InteractionWidget)
-		{
-			InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
-		}
-		NearByItem = nullptr;
+		InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
 	}
+	NearByItem = nullptr;
 }
 
 void ASCHCharacter::FireStart(const FInputActionValue& Value)
@@ -531,10 +531,22 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 	if (TotalAmmoBox.Num() <= 0)
 	{
 		GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("Empty AmmoBox")));
+		for (auto& n : InventoryComponent->Items)
+		{
+			if (n.ItemID == "AmmoBox")
+				n.ItemID = NAME_None;
+			InventoryComponent->OnInventoryUpdated.Broadcast();
+		}
 	}
 	//탄창 있을 떄  
 	else
 	{
+		for (auto& n : InventoryComponent->Items)
+		{
+			if (n.ItemID == "AmmoBox")
+				n.ItemCount = TotalAmmoBox.Num();
+			InventoryComponent->OnInventoryUpdated.Broadcast();
+		}
 		IsZoom = false;
 		//풀 장전 상태 
 		if (CurrentAmmoCount == MaxAmmoCount)
@@ -648,6 +660,13 @@ int32 ASCHCharacter::GetTotalAmmoCount() const
 	}
 	return Sum; 
 }
+bool ASCHCharacter::GetIsEquipWeapon() const
+{
+	const bool bArm = SkeletalComp && SkeletalComp->GetVisibleFlag(); 
+	const bool bWea = EquipWeaponMesh && EquipWeaponMesh->GetVisibleFlag();
+	return bArm && bWea; 
+}
+
 //Health & Stamina Getter() 
 float ASCHCharacter::GetHealth() const
 {
@@ -666,7 +685,7 @@ float ASCHCharacter::GetMaxStamina() const
 	return MaxStamina;
 }
 
-TMap<FName, int32> ASCHCharacter::GetInventorySnapshot()
+TArray<FInventorySlot> ASCHCharacter::GetInventorySnapshot()
 {
 	if (UInventoryComponent* Inv = FindComponentByClass<UInventoryComponent>())
 	{
@@ -746,12 +765,16 @@ void ASCHCharacter::Zoom(const FInputActionValue& Value)
 
 void ASCHCharacter::AddHealth(float Amount)
 {
+	float CurrentHealth = Health; 
 	Health = FMath::Clamp(Health + Amount, 0.0f, MaxHealth);
+	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Red, FString::Printf(TEXT("Player HP: %f -> %f"), CurrentHealth, GetHealth()));
 }
 
 void ASCHCharacter::AddStamina(float Amount)
 {
+	float CurrentStamina = Health;
 	Stamina = FMath::Clamp(Stamina + Amount, 0.0f, MaxStamina);
+	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Blue, FString::Printf(TEXT("Player Stamina: %f -> %f"), CurrentStamina, GetStamina()));
 }
 
 // 데미지 피격 함수 [ 2025-10-30 : 강태웅]

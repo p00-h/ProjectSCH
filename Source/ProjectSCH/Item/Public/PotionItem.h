@@ -14,4 +14,5 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Item/Potion")
 	float Amount; 
+	virtual float GetUseAmount_Implementation() const { return Amount; }
 };

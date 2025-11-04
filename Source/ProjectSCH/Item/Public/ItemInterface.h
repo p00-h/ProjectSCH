@@ -36,5 +36,5 @@ public:
 		int32 OtherBodyIndex) = 0;
 
 	virtual void ActivateItem(AActor* Activator) = 0;
-	virtual FName GetItemType() const = 0;
+	virtual FName GetItemID() const = 0;
 };

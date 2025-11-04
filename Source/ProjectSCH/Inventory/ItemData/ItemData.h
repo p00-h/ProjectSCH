@@ -15,7 +15,7 @@ struct FItemData : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Item Data")
 	FName ItemID;
 
-	//유저가 보는 어아탬 아룸 
+	//유저가 보는 아이템 이름 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item Data")
 	FText ItemName;
 
@@ -26,4 +26,7 @@ struct FItemData : public FTableRowBase
 	//아이템 설계도, 아이템 드롭에서 사용 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item Data")
 	TSubclassOf<ABaseItem> ItemActorClass; 
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item Data")
+	int32 ItemCount;
 };

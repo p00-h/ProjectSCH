@@ -18,7 +18,9 @@ struct FInventorySlot
 
 	//ItemID를 통해 DataTable에 접근 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Inventory Slot")
-	FName ItemID; 
+	FName ItemID = {};
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Inventory Slot")
+	int32 ItemCount = 0; 
 };
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
@@ -28,17 +30,14 @@ class PROJECTSCH_API UInventoryComponent : public UActorComponent
 
 public:	
 	UInventoryComponent();
-	TMap<FName, int> Inventory;
-	int32 ItemCount;
-	/*void AddItem(const FName& item);*/
 
 	//아이템 슬롯을 관리하기 위한 배열  
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Inventory")
 	TArray<FInventorySlot> Items; 
-
+	
 	//인벤토리 칸 수 
 	UPROPERTY(BlueprintReadOnly, Category = "Inventory")
-	int32 InventorySize = 10; 
+	int32 InventorySize = 15; 
 
 	//인벤토리 시각화 위젯 
 	UPROPERTY(BlueprintReadOnly, Category = "Inventory|UI")
@@ -58,16 +57,22 @@ public:
 
 	UFUNCTION()
 	void AddItem(FName ItemID);
-	UFUNCTION()
+	UFUNCTION(BlueprintCallable)
 	void UseItem(int32 SlotIndex);
 	//UFUNCTION()
 	//void DropItem(int32 SlotIndex); 
-
+	UFUNCTION(BlueprintPure, Category = "Inventory")
+	FInventorySlot GetSlot(int32 Index) const;
 public:
 	//복구 위한 맵 반환 
 	UFUNCTION(BlueprintPure)
-	TMap<FName, int32> GetSnapshot() const;
-
+	TArray<FInventorySlot> GetSnapshot() const;
+	UPROPERTY(EditAnywhere)
+	TObjectPtr<UAnimMontage> P_RaiseMontage;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Anim|Gun")
+	UAnimMontage* G_RaiseMontage;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
+	USoundBase* EquipSFX;
 protected:
 	virtual void BeginPlay() override;
 };
