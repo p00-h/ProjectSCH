@@ -3,8 +3,10 @@
 
 #include "Gimmick/ExitDoor.h"
 #include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "Character/SCHCharacter.h"
 #include "Game/SCHGameInstance.h"
+#include "GameFramework/PlayerController.h"
 
 AExitDoor::AExitDoor()
 {
@@ -26,6 +28,47 @@ void AExitDoor::HandleInteract()
 {
 	if (!bPlayerInRange || !CachedCharacter) return;
 
+	if (CurrentLevelName.ToString().Contains("Basic"))
+	{
+		InteractText->SetText(FText::FromString(TEXT("Game Start")));
+
+		if (!bIsInteracting)
+		{
+			bIsInteracting = true;
+			CachedCharacter->DisableInput(CachedController);
+		}
+
+		APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
+		if (PC && PC->PlayerCameraManager)
+		{
+			PC->PlayerCameraManager->StartCameraFade(
+				0.f,
+				1.f,
+				1.5f,
+				FLinearColor::Black,
+				false,
+				true);
+		}
+
+		FTimerHandle FadeTimerHandle;
+		GetWorld()->GetTimerManager().SetTimer(FadeTimerHandle, [this]()
+		{
+			if (ACharacter* PC = UGameplayStatics::GetPlayerCharacter(this, 0))
+			{
+				if (ASCHCharacter* Player = Cast<ASCHCharacter>(PC))
+				{
+					if (USCHGameInstance* GI = GetGameInstance<USCHGameInstance>())
+					{
+						GI->SaveFromCharacter(Player);
+					}
+				}
+			}
+			UGameplayStatics::OpenLevel(this, FName(TEXT("SecondFloor")));
+		}, 1.5f, false);
+
+		return;
+	}
+	
 	if (!bIsInteracting)
 	{
 		bIsInteracting = true;
@@ -34,7 +77,7 @@ void AExitDoor::HandleInteract()
 
 	AvailableFloors.Empty();
 	FString LevelName = CurrentLevelName.ToString();
-	if (LevelName.Contains("FirstFloor") || LevelName.Contains("Basic"))
+	if (LevelName.Contains("FirstFloor"))
 		AvailableFloors = { TEXT("SecondFloor"), TEXT("Basement") };
 	else if (LevelName.Contains("SecondFloor"))
 		AvailableFloors = { TEXT("FirstFloor") };
@@ -63,10 +106,12 @@ void AExitDoor::UpdateFloorSelectionText()
 	FString DisplayText;
 	if (CurrentLevelName.ToString().Contains("SecondFloor"))
 		DisplayText = TEXT("S: 1F");
-	else if (CurrentLevelName.ToString().Contains("FirstFloor") || CurrentLevelName.ToString().Contains("Basic"))
+	else if (CurrentLevelName.ToString().Contains("FirstFloor"))
 		DisplayText = TEXT("W: 2F\nS: B1");
 	else if (CurrentLevelName.ToString().Contains("Basement"))
 		DisplayText = TEXT("W: 1F");
+	else if (CurrentLevelName.ToString().Contains("Basic"))
+		DisplayText = TEXT("Game Start");
 
 	InteractText->SetText(FText::FromString(DisplayText));
 }
