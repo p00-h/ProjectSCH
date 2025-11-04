@@ -28,29 +28,42 @@ void ABoss::Die()
 	}
 
 	bIsDowned = true;
-	UE_LOG(LogTemp, Warning, TEXT("[Boss] Downed! Will revive after %.1f seconds"), ReviveDelay);
+	UE_LOG(LogTemp, Warning, TEXT("[Boss] Downed! revive after %.1f seconds"), ReviveDelay);
 
 	// AI 정지
 	if (AAIController* AIController = Cast<AAIController>(GetController()))
 	{
 		if (UBehaviorTreeComponent* BehaviorTreeComponent = Cast<UBehaviorTreeComponent>(AIController->GetBrainComponent()))
 		{
-			BehaviorTreeComponent->PauseLogic(TEXT("Boss Downed"));
+			BehaviorTreeComponent->StopTree(EBTStopMode::Forced);
 		}
 
 		AIController->StopMovement();
 	}
 
 	// 이동 및 충돌 비활성화
+	GetCharacterMovement()->SetMovementMode(MOVE_None);
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-	GetCharacterMovement()->DisableMovement();
 
-	if (UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance())
+	/*if (UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance())
 	{
 		if (DeathMontage)
 		{
-			AnimInstance->Montage_Play(DeathMontage);
+			AnimInstance->StopAllMontages(0.2f);
+			AnimInstance->Montage_Play(DeathMontage, 1.0f);
 		}
+	}*/
+
+	float ReviveMotionTime = ReviveDelay - 2.0f;
+	if (ReviveMotionTime > 0.0f)
+	{
+		GetWorldTimerManager().SetTimer(
+			RevivePrepareTimerHandle,
+			this,
+			&ABoss::PlayReviveMotion,
+			ReviveMotionTime,
+			false
+		);
 	}
 
 	// 일정 시간 후 부활
@@ -62,37 +75,47 @@ void ABoss::Die()
 		false);
 }
 
+void ABoss::PlayReviveMotion()
+{
+	if (!bIsDowned) return;
+
+	if (UAnimInstance* Anim = GetMesh()->GetAnimInstance())
+	{
+		if (DeathMontage)
+		{
+			// 느리게 역재생 
+			Anim->Montage_Play(DeathMontage, -0.6f); // 느리게 역방향
+			Anim->Montage_SetPosition(DeathMontage, DeathMontage->GetPlayLength());
+			UE_LOG(LogTemp, Warning, TEXT("[Boss] Revive motion started (reverse death montage)"));
+		}
+	}
+}
+
 void ABoss::Revive()
 {
 	if (!bIsDowned) return;
 
 	bCanLeap = true;
-
-	UE_LOG(LogTemp, Warning, TEXT("[Boss] Reviving..."));
+	bIsDowned = false;
 
 	// 부활 시 체력 회복
 	CurrentHealth = MaxHealth * ReviveHealth;
-	bIsDowned = false;
 
 	// 이동 및 충돌 재활성화
-	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+
+	if (UAnimInstance* Anim = GetMesh()->GetAnimInstance())
+	{
+		// 부활 직전 모든 몽타주 정리 (포즈 초기화)
+		Anim->StopAllMontages(0.2f);
+	}
 
 	if (AAIController* AIController = Cast<AAIController>(GetController()))
 	{
 		if (UBehaviorTreeComponent* BehaviorTreeComponent = Cast<UBehaviorTreeComponent>(AIController->GetBrainComponent()))
 		{
-			BehaviorTreeComponent->ResumeLogic(TEXT("Boss Revived"));
-		}
-	}
-
-	if (UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance())
-	{
-		if (DeathMontage)
-		{
-			// 사망 모션 역재생
-			const float MontageLength = AnimInstance->Montage_Play(DeathMontage, -1.0f);
-			AnimInstance->Montage_SetPosition(DeathMontage, DeathMontage->GetPlayLength()); // 끝지점에서 시작
+			BehaviorTreeComponent->RestartTree();
 		}
 	}
 

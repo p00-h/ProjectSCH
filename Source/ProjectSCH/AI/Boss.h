@@ -14,26 +14,29 @@ class PROJECTSCH_API ABoss : public ABossDemoCharacter
 public:
 	ABoss();
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Boss|Revive")
+	bool bIsDowned = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Boss|Revive")
+	bool bCanRevive = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Boss|Revive")
+	bool bCanLeap = false;
 protected:
 	virtual void Die() override;
 
 	virtual void Attack() override;
+
+	void PlayReviveMotion();
 
 	void Revive();
 
 	// 도약 공격 함수
 	void LeapAttack(AActor* TargetActor);
 
-	FTimerHandle ReviveTimerHandle;
+	FTimerHandle ReviveTimerHandle; // 실제 부활 시간
 
-	UPROPERTY(EditAnywhere, Category = "Boss|Revive")
-	bool bIsDowned = false;
-
-	UPROPERTY(EditAnywhere, Category = "Boss|Revive")
-	bool bCanRevive = true;
-
-	UPROPERTY(EditAnywhere, Category = "Boss|Revive")
-	bool bCanLeap = false;
+ 	FTimerHandle RevivePrepareTimerHandle; // 부활 준비 시간
 
 	UPROPERTY(EditAnywhere, Category = "Boss|Revive", meta = (ClampMin = "1.0"))
 	float ReviveDelay = 10.0f;
