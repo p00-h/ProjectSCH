@@ -58,14 +58,20 @@ public:
 	UBulletTraceComponent* BulletTraceComponent;
 	UPROPERTY()
 	UItemeTraceComponent* ItemeTraceComponent;
-	UPROPERTY()
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Inventory", meta = (AllowPrivateAccess = "true"))
 	UInventoryComponent* InventoryComponent;
 
-
+private:
+	//캐릭터가 인벤토리를 보유 
+	UPROPERTY(EditDefaultsOnly, Category="UI")
+	TSubclassOf<UUserWidget> MainHUDWidgetClass; 
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	UUserWidget* MainHUDWidget;
 
 	// 데미지 피격 - TakeDamage()
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,class AController* EventInstigator, class AActor* DamageCauser) override;
@@ -101,7 +107,8 @@ protected:
 	void Zoom(const FInputActionValue& Value);
 	UFUNCTION()
 	void ToggleFire(const FInputActionValue& Value);
-
+	UFUNCTION()
+	void ToggleInventory(const FInputActionValue& Value);
 public:
 	UFUNCTION()
 	void AddHealth(float Amount);
@@ -112,7 +119,7 @@ public:
 	bool bSprint; 
 	//Level 전환 시 인벤토리 복원을 위해 통째로 반환 
 	UFUNCTION()
-	TMap<FName, int32> GetInventorySnapshot();
+	TArray<FInventorySlot> GetInventorySnapshot();
 	
 
 	UFUNCTION(BlueprintPure)
@@ -132,7 +139,9 @@ public:
 	int32 GetMaxAmmo() const;
 	UFUNCTION(BlueprintPure)
 	int32 GetTotalAmmoCount() const;
-	
+	UFUNCTION() 
+	bool GetIsEquipWeapon() const; 
+
 	UFUNCTION(BlueprintCallable) 
 	float SetHealth(float Amount);
 	UFUNCTION(BlueprintCallable)
@@ -182,7 +191,11 @@ public:
 	TObjectPtr<UAnimMontage> P_ReloadMontage;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
 	TObjectPtr<UAnimMontage> G_ReloadMontage;
-	
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
+	USoundBase* EquipSFX = nullptr;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
+	USoundBase* ReloadSFX = nullptr;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MoveSpeed")
 	float WalkSpeed;

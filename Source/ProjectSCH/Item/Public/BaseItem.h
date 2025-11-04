@@ -19,15 +19,12 @@ public:
 	ABaseItem(); 
 	//Weapon은 줍기 -> 장착 
 	virtual void OnPickup(ASCHCharacter* Picker);
-	virtual FName GetItemType() const override;
+	virtual FName GetItemID() const override;
 	void SetOutLine(bool bEnable);
-protected:
-
-	/*virtual FName GetItemType() const override;*/
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Item")
-	int32 ItemCount;
+	virtual float GetUseAmount_Implementation() const { return 0.f; }
+protected: 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Item")
-	FName ItemType;
+	FName ItemID;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Item")
 	float ItemCollisionRadius; 
 
@@ -55,4 +52,5 @@ protected:
 	virtual void ActivateItem(AActor* Activator) override;
 
 	virtual void DestroyItem();
+
 };

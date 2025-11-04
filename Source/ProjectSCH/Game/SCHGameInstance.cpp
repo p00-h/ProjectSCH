@@ -16,7 +16,7 @@ void USCHGameInstance::SaveFromCharacter(ASCHCharacter* Character)
 	Saved.Inv = Character->GetInventorySnapshot();
 	Saved.CurrentAmmo = Character->GetCurrAmmo(); 
 	Saved.TotalAmmoBox = Character->TotalAmmoBox;
-
+	Saved.bWeaponVisible = Character->GetIsEquipWeapon(); 
 
 	if (Character->EquipWeaponMesh)
 	{
@@ -75,25 +75,19 @@ void USCHGameInstance::LoadIntoCharacter(ASCHCharacter* Character)
 			}
 		}
 	}
-
-	if (Character->EquipWeaponMesh)
-	{
-		Character->EquipWeaponMesh->SetVisibility(true, true);
-		Character->EquipWeaponMesh->SetOnlyOwnerSee(true);
-	}
-
-	if (Character->SkeletalComp)
-	{
-		Character->SkeletalComp->SetVisibility(true, true);
-		Character->SkeletalComp->SetOnlyOwnerSee(true); 
-	}
+	//¿©±â 
+	const bool bShow = Saved.bWeaponVisible; 
+	Character->EquipWeaponMesh->SetVisibility(bShow);
+	Character->EquipWeaponMesh->SetOnlyOwnerSee(bShow);
+	Character->SkeletalComp->SetVisibility(bShow, bShow);
+	Character->SkeletalComp->SetOnlyOwnerSee(bShow);
 
 	Character->SetCurrAmmo(Saved.CurrentAmmo);
 	Character->TotalAmmoBox = Saved.TotalAmmoBox;
 
 	if (Character->InventoryComponent)
 	{
-		Character->InventoryComponent->Inventory = Saved.Inv;
+		Character->InventoryComponent->Items = Saved.Inv;
 	}
 }
 void USCHGameInstance::ClearSaved()

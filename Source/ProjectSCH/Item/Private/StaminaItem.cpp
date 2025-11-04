@@ -3,16 +3,11 @@
 
 AStaminaItem::AStaminaItem()
 {
-	ItemType = "StaminaItem";
+	ItemID = "StaminaPotion";
 	Amount = 25.0f;
 }
 
 void AStaminaItem::ActivateItem(AActor* Activator)
 {
 	ASCHCharacter* Character = Cast<ASCHCharacter>(Activator);
-
-	if (Character && Character->ActorHasTag("Player"))
-	{
-		Character->AddStamina(Amount);
-	}
 }
