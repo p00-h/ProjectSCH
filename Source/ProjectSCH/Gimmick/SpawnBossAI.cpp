@@ -90,7 +90,7 @@ void ASpawnBossAI::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* O
 		CachedController = Cast<APlayerController>(Char->GetController());
 		bPlayerInRange = true;
 
-		InteractText->SetText(FText::FromString(TEXT("Press E to Spawn Boss")));
+		InteractText->SetText(FText::FromString(TEXT("Press E")));
 		InteractText->SetVisibility(true);
 		TextLight->SetVisibility(true);
 	}
