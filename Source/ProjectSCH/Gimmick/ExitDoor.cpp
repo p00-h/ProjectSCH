@@ -137,12 +137,6 @@ void AExitDoor::UpdateFloorSelectionText()
 void AExitDoor::ConfirmFloorSelection()
 {
 	if (AvailableFloors.Num() == 0) return;
-
-	if (bIsInteracting && CachedCharacter && CachedController)
-	{
-		CachedCharacter->EnableInput(CachedController);
-		bIsInteracting = false;
-	}
 	
 	FName TargetLevel = FName(*AvailableFloors[CurrentSelectionIndex]);
 	if (!TargetLevel.IsNone())
