@@ -8,7 +8,7 @@
 
 AInteractableBase::AInteractableBase()
 {
-	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bCanEverTick = false;
 
 	MeshComp = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MeshComp"));
 	SetRootComponent(MeshComp);
@@ -32,9 +32,9 @@ AInteractableBase::AInteractableBase()
 	TextLight->SetVisibility(false);
 
 	bPlayerInRange = false;
-	bEKeyPressed = false;
-	bUpPressed = false;
-	bDownPressed = false;
+	// bEKeyPressed = false;
+	// bUpPressed = false;
+	// bDownPressed = false;
 
 	bIsInteracting = false;
 	
@@ -49,7 +49,7 @@ void AInteractableBase::BeginPlay()
 	InteractionZone->OnComponentEndOverlap.AddDynamic(this, &AInteractableBase::OnOverlapEnd);
 }
 
-void AInteractableBase::Tick(float DeltaTime)
+/*void AInteractableBase::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
@@ -84,7 +84,7 @@ void AInteractableBase::Tick(float DeltaTime)
 		}
 	}
 	else bDownPressed = false;
-}
+}*/
 
 void AInteractableBase::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
                                        UPrimitiveComponent* OtherComp, int32 OtherBodyIndex,
@@ -108,6 +108,11 @@ void AInteractableBase::OnPlayerEnter(AActor* OtherActor)
 	bPlayerInRange = true;
 	
 	ShowInteractUI(true);
+
+	if (CachedController)
+	{
+		BindInput(CachedController);
+	}
 }
 
 void AInteractableBase::OnPlayerExit(AActor* OtherActor)
@@ -119,6 +124,8 @@ void AInteractableBase::OnPlayerExit(AActor* OtherActor)
 			CachedCharacter->EnableInput(CachedController);
 			bIsInteracting = false;
 		}
+
+		UnbindInput();
 		
 		CachedCharacter = nullptr;
 		CachedController = nullptr;
@@ -131,4 +138,55 @@ void AInteractableBase::ShowInteractUI(bool bShow)
 {
 	InteractText->SetVisibility(bShow);
 	TextLight->SetVisibility(bShow);
+}
+
+void AInteractableBase::BindInput(APlayerController* PC)
+{
+	if (bInputBound || !PC) return;
+
+	EnableInput(PC);
+
+	check(InputComponent);
+
+	InputComponent->ClearActionBindings();
+
+	InputComponent->BindKey(EKeys::E, IE_Pressed, this, &AInteractableBase::OnInteractPressed);
+	InputComponent->BindKey(EKeys::W, IE_Pressed, this, &AInteractableBase::OnUpPressed);
+	InputComponent->BindKey(EKeys::S, IE_Pressed, this, &AInteractableBase::OnDownPressed);
+
+	bInputBound = true;
+}
+
+void AInteractableBase::UnbindInput()
+{
+	if (!bInputBound) return;
+
+	if (InputComponent)
+	{
+		InputComponent->ClearActionBindings();
+	}
+	if (CachedController)
+	{
+		DisableInput(CachedController);
+	}
+	bInputBound = false;
+}
+
+void AInteractableBase::OnInteractPressed()
+{
+	if (!bPlayerInRange || !CachedController) return;
+
+	HandleInteract();
+}
+
+void AInteractableBase::OnUpPressed()
+{
+	if (!bPlayerInRange || !CachedController) return;
+	HandleMoveUp();
+}
+
+void AInteractableBase::OnDownPressed()
+{
+	if (!bPlayerInRange || !CachedController) return;
+	HandleMoveDown();
 }
