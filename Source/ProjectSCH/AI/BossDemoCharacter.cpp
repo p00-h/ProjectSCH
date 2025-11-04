@@ -76,7 +76,6 @@ void ABossDemoCharacter::StopAttack()
 	{
 		// 몽타주 중지
 		AnimInstance->Montage_Stop(0.1f, AttackMontage); // 0.1초 블렌드 아웃
-		UE_LOG(LogTemp, Log, TEXT("[BossDemoCharacter] Attack Stopped (Aborted)"));
 	}
 }
 
@@ -100,7 +99,7 @@ void ABossDemoCharacter::AttackHitCheck()
 	// 공격 판정 중심 
 	const FVector AttackCenter = GetActorLocation() + GetActorForwardVector() * 200.0f;
 	// 공격 반경
-	const float AttackRadius = 150.0f;
+	const float AttackRadius = 140.0f;
 
 	// 판정 감지를 위한 오브젝트 타입 설정
 	TArray<TEnumAsByte<EObjectTypeQuery>> ObjectTypes;
@@ -149,7 +148,6 @@ void ABossDemoCharacter::AttackHitCheck()
 			break;
 		}
 	}
-
 }
 
 bool ABossDemoCharacter::IsDead() const

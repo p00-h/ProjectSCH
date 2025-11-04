@@ -20,7 +20,7 @@ public:
 	//Weapon은 줍기 -> 장착 
 	virtual void OnPickup(ASCHCharacter* Picker);
 	virtual FName GetItemType() const override;
-	void SetItemCount(int itemCount) const; 
+	void SetOutLine(bool bEnable);
 protected:
 
 	/*virtual FName GetItemType() const override;*/
