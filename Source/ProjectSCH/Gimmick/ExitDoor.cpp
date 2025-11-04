@@ -24,7 +24,13 @@ void AExitDoor::BeginPlay()
 
 void AExitDoor::HandleInteract()
 {
-	if (!bPlayerInRange) return;
+	if (!bPlayerInRange || !CachedCharacter) return;
+
+	if (!bIsInteracting)
+	{
+		bIsInteracting = true;
+		CachedCharacter->DisableInput(CachedController);
+	}
 
 	AvailableFloors.Empty();
 	FString LevelName = CurrentLevelName.ToString();
@@ -69,6 +75,12 @@ void AExitDoor::ConfirmFloorSelection()
 {
 	if (AvailableFloors.Num() == 0) return;
 
+	if (bIsInteracting && CachedCharacter && CachedController)
+	{
+		CachedCharacter->EnableInput(CachedController);
+		bIsInteracting = false;
+	}
+	
 	FName TargetLevel = FName(*AvailableFloors[CurrentSelectionIndex]);
 	if (!TargetLevel.IsNone())
 	{
