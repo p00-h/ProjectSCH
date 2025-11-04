@@ -4,14 +4,13 @@
 #include "Components/SphereComponent.h"
 #include "Character/SCHCharacter.h"
 #include "LineTrace/ItemeTraceComponent.h"
-#include "Inventory/InventoryComponent.h"
+
 
 ABaseItem::ABaseItem()
 {
 	PrimaryActorTick.bCanEverTick = false;
 
-	ItemType = "DefaultItem"; 
-	ItemCount = 0;
+	ItemID = "DefaultItem";
 	ItemCollisionRadius = 100.0f;
 
 	Scene = CreateDefaultSubobject<USceneComponent>(TEXT("Scene"));
@@ -29,7 +28,6 @@ ABaseItem::ABaseItem()
 	Collision->OnComponentBeginOverlap.AddDynamic(this, &ABaseItem::OnItemOverlap);
 	Collision->OnComponentEndOverlap.AddDynamic(this, &ABaseItem::OnItemEndOverlap);
 }
-
 
 void ABaseItem::OnItemOverlap(
 	UPrimitiveComponent* OverlappedComp,
@@ -64,13 +62,14 @@ void ABaseItem::OnItemEndOverlap(
 			Player->NearByItem = nullptr; 
 		}
 	}
+	SetOutLine(false);
 }
 
 void ABaseItem::ActivateItem(AActor* Activator) {}
 
-FName ABaseItem::GetItemType() const
+FName ABaseItem::GetItemID() const
 {
-	return ItemType;
+	return ItemID;
 }
 void ABaseItem::DestroyItem()
 {
@@ -81,13 +80,7 @@ void ABaseItem::OnPickup(ASCHCharacter* Picker)
 {
 	//AActor  
 	AActor* HitActor = Picker->ItemeTraceComponent->PerformLineTrace(false);
-	ABaseItem* Item = Cast<ABaseItem>(HitActor);
-	/*UInventoryComponent* Inv = Cast<UInventoryComponent>(Picker->FindComponentByClass<UInventoryComponent>());*/
-
-	/*if (!Inv || !Item) return;*/
-	//ItemCount++; //BaseItem ItemCount = 0 -> ItemCount++ -> 1 -> inv->AddItem(..ItemCount) -> Destroy() -> ItemCount = 0 -> ItemCount++ -> 1 -> Inv->AddItem(..ItemCount)
-	/*Inv->AddItem(Item, ItemCount);*/
-
+	
 	DestroyItem();
 }
 
@@ -103,7 +96,9 @@ void ABaseItem::SetOutLine(bool bEnable)
 		if (MeshComp)
 		{
 			MeshComp->SetRenderCustomDepth(bEnable);
+			MeshComp->SetCustomDepthStencilWriteMask(ERendererStencilMask::ERSM_Default);
+			MeshComp->SetCustomDepthStencilValue(bEnable ? true : false);
+			MeshComp->MarkRenderStateDirty();
 		}
-		MeshComp->MarkRenderStateDirty();
 	}
 }

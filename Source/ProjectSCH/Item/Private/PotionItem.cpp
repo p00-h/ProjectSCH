@@ -3,5 +3,5 @@
 APotionItem::APotionItem()
 {
 	Amount = 20.0f; 
-	ItemType = "DefaultPotion";
+	ItemID = "DefaultPotion";
 }

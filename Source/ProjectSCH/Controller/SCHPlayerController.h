@@ -37,6 +37,8 @@ public:
 	UInputAction* ZoomAction;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
 	UInputAction* ToggleFireAction;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
+	UInputAction* InventoryAction;
 protected:
 	virtual void BeginPlay() override;
 };

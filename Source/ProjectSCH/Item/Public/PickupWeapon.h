@@ -22,5 +22,4 @@ public:
 	TObjectPtr<UAnimMontage> P_RaiseMontage;
 
 	virtual void OnPickup(ASCHCharacter* Picker) override;
-
 };
