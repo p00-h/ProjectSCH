@@ -5,6 +5,8 @@
 #include "Game/SCHGameInstance.h"
 #include "SCHCharacter.generated.h"
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnHealthChanged, float, NewHealth);
+
 class USpringArmComponent;
 class UCameraComponent;
 class UCapsuleComponent;
@@ -140,6 +142,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Weapon")
 	USkeletalMesh* GetEquippedWeaponMesh() const; 
+			
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Character|Stat")
+	FOnHealthChanged OnHealthChanged;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
 	float Health;
