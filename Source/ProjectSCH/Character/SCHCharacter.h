@@ -70,8 +70,6 @@ protected:
 	// 데미지 피격 - TakeDamage()
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,class AController* EventInstigator, class AActor* DamageCauser) override;
 	void OnTakeDamage(); 
-	UFUNCTION(BlueprintImplementableEvent, Category = "Character|Stat")
-	void OnHealthChangedEvent(float NewHealth);
 
 	UFUNCTION()
 	void Walk(const FInputActionValue& Value);
@@ -145,7 +143,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Weapon")
 	USkeletalMesh* GetEquippedWeaponMesh() const; 
 			
-	UPROPERTY(BlueprintAssignable, Category = "Character|Stat")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Character|Stat")
 	FOnHealthChanged OnHealthChanged;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
