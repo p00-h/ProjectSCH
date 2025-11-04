@@ -20,7 +20,6 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
-	virtual void Tick(float DeltaTime) override;
 
 	UPROPERTY(VisibleAnywhere)
 	UStaticMeshComponent* MeshComp;
@@ -41,11 +40,10 @@ protected:
 	APlayerController* CachedController;
 
 	bool bPlayerInRange;
-	bool bEKeyPressed;
-	bool bUpPressed;
-	bool bDownPressed;
 
 	bool bIsInteracting;
+
+	bool bInputBound = false;
 
 	UFUNCTION()
 	void OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
@@ -62,4 +60,11 @@ protected:
 	virtual void OnPlayerEnter(AActor* OtherActor) override;
 	virtual void OnPlayerExit(AActor* OtherActor) override;
 	virtual void ShowInteractUI(bool bShow) override;
+
+	void BindInput(APlayerController* PlayerController);
+	void UnbindInput();
+
+	void OnInteractPressed();
+	void OnUpPressed();
+	void OnDownPressed();
 };
