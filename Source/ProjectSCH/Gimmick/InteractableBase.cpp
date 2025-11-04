@@ -20,6 +20,7 @@ AInteractableBase::AInteractableBase()
 	InteractText = CreateDefaultSubobject<UTextRenderComponent>(TEXT("InteractText"));
 	InteractText->SetupAttachment(RootComponent);
 	InteractText->SetText(FText::FromString(TEXT("Press E")));
+	InteractText->SetRelativeRotation(FRotator(0.0f, 0.0f, 90.0f));
 	InteractText->SetWorldSize(20.f);
 	InteractText->SetVisibility(false);
 
@@ -34,6 +35,9 @@ AInteractableBase::AInteractableBase()
 	bEKeyPressed = false;
 	bUpPressed = false;
 	bDownPressed = false;
+
+	bIsInteracting = false;
+	
 	CachedCharacter = nullptr;
 	CachedController = nullptr;
 }
@@ -48,7 +52,6 @@ void AInteractableBase::BeginPlay()
 void AInteractableBase::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	// FaceToCamera();
 
 	if (!bPlayerInRange || !CachedController) return;
 
@@ -111,6 +114,12 @@ void AInteractableBase::OnPlayerExit(AActor* OtherActor)
 {
 	if (OtherActor == CachedCharacter)
 	{
+		if (bIsInteracting && CachedCharacter && CachedController)
+		{
+			CachedCharacter->EnableInput(CachedController);
+			bIsInteracting = false;
+		}
+		
 		CachedCharacter = nullptr;
 		CachedController = nullptr;
 		bPlayerInRange = false;
@@ -122,16 +131,4 @@ void AInteractableBase::ShowInteractUI(bool bShow)
 {
 	InteractText->SetVisibility(bShow);
 	TextLight->SetVisibility(bShow);
-}
-
-void AInteractableBase::FaceToCamera()
-{
-	if (!InteractText->IsVisible()) return;
-	APlayerController* PC = GetWorld()->GetFirstPlayerController();
-	if (PC && PC->PlayerCameraManager)
-	{
-		FVector CamLoc = PC->PlayerCameraManager->GetCameraLocation();
-		FVector ToCamera = CamLoc - InteractText->GetComponentLocation();
-		InteractText->SetWorldRotation(FRotationMatrix::MakeFromX(ToCamera).Rotator());
-	}
 }

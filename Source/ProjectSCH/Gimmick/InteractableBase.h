@@ -45,6 +45,8 @@ protected:
 	bool bUpPressed;
 	bool bDownPressed;
 
+	bool bIsInteracting;
+
 	UFUNCTION()
 	void OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
 						UPrimitiveComponent* OtherComp, int32 OtherBodyIndex,
@@ -60,6 +62,4 @@ protected:
 	virtual void OnPlayerEnter(AActor* OtherActor) override;
 	virtual void OnPlayerExit(AActor* OtherActor) override;
 	virtual void ShowInteractUI(bool bShow) override;
-
-	void FaceToCamera();
 };
