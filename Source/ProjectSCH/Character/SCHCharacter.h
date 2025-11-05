@@ -70,9 +70,6 @@ protected:
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
-	UFUNCTION(BlueprintImplementableEvent, Category = "Character|Stat")
-	void OnHealthChangedEvent(float NewHealth);
-
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	UUserWidget* MainHUDWidget;
 
