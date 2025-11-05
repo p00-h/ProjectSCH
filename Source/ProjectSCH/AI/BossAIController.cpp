@@ -30,7 +30,7 @@ ABossAIController::ABossAIController()
 	SightConfig->DetectionByAffiliation.bDetectFriendlies = true; // 아군
 
 	AIPerception->ConfigureSense(*SightConfig); // 시각 설정 적용
-	AIPerception->SetDominantSense(SightConfig->GetSenseImplementation()); // 감각 중 **시각**을 우선으로 설정
+	AIPerception->SetDominantSense(SightConfig->GetSenseImplementation()); // 감각 중 시각을 우선으로 설정
 
 	BlackboardComponent = CreateDefaultSubobject<UBlackboardComponent>(TEXT("BlackboardComponent"));
 }
@@ -123,14 +123,10 @@ void ABossAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
 		{
 			BlackboardComponent->SetValueAsBool(TEXT("DoDiscoveryAnim"), true);
 			BlackboardComponent->SetValueAsBool(TEXT("CanSeeTarget"), false); // 추적 시작 X
-
-			UE_LOG(LogTemp, Log, TEXT("[BossAIController] Discovery Animation Triggered!"));
 		}
 		else
 		{
 			BlackboardComponent->SetValueAsBool(TEXT("CanSeeTarget"), true); // 추적 시작 O
-
-			UE_LOG(LogTemp, Log, TEXT("[BossAIController] Directly Chase Started!"));
 		}
 	}
 	else

@@ -24,8 +24,6 @@ public:
     UPROPERTY(EditAnywhere, Category = "AI")
     float RunSpeed = 600.0f; // 달리기 속도
 
-    void SetMovementSpeed(float NewSpeed); // 속도 제어 함수
-
     // 능력치(Status)
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Status")
     float MaxHealth = 200.0f; // 최대 체력
@@ -40,48 +38,47 @@ public:
     UPROPERTY(BlueprintAssignable, Category = "Combat")
     FAttackFinishedDelegate OnAttackFinished;
 
-    // 공격 함수
     UFUNCTION(BlueprintCallable, Category = "Combat")
-    virtual void Attack();
+    virtual void Attack(); // 공격 함수
 
-    // 공격 중지 함수 (BT에서 Abort 시 호출)
     UFUNCTION(BlueprintCallable, Category = "Combat")
-    void StopAttack();
+    void StopAttack(); // 공격 중지 함수 (BT에서 Abort 시 호출)
 
-    // 피격 모션 재생 함수
-    void PlayTakeDamage();
-
-    // Actor의 TakeDamage 함수 재정의 (override)
-    virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
-
-    // 보스 사망 확인
     UFUNCTION(BlueprintPure, Category = "Status")
     bool IsDead() const; // 사망 확인
 
     UFUNCTION()
     virtual void Die(); // 사망 처리
 
-protected:
-	// Called when the game starts or when spawned
+    void SetMovementSpeed(float NewSpeed); // 속도 제어 함수
+
+    // 현재 피격 중 여부 (중복 재생 방지)
+    bool bIsTakeDamage = false;
+
+    void PlayTakeDamage();  // 피격 모션 재생 함수
+
+    virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
+
 	virtual void BeginPlay() override;
 
-    // StimuliSource 추가 - Perception에 인지 가능한 컴포넌트
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AI")
-    UAIPerceptionStimuliSourceComponent* StimuliSource;
+    UAIPerceptionStimuliSourceComponent* StimuliSource; // StimuliSource 추가 - Perception에 인지 가능한 컴포넌트
     
     // 전투
-    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat", meta = (AllowPrivateAccess = "true"))
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat")
     UAnimMontage* AttackMontage; // 공격 애니메이션 몽타주
 
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat", meta = (AllowPrivateAccess = "true"))
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
     UAnimMontage* DeathMontage; // 죽음 애니메이션 몽타주
 
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat", meta = (AllowPrivateAccess = "true"))
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
     UAnimMontage* TakeDamageMontage;  // 피격 애니메이션 몽타주
 
-    // 몽타주 종료 시 호출될 함수
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
+    TMap<FName, UAnimMontage*> TakeDamageMontages; // 피격 애니메이션 몽타주 목록
+
     UFUNCTION()
-    void OnMontageEnded(UAnimMontage* Montage, bool bInterrupted);
+    void OnMontageEnded(UAnimMontage* Montage, bool bInterrupted);     // 몽타주 종료 시 호출될 함수
 
     UFUNCTION()
     void OnTakeDamageMontageEnded(UAnimMontage* Montage, bool bInterrupted);
@@ -89,8 +86,7 @@ protected:
     UFUNCTION(BlueprintCallable, Category = "Combat")
     void AttackHitCheck();
 
-    // 현재 피격 중 여부 (중복 재생 방지)
-    bool bIsTakeDamage = false;
+protected:
 
 private:
   
