@@ -64,9 +64,6 @@ void AExitDoor::HandleInteract()
 
 	if (CurrentLevelName.ToString().Contains("Basic"))
 	{
-		if (IsValid(InteractText))
-			InteractText->SetText(FText::FromString(TEXT("Game Start")));
-
 		APlayerController* PlayerController = UGameplayStatics::GetPlayerController(this, 0);
 		if (IsValid(PlayerController) && IsValid(PlayerController->PlayerCameraManager))
 		{
