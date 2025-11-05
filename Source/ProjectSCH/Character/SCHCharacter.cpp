@@ -468,6 +468,7 @@ void ASCHCharacter::FireStart(const FInputActionValue& Value)
 		const float interval = 60.0f / FMath::Max(1.0f, SingleFireRPM);
 		if (NowTime - LastFireTime >= interval)
 		{
+			OnFireStarted.Broadcast();
 			Fire();
 			LastFireTime = NowTime;
 		}
@@ -478,6 +479,7 @@ void ASCHCharacter::FireStart(const FInputActionValue& Value)
 		const float interval = 60.f / FMath::Max(1.0f, AutoFireRPM);
 		if (!GetWorldTimerManager().IsTimerActive(AutoFireTimer))
 		{
+			OnFireStarted.Broadcast();
 			Fire();
 			GetWorldTimerManager().SetTimer(AutoFireTimer, this, &ASCHCharacter::Fire, interval, true);
 		}
@@ -486,6 +488,7 @@ void ASCHCharacter::FireStart(const FInputActionValue& Value)
 void ASCHCharacter::FireStop(const FInputActionValue& Value)
 {
 	GetWorldTimerManager().ClearTimer(AutoFireTimer);
+	OnFireStopped.Broadcast();
 }
 void ASCHCharacter::Fire()
 {
@@ -504,6 +507,7 @@ void ASCHCharacter::Fire()
 			if (CurrentAmmoCount == 0) {
 				GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("No Ammo")));
 				GetWorldTimerManager().ClearTimer(AutoFireTimer);
+				OnFireStopped.Broadcast();
 				return;
 			}
 			else
@@ -518,6 +522,7 @@ void ASCHCharacter::Fire()
 					AnimGunInstance->Montage_Play(P_ShotMontage);
 					OnTakeDamage();
 					CurrentAmmoCount--;
+					OnAmmoChanged.Broadcast(CurrentAmmoCount);
 				}
 			}
 		}
