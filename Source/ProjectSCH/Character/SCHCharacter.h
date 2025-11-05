@@ -5,8 +5,6 @@
 #include "Game/SCHGameInstance.h"
 #include "SCHCharacter.generated.h"
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnHealthChanged, float, NewHealth);
-
 class USpringArmComponent;
 class UCameraComponent;
 class UCapsuleComponent;
@@ -75,6 +73,7 @@ protected:
 
 	// 데미지 피격 - TakeDamage()
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,class AController* EventInstigator, class AActor* DamageCauser) override;
+	UFUNCTION(BlueprintCallable)
 	void OnTakeDamage(); 
 
 	UFUNCTION()
@@ -97,7 +96,7 @@ protected:
 	void PickUp(const FInputActionValue& Value);
 	UFUNCTION()
 	void Fire();
-	UFUNCTION()
+	UFUNCTION(BlueprintCallable)
 	void FireStart(const FInputActionValue& Value);
 	UFUNCTION()
 	void FireStop(const FInputActionValue& Value);
@@ -151,9 +150,6 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Weapon")
 	USkeletalMesh* GetEquippedWeaponMesh() const; 
-			
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Character|Stat")
-	FOnHealthChanged OnHealthChanged;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
 	float Health;
@@ -217,8 +213,16 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
 	bool bEndStateOn; // 깜빡이 완료 후 최종 상태
 
+public:
 	// Item
 	ABaseItem* NearByItem;
+	// Inventory 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory")
+	bool InventoryLocked = false;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory")
+	bool bUIOpen = false; 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory")
+	bool IsFire = false; 
 	// Zoom
 	float DefaultFOV;
 	float ZoomFOV;

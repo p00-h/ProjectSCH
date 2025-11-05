@@ -52,7 +52,7 @@ public:
 	UDataTable* ItemDataTable; 
 
 public:
-	UPROPERTY(BlueprintAssignable, Category="Inventory")
+	UPROPERTY(BlueprintAssignable, BlueprintCallable ,Category="Inventory")
 	FOnInventoryUpdated OnInventoryUpdated;
 
 	UFUNCTION()

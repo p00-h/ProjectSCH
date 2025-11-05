@@ -302,7 +302,7 @@ void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 
 			if (PlayerController->ZoomAction)
 			{
-				EnhancedInput->BindAction(PlayerController->ZoomAction, ETriggerEvent::Started, this, &ASCHCharacter::Zoom);
+				EnhancedInput->BindAction(PlayerController->ZoomAction, ETriggerEvent::Triggered, this, &ASCHCharacter::Zoom);
 			}
 			if (PlayerController->InventoryAction)
 			{
@@ -457,6 +457,7 @@ void ASCHCharacter::FireStart(const FInputActionValue& Value)
 {
 	if (!EquipWeaponMesh || !EquipWeaponMesh->IsVisible()) return; 
 	if (CurrentAmmoCount <= 0) return; 
+	if (bUIOpen || InventoryLocked) return; 
 	//월드가 시작되고 현재 걸린 시간(초)를 저장 
 	const float NowTime = GetWorld()->GetTimeSeconds(); 
 	//1발 쏘고 다음 행동까지의 시간 간격(초) 
@@ -755,6 +756,7 @@ void ASCHCharacter::SetCurrAmmo(int32 Ammo)
 {
 	CurrentAmmoCount = Ammo; 
 }
+
 void ASCHCharacter::Zoom(const FInputActionValue& Value)
 {
 	if (!EquipWeaponMesh || !EquipWeaponMesh->IsVisible())
@@ -789,11 +791,10 @@ float ASCHCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEv
 {
 	Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
 
+	if (bUIOpen && !InventoryLocked) return 0.0f; 
 	// 체력 감소
 	Health -= DamageAmount;
 	Health = FMath::Clamp(Health, 0.0f, MaxHealth);
-
-	OnHealthChanged.Broadcast(Health);
 
 	UE_LOG(LogTemp, Warning, TEXT("[SCHCharacter] Took Damage: %.1f → Current HP: %.1f"), DamageAmount, Health);
 	
