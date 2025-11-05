@@ -131,6 +131,7 @@ ASCHCharacter::ASCHCharacter()
 void ASCHCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	GetCapsuleComponent()->SetCollisionResponseToChannel(
 		//Collision Profile -> Item Channel에 대해 Overlap  
