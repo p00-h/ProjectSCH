@@ -56,21 +56,23 @@ void ABossAIController::BeginPlay()
 		BlackboardComponent->SetValueAsBool(TEXT("IsInvestigating"), false);
 		UE_LOG(LogTemp, Warning, TEXT("[BossAIController] Blackboard initialized successfully"));
 	}
-	else
-	{
-		UE_LOG(LogTemp, Warning, TEXT("[BossAIController] Blackboard Component not found!"));
-	}
-
-	StartBehaviorTree();
 }
 
 void ABossAIController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn);
 
-	if (InPawn)
+	if (!BehaviorTreeAsset) return;
+
+	// 각 AIController마다 고유한 BlackboardComponent 생성
+	UBlackboardComponent* NewBlackboard = NewObject<UBlackboardComponent>(this);
+	NewBlackboard->RegisterComponent(); // Unreal에 등록
+
+	// BehaviorTree의 BlackboardAsset과 매칭
+	if (UseBlackboard(BehaviorTreeAsset->BlackboardAsset, NewBlackboard))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("[BossAIController] AI Controller is controlling %s."), *InPawn->GetName());
+		BlackboardComponent = NewBlackboard;
+		RunBehaviorTree(BehaviorTreeAsset);
 	}
 }
 
@@ -141,14 +143,3 @@ void ABossAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
 	}
 }
 
-void ABossAIController::StartBehaviorTree()
-{
-	if (BehaviorTreeAsset)
-	{
-		RunBehaviorTree(BehaviorTreeAsset);
-	}
-	else
-	{
-		UE_LOG(LogTemp, Error, TEXT("[BossAIController] Behavior Tree Asset not set!"));
-	}
-}
