@@ -16,7 +16,7 @@ struct FInventorySlot
 {
 	GENERATED_BODY() 
 
-	//ItemID¸¦ ÅëÇØ DataTable¿¡ Á¢±Ù 
+	//ItemIDï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ DataTableï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Inventory Slot")
 	FName ItemID = {};
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Inventory Slot")
@@ -31,27 +31,26 @@ class PROJECTSCH_API UInventoryComponent : public UActorComponent
 public:	
 	UInventoryComponent();
 
-	//¾ÆÀÌÅÛ ½½·ÔÀ» °ü¸®ÇÏ±â À§ÇÑ ¹è¿­  
+	//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï±ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½è¿­  
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Inventory")
 	TArray<FInventorySlot> Items; 
 	
-	//ÀÎº¥Åä¸® Ä­ ¼ö 
+	//ï¿½Îºï¿½ï¿½ä¸® Ä­ ï¿½ï¿½ 
 	UPROPERTY(BlueprintReadOnly, Category = "Inventory")
 	int32 InventorySize = 15; 
 
-	//ÀÎº¥Åä¸® ½Ã°¢È­ À§Á¬ 
+	//ï¿½Îºï¿½ï¿½ä¸® ï¿½Ã°ï¿½È­ ï¿½ï¿½ï¿½ï¿½ 
 	UPROPERTY(BlueprintReadOnly, Category = "Inventory|UI")
 	TSubclassOf<UUserWidget> InventoryWidgetClass;
 	
-	//À§Á¬À» ¼±ÅÃ , »ý¼ºÇÑ À§Á¬À» ´ã´Â º¯¼ö 
+	//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ , ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ 
 	UPROPERTY(BlueprintReadOnly, Category = "Inventory|UI")
 	UUserWidget* InventoryWidget; 
 
-	//µ¥ÀÌÅÍ Å×ÀÌºí ÀúÀå º¯¼ö 
+	//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ìºï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Inventory|Data")
 	UDataTable* ItemDataTable; 
 
-public:
 	UPROPERTY(BlueprintAssignable, Category="Inventory")
 	FOnInventoryUpdated OnInventoryUpdated;
 
@@ -63,8 +62,8 @@ public:
 	//void DropItem(int32 SlotIndex); 
 	UFUNCTION(BlueprintPure, Category = "Inventory")
 	FInventorySlot GetSlot(int32 Index) const;
-public:
-	//º¹±¸ À§ÇÑ ¸Ê ¹ÝÈ¯ 
+
+	//ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½È¯ 
 	UFUNCTION(BlueprintPure)
 	TArray<FInventorySlot> GetSnapshot() const;
 	UPROPERTY(EditAnywhere)
@@ -73,6 +72,10 @@ public:
 	UAnimMontage* G_RaiseMontage;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
 	USoundBase* EquipSFX;
+
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
+	bool RemoveItem(FName ItemID);
+	
 protected:
 	virtual void BeginPlay() override;
 };

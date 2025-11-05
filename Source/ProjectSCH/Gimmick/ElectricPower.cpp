@@ -52,9 +52,11 @@ void AElectricPower::HandleInteract()
 	if (!bHasFuse)
 	{
 		InteractText->SetText(FText::FromString(TEXT("Missing Electron Fuse!")));
-		TextLight->SetLightColor(FLinearColor(1.0f, 0.0f, 0.0f)); // 붉은색 표시
+		TextLight->SetLightColor(FLinearColor(1.0f, 0.0f, 0.0f));
 		return;
 	}
+
+	Inventory->RemoveItem(FName("ElectronFuse"));
 	
 	bActivated = true;
 	UE_LOG(LogTemp, Warning, TEXT("ElectricPower Activated!"));
