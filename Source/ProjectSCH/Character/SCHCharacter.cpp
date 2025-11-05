@@ -774,7 +774,6 @@ void ASCHCharacter::AddHealth(float Amount)
 {
 	float CurrentHealth = Health; 
 	Health = FMath::Clamp(Health + Amount, 0.0f, MaxHealth);
-	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Red, FString::Printf(TEXT("Player HP: %f -> %f"), CurrentHealth, GetHealth()));
 	OnHealthChanged.Broadcast(Health);
 	OnHealthChangedEv(Health);
 }
