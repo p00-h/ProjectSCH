@@ -23,10 +23,27 @@ class AAmmoBoxItem;
 class UInventoryComponent;
 enum class EFireMode : uint8;
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnFireStarted);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnFireStopped);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnAmmoChanged, int32, NewAmmo);
+
 UCLASS()
 class PROJECTSCH_API ASCHCharacter : public ACharacter
 {
 	GENERATED_BODY()
+
+protected:
+	UPROPERTY(BlueprintAssignable, Category="Weapon")
+	FOnFireStarted OnFireStarted;
+
+	UPROPERTY(BlueprintAssignable, Category="Weapon")
+	FOnFireStopped OnFireStopped;
+
+	UPROPERTY(BlueprintAssignable, Category="Weapon")
+	FOnAmmoChanged OnAmmoChanged;
+
+	UFUNCTION(BlueprintPure, Category="Weapon")
+	int32 GetCurrentAmmo() const { return CurrentAmmoCount; }
 
 public:
 	ASCHCharacter();
