@@ -70,6 +70,9 @@ protected:
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
+	UFUNCTION(BlueprintImplementableEvent, Category = "Character|Stat")
+	void OnHealthChangedEvent(float NewHealth);
+
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	UUserWidget* MainHUDWidget;
 
@@ -152,7 +155,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Weapon")
 	USkeletalMesh* GetEquippedWeaponMesh() const; 
 			
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Character|Stat")
+	UPROPERTY(BlueprintAssignable, Category = "Character|Stat")
 	FOnHealthChanged OnHealthChanged;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
