@@ -3,8 +3,11 @@
 
 #include "Gimmick/ElectricPower.h"
 #include "Gimmick/Elevator.h"
+#include "Character/SCHCharacter.h"
+#include "Inventory/InventoryComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Kismet/GameplayStatics.h"
 
 AElectricPower::AElectricPower()
 {
@@ -26,9 +29,35 @@ void AElectricPower::HandleInteract()
 {
 	if (bActivated || !TargetElevator) return;
 
+	ASCHCharacter* Player = Cast<ASCHCharacter>(UGameplayStatics::GetPlayerCharacter(this, 0));
+	if (!Player) return;
+
+	UInventoryComponent* Inventory = Player->FindComponentByClass<UInventoryComponent>();
+	if (!Inventory)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("No InventoryComponent found!"));
+		return;
+	}
+
+	bool bHasFuse = false;
+	for (const FInventorySlot& Slot : Inventory->Items)
+	{
+		if (Slot.ItemID == FName("ElectronFuse"))
+		{
+			bHasFuse = true;
+			break;
+		}
+	}
+
+	if (!bHasFuse)
+	{
+		InteractText->SetText(FText::FromString(TEXT("Missing Electron Fuse!")));
+		TextLight->SetLightColor(FLinearColor(1.0f, 0.0f, 0.0f)); // 붉은색 표시
+		return;
+	}
+	
 	bActivated = true;
 	UE_LOG(LogTemp, Warning, TEXT("ElectricPower Activated!"));
-
 	TargetElevator->ActivateElevator();
 
 	InteractText->SetText(FText::FromString(TEXT("Power Activated!")));
