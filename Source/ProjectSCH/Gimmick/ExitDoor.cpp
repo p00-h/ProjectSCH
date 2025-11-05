@@ -3,17 +3,19 @@
 
 #include "Gimmick/ExitDoor.h"
 #include "Kismet/GameplayStatics.h"
-#include "Kismet/KismetSystemLibrary.h"
 #include "Character/SCHCharacter.h"
 #include "Game/SCHGameInstance.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/CharacterMovementComponent.h"
 
 AExitDoor::AExitDoor()
 {
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> MeshAsset(
 		TEXT("/Game/Fab/FIRE_DOOR_LOW_POLY/theappxr_PortaAntincendio_NODRACO_standard.theappxr_PortaAntincendio_NODRACO_standard"));
-	if (MeshAsset.Succeeded())
+	if (MeshAsset.Succeeded() && MeshComp)
+	{
 		MeshComp->SetStaticMesh(MeshAsset.Object);
+	}
 
 	CurrentSelectionIndex = 0;
 }
@@ -21,62 +23,87 @@ AExitDoor::AExitDoor()
 void AExitDoor::BeginPlay()
 {
 	Super::BeginPlay();
+
+	if (!IsValid(GetWorld()))
+		return;
+
+	if (!IsValid(MeshComp))
+		UE_LOG(LogTemp, Warning, TEXT("MeshComp is null in ExitDoor"));
+	if (!IsValid(InteractText))
+		UE_LOG(LogTemp, Warning, TEXT("InteractText is null in ExitDoor"));
+
 	CurrentLevelName = FName(*UGameplayStatics::GetCurrentLevelName(this));
 }
 
 void AExitDoor::HandleInteract()
 {
-	if (!bPlayerInRange || !CachedCharacter) return;
+	if (!bPlayerInRange || !IsValid(GetWorld()))
+		return;
+
+	if (!IsValid(CachedCharacter) || !IsValid(CachedController))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("HandleInteract: CachedCharacter or CachedController is invalid"));
+		return;
+	}
+
+	if (!bIsInteracting)
+	{
+		bIsInteracting = true;
+
+		CachedCharacter->DisableInput(CachedController);
+
+		if (UCharacterMovementComponent* MoveComp = CachedCharacter->GetCharacterMovement())
+		{
+			MoveComp->StopMovementImmediately();
+			MoveComp->DisableMovement();
+		}
+
+		CachedController->SetIgnoreMoveInput(true);
+		CachedController->SetIgnoreLookInput(true);
+	}
 
 	if (CurrentLevelName.ToString().Contains("Basic"))
 	{
-		InteractText->SetText(FText::FromString(TEXT("Game Start")));
+		if (IsValid(InteractText))
+			InteractText->SetText(FText::FromString(TEXT("Game Start")));
 
-		if (!bIsInteracting)
+		APlayerController* PlayerController = UGameplayStatics::GetPlayerController(this, 0);
+		if (IsValid(PlayerController) && IsValid(PlayerController->PlayerCameraManager))
 		{
-			bIsInteracting = true;
-			CachedCharacter->DisableInput(CachedController);
-		}
-
-		APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
-		if (PC && PC->PlayerCameraManager)
-		{
-			PC->PlayerCameraManager->StartCameraFade(
-				0.f,
-				1.f,
-				1.5f,
-				FLinearColor::Black,
-				false,
-				true);
+			PlayerController->PlayerCameraManager->StartCameraFade(
+				0.f, 1.f, 1.5f, FLinearColor::Black, false, true);
 		}
 
 		FTimerHandle FadeTimerHandle;
-		GetWorld()->GetTimerManager().SetTimer(FadeTimerHandle, [this]()
+		TWeakObjectPtr<AExitDoor> WeakThis(this);
+
+		GetWorld()->GetTimerManager().SetTimer(FadeTimerHandle, [WeakThis]()
 		{
-			if (ACharacter* PC = UGameplayStatics::GetPlayerCharacter(this, 0))
+			if (!WeakThis.IsValid() || !IsValid(WeakThis->GetWorld()))
+				return;
+
+			ACharacter* Character = UGameplayStatics::GetPlayerCharacter(WeakThis->GetWorld(), 0);
+			if (ASCHCharacter* Player = Cast<ASCHCharacter>(Character))
 			{
-				if (ASCHCharacter* Player = Cast<ASCHCharacter>(PC))
-				{
-					if (USCHGameInstance* GI = GetGameInstance<USCHGameInstance>())
-					{
-						GI->SaveFromCharacter(Player);
-					}
-				}
+				if (USCHGameInstance* GI = WeakThis->GetGameInstance<USCHGameInstance>())
+					GI->SaveFromCharacter(Player);
 			}
-			UGameplayStatics::OpenLevel(this, FName(TEXT("SecondFloor")));
+
+			if (WeakThis->CachedController)
+			{
+				WeakThis->CachedController->SetIgnoreMoveInput(false);
+				WeakThis->CachedController->SetIgnoreLookInput(false);
+			}
+
+			UGameplayStatics::OpenLevel(WeakThis->GetWorld(), FName(TEXT("SecondFloor")));
 		}, 1.5f, false);
 
 		return;
 	}
 	
-	if (!bIsInteracting)
-	{
-		bIsInteracting = true;
-		CachedCharacter->DisableInput(CachedController);
-	}
-
 	AvailableFloors.Empty();
-	FString LevelName = CurrentLevelName.ToString();
+	const FString LevelName = CurrentLevelName.ToString();
+
 	if (LevelName.Contains("FirstFloor"))
 		AvailableFloors = { TEXT("SecondFloor"), TEXT("Basement") };
 	else if (LevelName.Contains("SecondFloor"))
@@ -89,85 +116,105 @@ void AExitDoor::HandleInteract()
 
 void AExitDoor::HandleMoveUp()
 {
-	if (AvailableFloors.Num() == 0) return;
-	
-	FString LevelName = CurrentLevelName.ToString();
-	
-	if (LevelName.Contains("FirstFloor"))
-		CurrentSelectionIndex = 0;
-	else if (LevelName.Contains("Basement"))
+	if (AvailableFloors.IsEmpty()) return;
+
+	const FString LevelName = CurrentLevelName.ToString();
+	if (LevelName.Contains("FirstFloor") || LevelName.Contains("Basement"))
 		CurrentSelectionIndex = 0;
 	else
 		return;
-	
+
 	ConfirmFloorSelection();
 }
 
 void AExitDoor::HandleMoveDown()
 {
-	if (AvailableFloors.Num() == 0) return;
-	
-	FString LevelName = CurrentLevelName.ToString();
+	if (AvailableFloors.IsEmpty()) return;
 
+	const FString LevelName = CurrentLevelName.ToString();
 	if (LevelName.Contains("FirstFloor"))
 		CurrentSelectionIndex = 1;
 	else if (LevelName.Contains("SecondFloor"))
 		CurrentSelectionIndex = 0;
 	else
 		return;
-	
+
 	ConfirmFloorSelection();
+}
+
+void AExitDoor::ConfirmFloorSelection()
+{
+	if (AvailableFloors.IsEmpty() || !IsValid(GetWorld()))
+		return;
+
+	const FName TargetLevel = FName(*AvailableFloors[CurrentSelectionIndex]);
+	if (TargetLevel.IsNone())
+		return;
+
+	APlayerController* PlayerController = UGameplayStatics::GetPlayerController(this, 0);
+	if (IsValid(PlayerController) && IsValid(PlayerController->PlayerCameraManager))
+	{
+		PlayerController->PlayerCameraManager->StartCameraFade(
+			0.f, 1.f, 1.5f, FLinearColor::Black, false, true);
+	}
+
+	FTimerHandle FadeTimerHandle;
+	TWeakObjectPtr<AExitDoor> WeakThis(this);
+
+	GetWorld()->GetTimerManager().SetTimer(FadeTimerHandle, [WeakThis, TargetLevel]()
+	{
+		if (!WeakThis.IsValid() || !IsValid(WeakThis->GetWorld()))
+			return;
+
+		ACharacter* PlayerCharacter = UGameplayStatics::GetPlayerCharacter(WeakThis->GetWorld(), 0);
+		if (ASCHCharacter* Player = Cast<ASCHCharacter>(PlayerCharacter))
+		{
+			if (USCHGameInstance* GI = WeakThis->GetGameInstance<USCHGameInstance>())
+				GI->SaveFromCharacter(Player);
+		}
+
+		if (WeakThis->CachedController)
+		{
+			WeakThis->CachedController->SetIgnoreMoveInput(false);
+			WeakThis->CachedController->SetIgnoreLookInput(false);
+		}
+
+		UGameplayStatics::OpenLevel(WeakThis->GetWorld(), TargetLevel);
+	}, 1.5f, false);
 }
 
 void AExitDoor::UpdateFloorSelectionText()
 {
+	if (!IsValid(InteractText)) return;
+
 	FString DisplayText;
-	if (CurrentLevelName.ToString().Contains("SecondFloor"))
+	const FString LevelName = CurrentLevelName.ToString();
+
+	if (LevelName.Contains("SecondFloor"))
 		DisplayText = TEXT("S: 1F");
-	else if (CurrentLevelName.ToString().Contains("FirstFloor"))
+	else if (LevelName.Contains("FirstFloor"))
 		DisplayText = TEXT("W: 2F\nS: B1");
-	else if (CurrentLevelName.ToString().Contains("Basement"))
+	else if (LevelName.Contains("Basement"))
 		DisplayText = TEXT("W: 1F");
-	else if (CurrentLevelName.ToString().Contains("Basic"))
+	else if (LevelName.Contains("Basic"))
 		DisplayText = TEXT("Game Start");
 
 	InteractText->SetText(FText::FromString(DisplayText));
 }
 
-void AExitDoor::ConfirmFloorSelection()
+void AExitDoor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	if (AvailableFloors.Num() == 0) return;
-	
-	FName TargetLevel = FName(*AvailableFloors[CurrentSelectionIndex]);
-	if (!TargetLevel.IsNone())
+	if (CachedController)
 	{
-		APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
-		if (PC && PC->PlayerCameraManager)
-		{
-			PC->PlayerCameraManager->StartCameraFade(
-				0.f,
-				1.f,
-				1.5f,
-				FLinearColor::Black,
-				false,
-				true
-			);
-		}
-
-		FTimerHandle FadeTimerHandle;
-		GetWorld()->GetTimerManager().SetTimer(FadeTimerHandle, [this, TargetLevel]()
-		{
-			if (ACharacter* PC = UGameplayStatics::GetPlayerCharacter(this, 0))
-			{
-				if (ASCHCharacter* Player = Cast<ASCHCharacter>(PC))
-				{
-					if (USCHGameInstance* GI = GetGameInstance<USCHGameInstance>())
-					{
-						GI->SaveFromCharacter(Player);
-					}
-				}
-			}
-			UGameplayStatics::OpenLevel(this, TargetLevel);
-		}, 1.5f, false);
+		CachedController->SetIgnoreMoveInput(false);
+		CachedController->SetIgnoreLookInput(false);
 	}
+
+	if (CachedCharacter && CachedCharacter->GetCharacterMovement())
+	{
+		CachedCharacter->GetCharacterMovement()->SetMovementMode(EMovementMode::MOVE_Walking);
+	}
+
+	GetWorldTimerManager().ClearAllTimersForObject(this);
+	Super::EndPlay(EndPlayReason);
 }

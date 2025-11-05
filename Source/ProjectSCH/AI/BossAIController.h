@@ -23,15 +23,10 @@ class PROJECTSCH_API ABossAIController : public AAIController
 public:
 	ABossAIController();
 
-	UPROPERTY(EditDefaultsOnly, Category = "AI")
-	UBehaviorTree* BossBehaviorTree;
-
 	FORCEINLINE UBlackboardComponent* GetBlackboardComponent() const
 	{
 		return BlackboardComponent;
 	}
-
-	void StartBehaviorTree();
 
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AI", meta = (AllowPrivateAccess = "true"))
@@ -55,6 +50,5 @@ protected:
 	virtual void OnPossess(APawn* InPawn) override;
 
 private:
-
 	
 };

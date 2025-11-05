@@ -21,10 +21,27 @@ class AAmmoBoxItem;
 class UInventoryComponent;
 enum class EFireMode : uint8;
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnFireStarted);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnFireStopped);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnAmmoChanged, int32, NewAmmo);
+
 UCLASS()
 class PROJECTSCH_API ASCHCharacter : public ACharacter
 {
 	GENERATED_BODY()
+
+protected:
+	UPROPERTY(BlueprintAssignable, Category="Weapon")
+	FOnFireStarted OnFireStarted;
+
+	UPROPERTY(BlueprintAssignable, Category="Weapon")
+	FOnFireStopped OnFireStopped;
+
+	UPROPERTY(BlueprintAssignable, Category="Weapon")
+	FOnAmmoChanged OnAmmoChanged;
+
+	UFUNCTION(BlueprintPure, Category="Weapon")
+	int32 GetCurrentAmmo() const { return CurrentAmmoCount; }
 
 public:
 	ASCHCharacter();
@@ -59,6 +76,8 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Inventory", meta = (AllowPrivateAccess = "true"))
 	UInventoryComponent* InventoryComponent;
 
+	UFUNCTION(BlueprintImplementableEvent, Category = "Character|Stat")
+	void OnHealthChangedEvent(float NewHealth);
 private:
 	//캐릭터가 인벤토리를 보유 
 	UPROPERTY(EditDefaultsOnly, Category="UI")
@@ -70,7 +89,7 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	UUserWidget* MainHUDWidget;
-
+	
 	// 데미지 피격 - TakeDamage()
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,class AController* EventInstigator, class AActor* DamageCauser) override;
 	UFUNCTION(BlueprintCallable)
@@ -150,6 +169,10 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Weapon")
 	USkeletalMesh* GetEquippedWeaponMesh() const; 
+			
+	UPROPERTY(BlueprintAssignable, Category = "Character|Stat")
+	FOnHealthChanged OnHealthChanged;
+
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
 	float Health;

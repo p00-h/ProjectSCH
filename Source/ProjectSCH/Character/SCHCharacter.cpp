@@ -131,6 +131,7 @@ ASCHCharacter::ASCHCharacter()
 void ASCHCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	GetCapsuleComponent()->SetCollisionResponseToChannel(
 		//Collision Profile -> Item Channel에 대해 Overlap  
@@ -468,6 +469,7 @@ void ASCHCharacter::FireStart(const FInputActionValue& Value)
 		const float interval = 60.0f / FMath::Max(1.0f, SingleFireRPM);
 		if (NowTime - LastFireTime >= interval)
 		{
+			OnFireStarted.Broadcast();
 			Fire();
 			LastFireTime = NowTime;
 		}
@@ -478,6 +480,7 @@ void ASCHCharacter::FireStart(const FInputActionValue& Value)
 		const float interval = 60.f / FMath::Max(1.0f, AutoFireRPM);
 		if (!GetWorldTimerManager().IsTimerActive(AutoFireTimer))
 		{
+			OnFireStarted.Broadcast();
 			Fire();
 			GetWorldTimerManager().SetTimer(AutoFireTimer, this, &ASCHCharacter::Fire, interval, true);
 		}
@@ -486,6 +489,7 @@ void ASCHCharacter::FireStart(const FInputActionValue& Value)
 void ASCHCharacter::FireStop(const FInputActionValue& Value)
 {
 	GetWorldTimerManager().ClearTimer(AutoFireTimer);
+	OnFireStopped.Broadcast();
 }
 void ASCHCharacter::Fire()
 {
@@ -504,6 +508,7 @@ void ASCHCharacter::Fire()
 			if (CurrentAmmoCount == 0) {
 				GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("No Ammo")));
 				GetWorldTimerManager().ClearTimer(AutoFireTimer);
+				OnFireStopped.Broadcast();
 				return;
 			}
 			else
@@ -518,6 +523,7 @@ void ASCHCharacter::Fire()
 					AnimGunInstance->Montage_Play(P_ShotMontage);
 					OnTakeDamage();
 					CurrentAmmoCount--;
+					OnAmmoChanged.Broadcast(CurrentAmmoCount);
 				}
 			}
 		}
@@ -776,7 +782,8 @@ void ASCHCharacter::AddHealth(float Amount)
 {
 	float CurrentHealth = Health; 
 	Health = FMath::Clamp(Health + Amount, 0.0f, MaxHealth);
-	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Red, FString::Printf(TEXT("Player HP: %f -> %f"), CurrentHealth, GetHealth()));
+	OnHealthChanged.Broadcast(Health);
+	OnHealthChangedEvent(Health);
 }
 
 void ASCHCharacter::AddStamina(float Amount)
@@ -795,6 +802,9 @@ float ASCHCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEv
 	// 체력 감소
 	Health -= DamageAmount;
 	Health = FMath::Clamp(Health, 0.0f, MaxHealth);
+
+	OnHealthChanged.Broadcast(Health);
+	OnHealthChangedEvent(Health);
 
 	UE_LOG(LogTemp, Warning, TEXT("[SCHCharacter] Took Damage: %.1f → Current HP: %.1f"), DamageAmount, Health);
 	

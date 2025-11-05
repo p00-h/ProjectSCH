@@ -1,4 +1,4 @@
-#include "SCHGameInstance.h"
+ï»¿#include "SCHGameInstance.h"
 #include "Character/SCHCharacter.h"
 #include "Inventory/InventoryComponent.h"
 
@@ -75,7 +75,7 @@ void USCHGameInstance::LoadIntoCharacter(ASCHCharacter* Character)
 			}
 		}
 	}
-	//¿©±â 
+	//ì—¬ê¸° 
 	const bool bShow = Saved.bWeaponVisible; 
 	Character->EquipWeaponMesh->SetVisibility(bShow);
 	Character->EquipWeaponMesh->SetOnlyOwnerSee(bShow);
@@ -89,6 +89,14 @@ void USCHGameInstance::LoadIntoCharacter(ASCHCharacter* Character)
 	{
 		Character->InventoryComponent->Items = Saved.Inv;
 	}
+
+	Character->OnHealthChanged.Broadcast(Character->GetHealth());
+
+	if (Character->IsValidLowLevelFast())
+	{
+		Character->OnHealthChangedEvent(Character->GetHealth());
+	}
+
 }
 void USCHGameInstance::ClearSaved()
 {
