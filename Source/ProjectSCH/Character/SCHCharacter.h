@@ -61,6 +61,8 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Inventory", meta = (AllowPrivateAccess = "true"))
 	UInventoryComponent* InventoryComponent;
 
+	UFUNCTION(BlueprintImplementableEvent, Category = "Character|Stat")
+	void OnHealthChangedEvent(float NewHealth);
 private:
 	//캐릭터가 인벤토리를 보유 
 	UPROPERTY(EditDefaultsOnly, Category="UI")
@@ -72,10 +74,7 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	UUserWidget* MainHUDWidget;
-
-	UFUNCTION(BlueprintImplementableEvent, Category = "Character|Stat")
-	void OnHealthChangedEvent(float NewHealth);
-
+	
 	// 데미지 피격 - TakeDamage()
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,class AController* EventInstigator, class AActor* DamageCauser) override;
 	void OnTakeDamage(); 

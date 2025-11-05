@@ -191,3 +191,32 @@ FInventorySlot UInventoryComponent::GetSlot(int32 Index) const
 {
 	return Items.IsValidIndex(Index) ? Items[Index] : FInventorySlot{};
 }
+
+bool UInventoryComponent::RemoveItem(FName ItemID)
+{
+	if (ItemID == NAME_None)
+		return false;
+
+	for (FInventorySlot& Slot : Items)
+	{
+		if (Slot.ItemID == ItemID)
+		{
+			if (Slot.ItemCount > 1)
+			{
+				Slot.ItemCount--;
+			}
+			else
+			{
+				Slot.ItemID = NAME_None;
+				Slot.ItemCount = 0;
+			}
+
+			OnInventoryUpdated.Broadcast();
+			GEngine->AddOnScreenDebugMessage(-1, 2.f, FColor::Yellow,
+				FString::Printf(TEXT("Removed Item: %s"), *ItemID.ToString()));
+			return true;
+		}
+	}
+
+	return false;
+}
