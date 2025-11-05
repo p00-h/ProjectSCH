@@ -1,34 +1,18 @@
 
 #include "AI/Boss.h"
 #include "BossAIController.h"
-#include "BehaviorTree/BlackboardComponent.h"
 #include "BehaviorTree/BehaviorTreeComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "GameFramework/Character.h"
-#include "GameFramework/Actor.h"
 #include "Animation/AnimInstance.h"
-#include "Engine/World.h"
 #include "TimerManager.h"
-#include "DrawDebugHelpers.h" 
 
 ABoss::ABoss()
 {
 	bCanRevive = true;
 	ReviveDelay = 10.0f;
 	ReviveHealth = 1.0f;
-	bCanLeap = true;
-}
-
-void ABoss::UpdateLeapAttackState()
-{
-	ABossAIController* AICon = Cast<ABossAIController>(GetController());
-	if (AICon && AICon->GetBlackboardComponent())
-	{
-		bool bCanDoLeap = bCanLeapAttack && bCanLeap;
-		AICon->GetBlackboardComponent()->SetValueAsBool(TEXT("CanLeapAttack"), bCanDoLeap);
-	}
 }
 
 void ABoss::Die()
@@ -44,10 +28,6 @@ void ABoss::Die()
 	}
 
 	bIsDowned = true;
-	bCanLeapAttack = true;
-
-	UpdateLeapAttackState(); // 블랙보드 동기화
-
 	UE_LOG(LogTemp, Warning, TEXT("[Boss] Downed! revive after %.1f seconds"), ReviveDelay);
 
 	// AI 정지
@@ -109,8 +89,6 @@ void ABoss::Revive()
 	bCanLeap = true;
 	bIsDowned = false;
 
-	UpdateLeapAttackState(); // 블랙보드 동기화
-
 	// 부활 시 체력 회복
 	CurrentHealth = MaxHealth * ReviveHealth;
 
@@ -132,116 +110,50 @@ void ABoss::Revive()
 		}
 	}
 
-
 	UE_LOG(LogTemp, Warning, TEXT("[Boss] Revived! Health: %.1f"), CurrentHealth);
 }
 
 void ABoss::Attack()
 {
-	Super::Attack(); // 근접 공격 전용
+	AActor* Player = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
+	if (!Player) return; // 유효성 체크
+
+	float Distance = FVector::Dist(Player->GetActorLocation(), GetActorLocation());
+
+	//  기존 근접 공격만
+	if (!bCanLeap)
+	{
+		Super::Attack();
+		return;
+	}
+
+	// 도약 거리 이상이면 Leap Attack 아니면 근접
+	if (Distance > LeapAttackMinDistance)
+	{
+		LeapAttack(Player);
+	}
+	else
+	{
+		Super::Attack();
+	}
 }
 
 void ABoss::LeapAttack(AActor* TargetActor)
 {
-	if (!TargetActor || !LeapMontage || !bCanLeap) return;
+	if (!TargetActor || !LeapMontage) return;
 
 	UAnimInstance* Anim = GetMesh()->GetAnimInstance();
 	if (!Anim) return;
 
-	bIsLeaping = true;
-	bCanLeap = false;
+	// 회전 (플레이어 쪽으로)
+	FVector Dir = (TargetActor->GetActorLocation() - GetActorLocation()).GetSafeNormal();
+	FRotator NewRot(0, Dir.Rotation().Yaw, 0);
+	SetActorRotation(NewRot);
 
-	UpdateLeapAttackState(); // 블랙보드 동기화
+	// 점프 모션 (공격 애니메이션 시작 전)
+	LaunchCharacter(FVector(Dir.X, Dir.Y, 0).GetSafeNormal() * LeapForwardForce + FVector(0, 0, LeapForce), true, true);
 
-	// 이동 가능 상태 보장
-	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-
-	AAIController* AICon = Cast<AAIController>(GetController());
-	if (AICon) AICon->StopMovement(); // 도약 중 PathFollowing 중지
-
-	if (Anim)
-	{
-		FVector Dir = (TargetActor->GetActorLocation() - GetActorLocation()).GetSafeNormal();
-		SetActorRotation(FRotator(0.f, Dir.Rotation().Yaw, 0.f));
-
-		Anim->Montage_Play(LeapMontage, 1.0f);
-
-		FVector LaunchVel = Dir * LeapForwardForce + FVector(0, 0, LeapForce);
-		LaunchCharacter(LaunchVel, true, true);
-	}
-
+	Anim->Montage_Play(LeapMontage);
 
 	UE_LOG(LogTemp, Warning, TEXT("[Boss] Leap Attack performed! Distance: %.1f"), FVector::Dist(TargetActor->GetActorLocation(), GetActorLocation()));
-}
-
-void ABoss::Landed(const FHitResult& Hit)
-{
-	Super::Landed(Hit);
-
-	if (bIsLeaping)
-	{
-		bIsLeaping = false;
-
-		// 잠깐 딜레이 후 착지 데미지 적용
-		FTimerHandle DamageDelayHandle;
-		GetWorldTimerManager().SetTimer(
-			DamageDelayHandle, [this]()
-			{
-				TArray<AActor*> IgnoreActors;
-				IgnoreActors.Add(this);
-
-				AController* InstigatorController = GetController();
-
-				UGameplayStatics::ApplyRadialDamage(
-					GetWorld(),              // WorldContextObject
-					LeapDamage,              // 피해량
-					GetActorLocation(),      // 중심 좌표
-					LeapDamageRadius,        // 반경
-					nullptr,                 // DamageTypeClass (기본 nullptr)
-					IgnoreActors,            // IgnoreActors
-					this,                    // 공격자 액터
-					InstigatorController,    // 공격자의 컨트롤러
-					true                     // 전체 데미지 적용 여부
-				);
-
-				DrawDebugSphere(
-					GetWorld(),
-					GetActorLocation(),   // 중심 (보스 위치)
-					LeapDamageRadius,     // 반경
-					24,                   // 세그먼트 (정밀도)
-					FColor::Red,          // 색상
-					false,                // 영구 표시 여부 (false면 일정 시간 후 사라짐)
-					2.0f,                 // 표시 시간 (초)
-					0,                    // 깊이 우선순위
-					2.0f                  // 선 굵기
-				);
-
-				UE_LOG(LogTemp, Warning, TEXT("[Boss] Landed Damage applied (Delayed)"));
-
-			}, 
-			1.0f, 
-			false);
-
-		GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-
-		// AI 재개
-		if (AAIController* AICon = Cast<AAIController>(GetController()))
-		{
-			if (UBehaviorTreeComponent* BT = Cast<UBehaviorTreeComponent>(AICon->GetBrainComponent()))
-				BT->RestartTree(); // BT 재시작 (시퀀스 탈출)
-		}
-
-		GetWorldTimerManager().SetTimer(
-			LeapCooldownHandle, 
-			[this]()
-			{
-				bCanLeap = true;
-				UpdateLeapAttackState(); // 쿨타임 해제
-			}, 
-			LeapCooldown, 
-			false);
-
-		UE_LOG(LogTemp, Warning, TEXT("[Boss] Landed damage applied"));
-	}
 }
