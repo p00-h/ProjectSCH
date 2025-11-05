@@ -23,6 +23,7 @@ protected:
 	virtual void HandleInteract() override;
 	virtual void HandleMoveUp() override;
 	virtual void HandleMoveDown() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	void UpdateFloorSelectionText();
 	void ConfirmFloorSelection();

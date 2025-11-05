@@ -117,6 +117,12 @@ void AExitDoor::HandleMoveDown()
 	ConfirmFloorSelection();
 }
 
+void AExitDoor::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	GetWorldTimerManager().ClearAllTimersForObject(this);
+	Super::EndPlay(EndPlayReason);
+}
+
 void AExitDoor::UpdateFloorSelectionText()
 {
 	if (!InteractText) return;
