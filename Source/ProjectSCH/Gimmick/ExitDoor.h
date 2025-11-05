@@ -17,7 +17,7 @@ public:
 protected:
 	FName CurrentLevelName;
 	TArray<FString> AvailableFloors;
-	int32 CurrentSelectionIndex;
+	int32 CurrentSelectionIndex = 0;
 
 	virtual void BeginPlay() override;
 	virtual void HandleInteract() override;
