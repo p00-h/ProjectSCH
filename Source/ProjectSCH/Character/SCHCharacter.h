@@ -61,6 +61,8 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Inventory", meta = (AllowPrivateAccess = "true"))
 	UInventoryComponent* InventoryComponent;
 
+	UFUNCTION(BlueprintImplementableEvent, Category = "Character|Stat")
+	void OnHealthChangedEvent(float NewHealth);
 private:
 	//캐릭터가 인벤토리를 보유 
 	UPROPERTY(EditDefaultsOnly, Category="UI")
@@ -70,17 +72,12 @@ protected:
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
-	UFUNCTION(BlueprintImplementableEvent, Category = "Character|Stat")
-	void OnHealthChangedEvent(float NewHealth);
-
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	UUserWidget* MainHUDWidget;
-
+	
 	// 데미지 피격 - TakeDamage()
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,class AController* EventInstigator, class AActor* DamageCauser) override;
 	void OnTakeDamage(); 
-	UFUNCTION(BlueprintImplementableEvent, Category = "Character|Stat")
-	void OnHealthChangedEv(float NewHealth);
 
 	UFUNCTION()
 	void Walk(const FInputActionValue& Value);

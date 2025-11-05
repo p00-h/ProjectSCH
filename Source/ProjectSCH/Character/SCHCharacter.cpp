@@ -131,6 +131,7 @@ ASCHCharacter::ASCHCharacter()
 void ASCHCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	GetCapsuleComponent()->SetCollisionResponseToChannel(
 		//Collision Profile -> Item Channel에 대해 Overlap  
@@ -774,9 +775,8 @@ void ASCHCharacter::AddHealth(float Amount)
 {
 	float CurrentHealth = Health; 
 	Health = FMath::Clamp(Health + Amount, 0.0f, MaxHealth);
-	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Red, FString::Printf(TEXT("Player HP: %f -> %f"), CurrentHealth, GetHealth()));
 	OnHealthChanged.Broadcast(Health);
-	OnHealthChangedEv(Health);
+	OnHealthChangedEvent(Health);
 }
 
 void ASCHCharacter::AddStamina(float Amount)
@@ -796,7 +796,7 @@ float ASCHCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEv
 	Health = FMath::Clamp(Health, 0.0f, MaxHealth);
 
 	OnHealthChanged.Broadcast(Health);
-	OnHealthChangedEv(Health);
+	OnHealthChangedEvent(Health);
 
 	UE_LOG(LogTemp, Warning, TEXT("[SCHCharacter] Took Damage: %.1f → Current HP: %.1f"), DamageAmount, Health);
 	
