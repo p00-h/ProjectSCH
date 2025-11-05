@@ -151,6 +151,9 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void SetCurrAmmo(int32 Ammo);
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
+	USoundBase* ItemPickupSound;
+
 	UFUNCTION(BlueprintCallable, Category="Weapon")
 	USkeletalMesh* GetEquippedWeaponMesh() const; 
 			

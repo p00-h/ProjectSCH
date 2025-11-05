@@ -437,6 +437,10 @@ void ASCHCharacter::PickUp(const FInputActionValue& Value)
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
 
 	if (!IsValid(NearByItem) || LookItem != NearByItem) return; 
+	if (ItemPickupSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, ItemPickupSound, GetActorLocation());
+	}
 	//아이템 -> 인벤토리 
 	if (InventoryComponent)
 	{
