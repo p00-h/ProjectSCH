@@ -6,6 +6,7 @@
 #include "LineTrace/ItemeTraceComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "ItemData/ItemData.h"
 
 UInventoryComponent::UInventoryComponent()
 {
@@ -179,8 +180,6 @@ void UInventoryComponent::UseItem(int32 SlotIndex)
 			}
 			OnInventoryUpdated.Broadcast();
 		}
-		
-		
 	}
 }
 
@@ -218,6 +217,5 @@ bool UInventoryComponent::RemoveItem(FName ItemID)
 			return true;
 		}
 	}
-
 	return false;
 }

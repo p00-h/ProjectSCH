@@ -135,6 +135,7 @@ ASCHCharacter::ASCHCharacter()
 void ASCHCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	FireFlash->SetVisibility(false);
 
 	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());
 	if (PC && PC->PlayerCameraManager)
@@ -200,6 +201,28 @@ void ASCHCharacter::BeginPlay()
 		);
 
 		LowHeartAudioComp->Stop();
+	}
+
+	if (HandLight)
+	{
+		HandLight->SetLightColor(FLinearColor(0.7f, 0.8f, 1.0f));
+		HandLight->SetIntensity(80.f);
+		HandLight->SetInnerConeAngle(20.f);
+		HandLight->SetOuterConeAngle(35.f);
+		HandLight->SetAttenuationRadius(700.f);
+
+		HandLight->SetVolumetricScatteringIntensity(0.0f);
+		HandLight->bUseInverseSquaredFalloff = false;
+		HandLight->bAffectsWorld = true;
+		HandLight->SetCastShadows(true);
+
+		HandLight->SetVisibility(false);
+	}
+
+	if (EquipWeaponMesh && HandLight)
+	{
+		bool bWeaponVisible = EquipWeaponMesh->IsVisible();
+		HandLight->SetVisibility(bWeaponVisible);
 	}
 }
 void ASCHCharacter::Tick(float DeltaTime)
@@ -494,7 +517,7 @@ void ASCHCharacter::FireStart(const FInputActionValue& Value)
 {
 	if (!EquipWeaponMesh || !EquipWeaponMesh->IsVisible()) return; 
 	if (CurrentAmmoCount <= 0) return; 
-	if (bUIOpen || !InventoryLocked) return; 
+	if (bUIOpen) return; 
 	//월드가 시작되고 현재 걸린 시간(초)를 저장 
 	const float NowTime = GetWorld()->GetTimeSeconds(); 
 	//1발 쏘고 다음 행동까지의 시간 간격(초) 
@@ -976,6 +999,19 @@ void ASCHCharacter::OnTakeDamage()
 	ABossDemoCharacter* Boss = Cast<ABossDemoCharacter>(HitActor);
 
 	if (!shotHit.GetActor()) return; 
+
+	if (HitActor->IsA<ACharacter>())
+	{
+		if (HitBloodFX)
+		{
+			UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+				GetWorld(),
+				HitBloodFX,
+				shotHit.ImpactPoint, // 총알이 맞은 위치
+				shotHit.ImpactNormal.Rotation() // 표면 방향
+			);
+		}
+	}
 
 	if (HitActor && HitActor->ActorHasTag("Boss"))
 	{

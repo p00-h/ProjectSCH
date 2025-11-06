@@ -61,8 +61,6 @@ void ABossDemoCharacter::Attack()
 		AttackMontages.GenerateValueArray(Values);
 		int32 RandomIndex = FMath::RandRange(0, Values.Num() - 1);
 		SelectedMontage = Values[RandomIndex];
-
-		UE_LOG(LogTemp, Warning, TEXT("[BossDemoCharacter] Selected Attack Montage Index: %d"), RandomIndex);
 	}
 	else
 	{
@@ -118,9 +116,9 @@ bool ABossDemoCharacter::IsDead() const
 void ABossDemoCharacter::AttackHitCheck()
 {
 	// 공격 판정 중심 
-	const FVector AttackCenter = GetActorLocation() + GetActorForwardVector() * 200.0f;
+	const FVector AttackCenter = GetActorLocation() + GetActorForwardVector() * 70.0f;
 	// 공격 반경
-	const float AttackRadius = 140.0f;
+	const float AttackRadius = 130.0f;
 
 	// 판정 감지를 위한 오브젝트 타입 설정
 	TArray<TEnumAsByte<EObjectTypeQuery>> ObjectTypes;
@@ -143,9 +141,6 @@ void ABossDemoCharacter::AttackHitCheck()
 		ActorsToIgnore,
 		OverlappedActors
 	);
-
-	// 디버그용 공격 범위 표시
-	DrawDebugSphere(GetWorld(), AttackCenter, AttackRadius, 12, FColor::Red, false, 2.0f);
 
 	if (bHit)
 	{
@@ -335,5 +330,5 @@ void ABossDemoCharacter::Die()
 		}
 	}
 
-	SetLifeSpan(2.0f); // 2초 뒤 제거
+	SetLifeSpan(4.0f); // 2초 뒤 제거
 }
