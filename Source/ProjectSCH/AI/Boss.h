@@ -33,8 +33,6 @@ public:
 
 	virtual void Attack() override;
 
-	virtual void Landed(const FHitResult& Hit) override;
-
 	void UpdateLeapAttackState();
 
 	UFUNCTION()
@@ -87,5 +85,7 @@ public:
 protected:
 
 private:
+	// 도약 공격 쿨타임 리셋
+	void ResetLeap();
 
 };
