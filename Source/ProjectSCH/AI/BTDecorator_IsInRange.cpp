@@ -41,7 +41,5 @@ bool UBTDecorator_IsInRange::CalculateRawConditionValue(UBehaviorTreeComponent& 
 	// 공격 가능 여부 판단
 	bool bIsInRange = (Distance <= AttackRange);
 
-	UE_LOG(LogTemp, Warning, TEXT("Target Distance: %.1f, IsInRange : %s"), Distance, bIsInRange ? TEXT("True") : TEXT("False"));
-
 	return bIsInRange;
 }

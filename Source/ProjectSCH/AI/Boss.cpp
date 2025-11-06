@@ -145,34 +145,43 @@ void ABoss::LeapAttack(AActor* TargetActor)
 {
 	if (!TargetActor || !LeapMontage || !bCanLeap) return;
 
-	UAnimInstance* Anim = GetMesh()->GetAnimInstance();
-	if (!Anim) return;
-
 	bIsLeaping = true;
 	bCanLeap = false;
+	UpdateLeapAttackState();
 
-	UpdateLeapAttackState(); // 블랙보드 동기화
+	const FVector StartLoc = GetActorLocation();
+	FVector Dir = (TargetActor->GetActorLocation() - StartLoc).GetSafeNormal();
 
-	// 이동 가능 상태 보장
-	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	const FVector TargetLoc = TargetActor->GetActorLocation();
 
-	AAIController* AICon = Cast<AAIController>(GetController());
-	if (AICon) AICon->StopMovement(); // 도약 중 PathFollowing 중지
+	SetActorRotation(FRotator(0.f, Dir.Rotation().Yaw, 0.f));
 
-	if (Anim)
+	if (UAnimInstance* Anim = GetMesh()->GetAnimInstance())
 	{
-		FVector Dir = (TargetActor->GetActorLocation() - GetActorLocation()).GetSafeNormal();
-		SetActorRotation(FRotator(0.f, Dir.Rotation().Yaw, 0.f));
-
 		Anim->Montage_Play(LeapMontage, 1.0f);
-
-		FVector LaunchVel = Dir * LeapForwardForce + FVector(0, 0, LeapForce);
-		LaunchCharacter(LaunchVel, true, true);
 	}
 
+	// 이동 모드 (중력·착지 활성)
+	UCharacterMovementComponent* MoveComp = GetCharacterMovement();
+	MoveComp->SetMovementMode(MOVE_Falling); 
+	MoveComp->GroundFriction = 0.0f;
+	MoveComp->BrakingFrictionFactor = 0.0f;
 
-	UE_LOG(LogTemp, Warning, TEXT("[Boss] Leap Attack performed! Distance: %.1f"), FVector::Dist(TargetActor->GetActorLocation(), GetActorLocation()));
+	// 0.01초 뒤 실제 Launch
+	FTimerHandle LaunchHandle;
+	GetWorldTimerManager().SetTimer(
+		LaunchHandle, 
+		[this, Dir, TargetActor]()
+		{
+			FVector StartLoc = GetActorLocation();
+
+			FVector LaunchVel = Dir * LeapForwardForce + FVector(0, 0, LeapForce);
+
+			// Launch
+			LaunchCharacter(LaunchVel, true, true);
+		}, 
+		0.01f, 
+		false);
 }
 
 void ABoss::Landed(const FHitResult& Hit)
@@ -182,6 +191,24 @@ void ABoss::Landed(const FHitResult& Hit)
 	if (bIsLeaping)
 	{
 		bIsLeaping = false;
+		UCharacterMovementComponent* MoveComp = GetCharacterMovement();
+		MoveComp->GroundFriction = 8.0f;          // 기본값 복원
+		MoveComp->BrakingFrictionFactor = 2.0f;   // 기본값 복원
+
+		const FVector LandLoc = GetActorLocation();
+
+		GetCharacterMovement()->DisableMovement(); // 착지 직후에는 이동 불가
+
+		// 1프레임 후 속도 보정
+		FTimerHandle ZeroVHandle;
+		GetWorldTimerManager().SetTimer(ZeroVHandle, [this]()
+			{
+				if (GetCharacterMovement())
+				{
+					GetCharacterMovement()->Velocity = FVector::ZeroVector;
+					UE_LOG(LogTemp, Log, TEXT("[Landed] Velocity clamped to zero"));
+				}
+			}, 0.0f, false);
 
 		// 잠깐 딜레이 후 착지 데미지 적용
 		FTimerHandle DamageDelayHandle;
@@ -216,14 +243,9 @@ void ABoss::Landed(const FHitResult& Hit)
 					0,                    // 깊이 우선순위
 					2.0f                  // 선 굵기
 				);
-
-				UE_LOG(LogTemp, Warning, TEXT("[Boss] Landed Damage applied (Delayed)"));
-
 			}, 
-			1.0f, 
+			1.5f, 
 			false);
-
-		GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 
 		// AI 재개
 		if (AAIController* AICon = Cast<AAIController>(GetController()))
@@ -241,7 +263,5 @@ void ABoss::Landed(const FHitResult& Hit)
 			}, 
 			LeapCooldown, 
 			false);
-
-		UE_LOG(LogTemp, Warning, TEXT("[Boss] Landed damage applied"));
 	}
 }
