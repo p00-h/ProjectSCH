@@ -4,6 +4,10 @@
 #include "Controller/SCHPlayerController.h"
 #include "Kismet/GameplayStatics.h"
 
+APaperInteraction_Item::APaperInteraction_Item()
+{
+
+}
 void APaperInteraction_Item::OnPickup(ASCHCharacter* Picker)
 {
 	if (!Picker) return; 
