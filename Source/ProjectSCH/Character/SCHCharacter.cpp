@@ -20,6 +20,9 @@
 #include "Item/Public/PotionItem.h"
 #include "Item/Public/PickupWeapon.h"
 #include "PaperInteraction_Item.h"
+#include "Components/PointLightComponent.h"
+#include "Components/AudioComponent.h"
+
 ASCHCharacter::ASCHCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -43,6 +46,10 @@ ASCHCharacter::ASCHCharacter()
 	PistolLightMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PistolLight"));
 	PistolLightMesh->SetupAttachment(EquipWeaponMesh);
 
+	FireFlash = CreateDefaultSubobject<UPointLightComponent>(TEXT("FireFlash"));
+	FireFlash->SetupAttachment(EquipWeaponMesh);
+	FireFlash->SetVisibility(false);
+
 	HandLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("HandLight"));
 	HandLight->SetupAttachment(EquipWeaponMesh, TEXT("PistolLight"));
 
@@ -54,6 +61,10 @@ ASCHCharacter::ASCHCharacter()
 
 	//SkeletalMesh & EquipWeapon bool 속성 관리 
 	SetHidePlayerAndWeqponComp(false);
+
+	LowHeartAudioComp = CreateDefaultSubobject<UAudioComponent>(TEXT("LowHeartAudioComp"));
+	LowHeartAudioComp->SetupAttachment(RootComponent);
+	LowHeartAudioComp->bAutoActivate = false;
 
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = true;
@@ -130,8 +141,6 @@ void ASCHCharacter::BeginPlay()
 	{
 		PC->PlayerCameraManager->SetFOV(65.f);
 	}
-	
-	
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	GetCapsuleComponent()->SetCollisionResponseToChannel(
 		//Collision Profile -> Item Channel에 대해 Overlap  
@@ -177,6 +186,20 @@ void ASCHCharacter::BeginPlay()
 			MainHUDWidget = CreateWidget<UUserWidget>(PlayerController, MainHUDWidgetClass);
 			MainHUDWidget->AddToViewport();
 		}
+	}
+
+	if (LowHeartSound)
+	{
+		LowHeartAudioComp = UGameplayStatics::SpawnSoundAttached(
+			LowHeartSound,
+			GetRootComponent(),
+			NAME_None,
+			FVector::ZeroVector,
+			EAttachLocation::KeepRelativeOffset,
+			true
+		);
+
+		LowHeartAudioComp->Stop();
 	}
 }
 void ASCHCharacter::Tick(float DeltaTime)
@@ -446,6 +469,10 @@ void ASCHCharacter::PickUp(const FInputActionValue& Value)
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
 
 	if (!IsValid(NearByItem) || LookItem != NearByItem) return; 
+	if (ItemPickupSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, ItemPickupSound, GetActorLocation());
+	}
 	//아이템 -> 인벤토리 
 	if (InventoryComponent)
 	{
@@ -530,6 +557,18 @@ void ASCHCharacter::Fire()
 					PC->AddYawInput(KickYaw * RecoilMult);
 					AnimArmInstance->Montage_Play(G_ShotMontage);
 					AnimGunInstance->Montage_Play(P_ShotMontage);
+
+					if (FireFlash)
+					{
+						FireFlash->SetVisibility(true);
+
+						GetWorldTimerManager().SetTimer(
+							MuzzleLightTimer,
+							[this]() { FireFlash->SetVisibility(false); },
+							0.03f,
+							false
+						);
+					}
 					OnTakeDamage();
 					CurrentAmmoCount--;
 					OnAmmoChanged.Broadcast(CurrentAmmoCount);
@@ -758,6 +797,22 @@ float ASCHCharacter::GetMaxStamina() const
 	return MaxStamina;
 }
 
+void ASCHCharacter::PlayHeartSound()
+{
+	if (LowHeartAudioComp && !LowHeartAudioComp->IsPlaying())
+	{
+		LowHeartAudioComp->Play();
+	}
+}
+
+void ASCHCharacter::StopHeartSound()
+{
+	if (LowHeartAudioComp && LowHeartAudioComp->IsPlaying())
+	{
+		LowHeartAudioComp->Stop();
+	}
+}
+
 TArray<FInventorySlot> ASCHCharacter::GetInventorySnapshot()
 {
 	if (UInventoryComponent* Inv = FindComponentByClass<UInventoryComponent>())
@@ -884,6 +939,15 @@ float ASCHCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEv
 	// 체력 감소
 	Health -= DamageAmount;
 	Health = FMath::Clamp(Health, 0.0f, MaxHealth);
+
+	if (Health <= MaxHealth * 0.3f)
+	{
+		PlayHeartSound();
+	}
+	else
+	{
+		StopHeartSound();
+	}
 
 	OnHealthChanged.Broadcast(Health);
 	OnHealthChangedEvent(Health);
