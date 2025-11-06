@@ -22,6 +22,8 @@
 #include "PaperInteraction_Item.h"
 #include "Components/PointLightComponent.h"
 #include "Components/AudioComponent.h"
+#include "AI/BossDemoCharacter.h"
+#include "AI/Boss.h"
 
 ASCHCharacter::ASCHCharacter()
 {
@@ -1032,6 +1034,28 @@ void ASCHCharacter::OnTakeDamage()
 			UDamageType::StaticClass()
 		);
 	}
+}
+
+int32 ASCHCharacter::Score()
+{
+	int32 BossScore = 0;
+	int32 DemoScore = 0;
+
+	ABoss* Boss = Cast<ABoss>(UGameplayStatics::GetActorOfClass(GetWorld(), ABoss::StaticClass()));
+	ABossDemoCharacter* Demo = Cast<ABossDemoCharacter>(UGameplayStatics::GetActorOfClass(GetWorld(), ABossDemoCharacter::StaticClass()));
+
+	if(Boss)
+	{
+		BossScore = Boss->BossDeathCount;
+	}
+
+	if(Demo)
+	{
+		DemoScore = Demo->DemoDeathCount;
+	}
+
+	HighScore = BossScore * 200 + DemoScore * 30;
+	return HighScore;
 }
 
 void ASCHCharacter::BeginBlinkSequence()
