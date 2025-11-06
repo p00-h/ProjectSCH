@@ -10,26 +10,26 @@
 #include "Components/TextRenderComponent.h"
 #include "Kismet/GameplayStatics.h"
 
-
 AElectricPower::AElectricPower()
 {
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> MeshAsset(
 		TEXT("/Game/Fab/Dirty_SciFi_Electrical_Lever_Switch/LastExport.LastExport"));
 	if (MeshAsset.Succeeded())
+	{
 		MeshComp->SetStaticMesh(MeshAsset.Object);
+	}
 }
 
 void AElectricPower::BeginPlay()
 {
 	Super::BeginPlay();
-
 	TextLight->SetLightColor(FLinearColor(1.0f, 0.1f, 0.0f));
 	InteractText->SetText(FText::FromString(TEXT("Press E to use Power")));
 }
 
 void AElectricPower::HandleInteract()
 {
-	if (bActivated || !TargetElevator) return;
+	if (bActivated) return;
 
 	ASCHCharacter* Player = Cast<ASCHCharacter>(UGameplayStatics::GetPlayerCharacter(this, 0));
 	if (!Player) return;
@@ -41,40 +41,28 @@ void AElectricPower::HandleInteract()
 		return;
 	}
 
-	bool bHasFuse = false;
-	for (const FInventorySlot& Slot : Inventory->Items)
-	{
-		if (Slot.ItemID == FName("ElectronFuse"))
-		{
-			bHasFuse = true;
-			break;
-		}
-	}
-
-	if (!bHasFuse)
+	bool bRemoved = Inventory->RemoveItem(FName("ElectronFuse"));
+	if (!bRemoved)
 	{
 		InteractText->SetText(FText::FromString(TEXT("Missing Electron Fuse!")));
 		TextLight->SetLightColor(FLinearColor(1.0f, 0.0f, 0.0f));
 		return;
 	}
 
-	Inventory->RemoveItem(FName("ElectronFuse"));
-	
 	bActivated = true;
-	UE_LOG(LogTemp, Warning, TEXT("ElectricPower Activated!"));
-	TargetElevator->ActivateElevator();
-
 	InteractText->SetText(FText::FromString(TEXT("Power Activated!")));
 	TextLight->SetLightColor(FLinearColor(0.0f, 1.0f, 0.3f));
 
-	FTimerHandle HideHandle;
-	GetWorld()->GetTimerManager().SetTimer(HideHandle, [this]()
+	ShowInteractUI(true);
+	
+	if (TargetElevator)
 	{
-		ShowInteractUI(false);
-	}, 1.5f, false);
+		TargetElevator->ActivateElevator();
+	}
 
-	if (TargetJunctionBox)
+	if (USCHGameInstance* GI = Cast<USCHGameInstance>(UGameplayStatics::GetGameInstance(this)))
 	{
-		TargetJunctionBox->SetPowered(true);
+		GI->bPowerActivated = true;
+		UE_LOG(LogTemp, Warning, TEXT("Power Activated - Stored in GameInstance"));
 	}
 }
