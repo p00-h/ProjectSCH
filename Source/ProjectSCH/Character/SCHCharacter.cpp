@@ -135,6 +135,7 @@ ASCHCharacter::ASCHCharacter()
 void ASCHCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	FireFlash->SetVisibility(false);
 
 	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());
 	if (PC && PC->PlayerCameraManager)
@@ -976,6 +977,19 @@ void ASCHCharacter::OnTakeDamage()
 	ABossDemoCharacter* Boss = Cast<ABossDemoCharacter>(HitActor);
 
 	if (!shotHit.GetActor()) return; 
+
+	if (HitActor->IsA<ACharacter>())
+	{
+		if (HitBloodFX)
+		{
+			UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+				GetWorld(),
+				HitBloodFX,
+				shotHit.ImpactPoint, // 총알이 맞은 위치
+				shotHit.ImpactNormal.Rotation() // 표면 방향
+			);
+		}
+	}
 
 	if (HitActor && HitActor->ActorHasTag("Boss"))
 	{
