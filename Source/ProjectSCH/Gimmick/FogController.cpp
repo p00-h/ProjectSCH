@@ -82,6 +82,17 @@ void AFogController::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
 
+    if (!Player || !Flashlight)
+    {
+        Player = Cast<ASCHCharacter>(UGameplayStatics::GetPlayerCharacter(GetWorld(), 0));
+        if (Player)
+        {
+            Flashlight = Player->HandLight;
+            UE_LOG(LogTemp, Warning, TEXT("[FogController] Player/Flashlight reconnected after level change."));
+            SpawnDustFX();
+        }
+    }
+    
     if (!Flashlight) return;
 
     const bool bFlashlightOn = Flashlight->IsVisible();
