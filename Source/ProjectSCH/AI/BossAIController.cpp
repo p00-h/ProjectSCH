@@ -20,7 +20,7 @@ ABossAIController::ABossAIController()
 	SightConfig = CreateDefaultSubobject<UAISenseConfig_Sight>(TEXT("SightConfig"));
 	SightConfig->SightRadius = 1300.0f; // 시야 거리 (타겟 인식)
 	SightConfig->LoseSightRadius = 1800.0f; // 소실 거리 (타겟 인식 해제)
-	SightConfig->PeripheralVisionAngleDegrees = 150.0f; // 시야각
+	SightConfig->PeripheralVisionAngleDegrees = 165.0f; // 시야각
 	SightConfig->SetMaxAge(10.0f); // 타겟 마지막 위치 기억 유지
 	SightConfig->AutoSuccessRangeFromLastSeenLocation = 300.0f; // 플레이어가 살짝 가려져도 시야 유지 가능 거리
 
@@ -30,7 +30,7 @@ ABossAIController::ABossAIController()
 	SightConfig->DetectionByAffiliation.bDetectFriendlies = true; // 아군
 
 	AIPerception->ConfigureSense(*SightConfig); // 시각 설정 적용
-	AIPerception->SetDominantSense(SightConfig->GetSenseImplementation()); // 감각 중 **시각**을 우선으로 설정
+	AIPerception->SetDominantSense(SightConfig->GetSenseImplementation()); // 감각 중 시각을 우선으로 설정
 
 	BlackboardComponent = CreateDefaultSubobject<UBlackboardComponent>(TEXT("BlackboardComponent"));
 }
@@ -54,7 +54,6 @@ void ABossAIController::BeginPlay()
 	{
 		BlackboardComponent->SetValueAsBool(TEXT("CanSeeTarget"), false);
 		BlackboardComponent->SetValueAsBool(TEXT("IsInvestigating"), false);
-		UE_LOG(LogTemp, Warning, TEXT("[BossAIController] Blackboard initialized successfully"));
 	}
 }
 
@@ -123,14 +122,10 @@ void ABossAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
 		{
 			BlackboardComponent->SetValueAsBool(TEXT("DoDiscoveryAnim"), true);
 			BlackboardComponent->SetValueAsBool(TEXT("CanSeeTarget"), false); // 추적 시작 X
-
-			UE_LOG(LogTemp, Log, TEXT("[BossAIController] Discovery Animation Triggered!"));
 		}
 		else
 		{
 			BlackboardComponent->SetValueAsBool(TEXT("CanSeeTarget"), true); // 추적 시작 O
-
-			UE_LOG(LogTemp, Log, TEXT("[BossAIController] Directly Chase Started!"));
 		}
 	}
 	else

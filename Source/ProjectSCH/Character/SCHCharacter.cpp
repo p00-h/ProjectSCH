@@ -18,6 +18,10 @@
 #include "Kismet/GameplayStatics.h"
 #include "Public/FireModes.h"
 #include "Item/Public/PotionItem.h"
+#include "Item/Public/PickupWeapon.h"
+#include "PaperInteraction_Item.h"
+#include "Components/PointLightComponent.h"
+#include "Components/AudioComponent.h"
 
 ASCHCharacter::ASCHCharacter()
 {
@@ -35,32 +39,32 @@ ASCHCharacter::ASCHCharacter()
 
 	SkeletalComp = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("SkeletalComp"));
 	SkeletalComp->SetupAttachment(Camera);
-	SkeletalComp->SetCastShadow(false); // 그림자
-	SkeletalComp->SetVisibility(false);
 
 	EquipWeaponMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("EquipWeaponMesh"));
 	EquipWeaponMesh->SetupAttachment(SkeletalComp, TEXT("WeaponSocket"));
-	EquipWeaponMesh->SetCastShadow(false);// 그림자
-	EquipWeaponMesh->SetVisibility(false);
 	
 	PistolLightMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PistolLight"));
 	PistolLightMesh->SetupAttachment(EquipWeaponMesh);
-	PistolLightMesh->SetVisibility(false);
-	PistolLightMesh->SetCastShadow(false); // 그림자
+
+	FireFlash = CreateDefaultSubobject<UPointLightComponent>(TEXT("FireFlash"));
+	FireFlash->SetupAttachment(EquipWeaponMesh);
+	FireFlash->SetVisibility(false);
 
 	HandLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("HandLight"));
 	HandLight->SetupAttachment(EquipWeaponMesh, TEXT("PistolLight"));
-	HandLight->SetVisibility(false);
 
 	MAG = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MAG"));
 	MAG->SetupAttachment(EquipWeaponMesh, TEXT("MAG"));
-	MAG->SetVisibility(false);
-	MAG->SetCastShadow(false); // 그림자
 
 	MAG_C = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MAG_C"));
 	MAG_C->SetupAttachment(EquipWeaponMesh, TEXT("MAG_C"));
-	MAG_C->SetVisibility(false);
-	MAG_C->SetCastShadow(false); // 그림자
+
+	//SkeletalMesh & EquipWeapon bool 속성 관리 
+	SetHidePlayerAndWeqponComp(false);
+
+	LowHeartAudioComp = CreateDefaultSubobject<UAudioComponent>(TEXT("LowHeartAudioComp"));
+	LowHeartAudioComp->SetupAttachment(RootComponent);
+	LowHeartAudioComp->bAutoActivate = false;
 
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = true;
@@ -131,7 +135,13 @@ ASCHCharacter::ASCHCharacter()
 void ASCHCharacter::BeginPlay()
 {
 	Super::BeginPlay();
-	
+	FireFlash->SetVisibility(false);
+
+	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());
+	if (PC && PC->PlayerCameraManager)
+	{
+		PC->PlayerCameraManager->SetFOV(65.f);
+	}
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	GetCapsuleComponent()->SetCollisionResponseToChannel(
 		//Collision Profile -> Item Channel에 대해 Overlap  
@@ -177,6 +187,42 @@ void ASCHCharacter::BeginPlay()
 			MainHUDWidget = CreateWidget<UUserWidget>(PlayerController, MainHUDWidgetClass);
 			MainHUDWidget->AddToViewport();
 		}
+	}
+
+	if (LowHeartSound)
+	{
+		LowHeartAudioComp = UGameplayStatics::SpawnSoundAttached(
+			LowHeartSound,
+			GetRootComponent(),
+			NAME_None,
+			FVector::ZeroVector,
+			EAttachLocation::KeepRelativeOffset,
+			true
+		);
+
+		LowHeartAudioComp->Stop();
+	}
+
+	if (HandLight)
+	{
+		HandLight->SetLightColor(FLinearColor(0.7f, 0.8f, 1.0f));
+		HandLight->SetIntensity(80.f);
+		HandLight->SetInnerConeAngle(20.f);
+		HandLight->SetOuterConeAngle(35.f);
+		HandLight->SetAttenuationRadius(700.f);
+
+		HandLight->SetVolumetricScatteringIntensity(0.0f);
+		HandLight->bUseInverseSquaredFalloff = false;
+		HandLight->bAffectsWorld = true;
+		HandLight->SetCastShadows(true);
+
+		HandLight->SetVisibility(false);
+	}
+
+	if (EquipWeaponMesh && HandLight)
+	{
+		bool bWeaponVisible = EquipWeaponMesh->IsVisible();
+		HandLight->SetVisibility(bWeaponVisible);
 	}
 }
 void ASCHCharacter::Tick(float DeltaTime)
@@ -228,6 +274,12 @@ void ASCHCharacter::Tick(float DeltaTime)
 	}
 	//View Punch 감쇠 로직 
 	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());
+	if (IsZoom)
+		PC->PlayerCameraManager->SetFOV(60.f);
+	else
+	{
+		PC->PlayerCameraManager->SetFOV(72.f);
+	}
 	if (!PC) return; 
 
 	OldPitch = RecoilPitch;
@@ -308,11 +360,14 @@ void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 			if (PlayerController->InventoryAction)
 			{
 				EnhancedInput->BindAction(PlayerController->InventoryAction, ETriggerEvent::Started, this, &ASCHCharacter::ToggleInventory);
-				GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Blue, FString::Printf(TEXT("ToggleInventory Success")));
 			}
-			else
+			if (PlayerController->LowerAction)
 			{
-				GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Blue, FString::Printf(TEXT("ToggleInventory Failed")));
+				EnhancedInput->BindAction(PlayerController->LowerAction, ETriggerEvent::Started, this, &ASCHCharacter::LowerPistol);
+			}
+			if (PlayerController->ItemInterAction)
+			{
+				EnhancedInput->BindAction(PlayerController->ItemInterAction, ETriggerEvent::Started, this, &ASCHCharacter::Interaction);
 			}
 		}
 	}
@@ -437,6 +492,10 @@ void ASCHCharacter::PickUp(const FInputActionValue& Value)
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
 
 	if (!IsValid(NearByItem) || LookItem != NearByItem) return; 
+	if (ItemPickupSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, ItemPickupSound, GetActorLocation());
+	}
 	//아이템 -> 인벤토리 
 	if (InventoryComponent)
 	{
@@ -458,6 +517,7 @@ void ASCHCharacter::FireStart(const FInputActionValue& Value)
 {
 	if (!EquipWeaponMesh || !EquipWeaponMesh->IsVisible()) return; 
 	if (CurrentAmmoCount <= 0) return; 
+	if (bUIOpen) return; 
 	//월드가 시작되고 현재 걸린 시간(초)를 저장 
 	const float NowTime = GetWorld()->GetTimeSeconds(); 
 	//1발 쏘고 다음 행동까지의 시간 간격(초) 
@@ -520,6 +580,18 @@ void ASCHCharacter::Fire()
 					PC->AddYawInput(KickYaw * RecoilMult);
 					AnimArmInstance->Montage_Play(G_ShotMontage);
 					AnimGunInstance->Montage_Play(P_ShotMontage);
+
+					if (FireFlash)
+					{
+						FireFlash->SetVisibility(true);
+
+						GetWorldTimerManager().SetTimer(
+							MuzzleLightTimer,
+							[this]() { FireFlash->SetVisibility(false); },
+							0.03f,
+							false
+						);
+					}
 					OnTakeDamage();
 					CurrentAmmoCount--;
 					OnAmmoChanged.Broadcast(CurrentAmmoCount);
@@ -651,6 +723,56 @@ void ASCHCharacter::ToggleInventory(const FInputActionValue& Value)
 		}
 	}
 }
+void ASCHCharacter::LowerPistol(const FInputActionValue& Value)
+{
+	if(UAnimInstance* P_AnimInstance = SkeletalComp->GetAnimInstance())
+	{
+		P_AnimInstance->Montage_Stop(0.05f);
+		P_AnimInstance->Montage_Play(P_LowerMontage,1.f);
+	}
+	if (SkeletalComp->IsVisible() && EquipWeaponMesh->IsVisible())
+	{
+		SetHidePlayerAndWeqponComp(false);
+	}
+	auto& inv = InventoryComponent->Items;
+	for (int32 i = 0; i < InventoryComponent->Items.Num(); ++i)
+	{
+		if (inv[i].ItemID == NAME_None)
+		{
+			inv[i].ItemID = FName("Pistol");
+			inv[i].ItemCount++;
+			return; 
+		}
+		if (inv[i].ItemID == FName("Pistol"))
+		{
+			inv[i].ItemCount++;
+			return; 
+		}
+	}
+	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Red, FString::Printf(TEXT("Full Space")));
+}
+void ASCHCharacter::Interaction(const FInputActionValue& Value)
+{
+	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());
+
+	FHitResult Hit; 
+	const FRotator CameraRotation = PC->PlayerCameraManager->GetCameraRotation();
+	const FVector Start = PC->PlayerCameraManager->GetCameraLocation(); 
+	const FVector End = Start + (CameraRotation.Vector() * 300.f); 
+	FCollisionQueryParams Parms; 
+	Parms.AddIgnoredActor(this);
+
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Parms))
+	{
+		if (APaperInteraction_Item* Paper = Cast<APaperInteraction_Item>(Hit.GetActor()))
+		{
+			if (PC)
+			{
+				Paper->Toggle(PC);
+			}
+		}
+	}
+}
 //Ammo Getter() 
 int32 ASCHCharacter::GetCurrAmmo() const //현재 총알 
 {
@@ -696,6 +818,22 @@ float ASCHCharacter::GetMaxHealth() const
 float ASCHCharacter::GetMaxStamina() const
 {
 	return MaxStamina;
+}
+
+void ASCHCharacter::PlayHeartSound()
+{
+	if (LowHeartAudioComp && !LowHeartAudioComp->IsPlaying())
+	{
+		LowHeartAudioComp->Play();
+	}
+}
+
+void ASCHCharacter::StopHeartSound()
+{
+	if (LowHeartAudioComp && LowHeartAudioComp->IsPlaying())
+	{
+		LowHeartAudioComp->Stop();
+	}
 }
 
 TArray<FInventorySlot> ASCHCharacter::GetInventorySnapshot()
@@ -745,7 +883,10 @@ float ASCHCharacter::GetSpreadMulByState() const
 
 	return SpreadMul;
 }
-
+UInventoryComponent* ASCHCharacter::GetInventory() const
+{
+	return InventoryComponent;
+}
 //Level 전환 시 복원하기 위해 체력/스테미나/현재 총알 저장 
 float ASCHCharacter::SetHealth(float Amount)
 {
@@ -761,6 +902,29 @@ void ASCHCharacter::SetCurrAmmo(int32 Ammo)
 {
 	CurrentAmmoCount = Ammo; 
 }
+
+void ASCHCharacter::SetHidePlayerAndWeqponComp(bool bEnabled)
+{
+	SkeletalComp->SetCastShadow(bEnabled); // 그림자
+	SkeletalComp->SetVisibility(bEnabled);
+
+	EquipWeaponMesh->SetCastShadow(bEnabled);// 그림자
+	EquipWeaponMesh->SetVisibility(bEnabled);
+
+	PistolLightMesh->SetVisibility(bEnabled);
+	PistolLightMesh->SetCastShadow(bEnabled); // 그림자
+
+	HandLight->SetVisibility(bEnabled);
+	
+	MAG->SetVisibility(bEnabled);
+	MAG->SetCastShadow(bEnabled); // 그림자
+
+	MAG_C->SetVisibility(bEnabled);
+	MAG_C->SetCastShadow(bEnabled); // 그림자
+
+	FireFlash->SetVisibility(bEnabled);
+}
+
 void ASCHCharacter::Zoom(const FInputActionValue& Value)
 {
 	if (!EquipWeaponMesh || !EquipWeaponMesh->IsVisible())
@@ -779,6 +943,7 @@ void ASCHCharacter::Zoom(const FInputActionValue& Value)
 void ASCHCharacter::AddHealth(float Amount)
 {
 	float CurrentHealth = Health; 
+	GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("Current Health: %f"), CurrentHealth));
 	Health = FMath::Clamp(Health + Amount, 0.0f, MaxHealth);
 	OnHealthChanged.Broadcast(Health);
 	OnHealthChangedEvent(Health);
@@ -796,9 +961,19 @@ float ASCHCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEv
 {
 	Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
 
+	if (bUIOpen && !InventoryLocked) return 0.0f; 
 	// 체력 감소
 	Health -= DamageAmount;
 	Health = FMath::Clamp(Health, 0.0f, MaxHealth);
+
+	if (Health <= MaxHealth * 0.3f)
+	{
+		PlayHeartSound();
+	}
+	else
+	{
+		StopHeartSound();
+	}
 
 	OnHealthChanged.Broadcast(Health);
 	OnHealthChangedEvent(Health);
@@ -827,6 +1002,19 @@ void ASCHCharacter::OnTakeDamage()
 	ABossDemoCharacter* Boss = Cast<ABossDemoCharacter>(HitActor);
 
 	if (!shotHit.GetActor()) return; 
+
+	if (HitActor->IsA<ACharacter>())
+	{
+		if (HitBloodFX)
+		{
+			UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+				GetWorld(),
+				HitBloodFX,
+				shotHit.ImpactPoint, // 총알이 맞은 위치
+				shotHit.ImpactNormal.Rotation() // 표면 방향
+			);
+		}
+	}
 
 	if (HitActor && HitActor->ActorHasTag("Boss"))
 	{

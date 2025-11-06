@@ -18,7 +18,12 @@ public:
 	UPROPERTY()
 	bool bHasSaved = false; 
 
-public:
+	UPROPERTY(BlueprintReadWrite, Category="Progress")
+	bool bPowerActivated = false;
+
+	UPROPERTY(BlueprintReadWrite, Category="Progress")
+	bool bDoorUnlocked = false;
+	
 	//플레이어 상태를 저장 
 	UFUNCTION(BlueprintCallable, Category="Persist")
 	void SaveFromCharacter(ASCHCharacter* Character);

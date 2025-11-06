@@ -20,6 +20,9 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Interaction")
 	AElevator* TargetElevator;
 
+	UPROPERTY(EditAnywhere, Category="Interaction")
+	class AJunctionBox* TargetJunctionBox;
+	
 	bool bActivated = false;
 
 	virtual void BeginPlay() override;

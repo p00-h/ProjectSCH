@@ -1,5 +1,6 @@
 ﻿#include "SCHGameInstance.h"
 #include "Character/SCHCharacter.h"
+#include "Components/PointLightComponent.h"
 #include "Inventory/InventoryComponent.h"
 
 USCHGameInstance::USCHGameInstance()
@@ -17,7 +18,7 @@ void USCHGameInstance::SaveFromCharacter(ASCHCharacter* Character)
 	Saved.CurrentAmmo = Character->GetCurrAmmo(); 
 	Saved.TotalAmmoBox = Character->TotalAmmoBox;
 	Saved.bWeaponVisible = Character->GetIsEquipWeapon(); 
-
+	
 	if (Character->EquipWeaponMesh)
 	{
 		if (USkeletalMesh* Mesh = Cast<USkeletalMesh>(Character->EquipWeaponMesh->GetSkeletalMeshAsset()))
@@ -42,6 +43,12 @@ void USCHGameInstance::SaveFromCharacter(ASCHCharacter* Character)
 			Saved.EquippedWeaponMesh = nullptr;
 		}
 		Saved.bWeaponVisible = Character->EquipWeaponMesh->IsVisible();
+	}
+	if (Character->FireFlash)
+	{
+		Saved.bFireFlashVisible = Character->FireFlash->IsVisible();
+		Saved.FireFlashIntensity = Character->FireFlash->Intensity;
+		Saved.FireFlashColor = Character->FireFlash->GetLightColor();
 	}
 	bHasSaved = true; 
 }
@@ -90,13 +97,20 @@ void USCHGameInstance::LoadIntoCharacter(ASCHCharacter* Character)
 		Character->InventoryComponent->Items = Saved.Inv;
 	}
 
+	if (Character->FireFlash)
+	{
+		Character->FireFlash->SetVisibility(false, true);
+		Character->FireFlash->SetIntensity(Saved.FireFlashIntensity);
+		Character->FireFlash->SetLightColor(Saved.FireFlashColor, true);
+		Character->FireFlash->SetVisibility(Saved.bFireFlashVisible, true);
+	}
+
 	Character->OnHealthChanged.Broadcast(Character->GetHealth());
 
 	if (Character->IsValidLowLevelFast())
 	{
 		Character->OnHealthChangedEvent(Character->GetHealth());
 	}
-
 }
 void USCHGameInstance::ClearSaved()
 {

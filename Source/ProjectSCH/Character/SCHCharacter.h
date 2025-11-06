@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "Game/SCHGameInstance.h"
+#include "NiagaraSystem.h"
+#include "NiagaraFunctionLibrary.h"
 #include "SCHCharacter.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnHealthChanged, float, NewHealth);
@@ -21,6 +23,8 @@ class ABaseItem;
 class UItemeTraceComponent;
 class AAmmoBoxItem;
 class UInventoryComponent;
+class UPointLightComponent;
+class UAudioComponent;
 enum class EFireMode : uint8;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnFireStarted);
@@ -71,12 +75,17 @@ public:
 	UStaticMeshComponent* MAG_C;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HandLight")
 	USpotLightComponent* HandLight;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FireFlash")
+	UPointLightComponent* FireFlash;
 	UPROPERTY()
 	UBulletTraceComponent* BulletTraceComponent;
 	UPROPERTY()
 	UItemeTraceComponent* ItemeTraceComponent;
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Inventory", meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Inventory", meta = (AllowPrivateAccess = "true"))
 	UInventoryComponent* InventoryComponent;
+
+	UFUNCTION()
+	void SetHidePlayerAndWeqponComp(bool bEnabled);
 
 	UFUNCTION(BlueprintImplementableEvent, Category = "Character|Stat")
 	void OnHealthChangedEvent(float NewHealth);
@@ -88,12 +97,14 @@ protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+	FTimerHandle MuzzleLightTimer;
 
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	UUserWidget* MainHUDWidget;
 	
 	// 데미지 피격 - TakeDamage()
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,class AController* EventInstigator, class AActor* DamageCauser) override;
+	UFUNCTION(BlueprintCallable)
 	void OnTakeDamage(); 
 
 	UFUNCTION()
@@ -116,7 +127,7 @@ protected:
 	void PickUp(const FInputActionValue& Value);
 	UFUNCTION()
 	void Fire();
-	UFUNCTION()
+	UFUNCTION(BlueprintCallable)
 	void FireStart(const FInputActionValue& Value);
 	UFUNCTION()
 	void FireStop(const FInputActionValue& Value);
@@ -128,11 +139,24 @@ protected:
 	void ToggleFire(const FInputActionValue& Value);
 	UFUNCTION()
 	void ToggleInventory(const FInputActionValue& Value);
+	UFUNCTION()
+	void LowerPistol(const FInputActionValue& Value);
+	UFUNCTION()
+	void Interaction(const FInputActionValue& Value);
 public:
 	UFUNCTION()
 	void AddHealth(float Amount);
 	UFUNCTION()
 	void AddStamina(float Amount);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sound")
+	USoundBase* LowHeartSound; //사운드 변수
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Sound")
+	UAudioComponent* LowHeartAudioComp; //사운드 컴포넌트 변수
+
+	void PlayHeartSound();
+	void StopHeartSound();
 
 	bool bWalk; 
 	bool bSprint; 
@@ -160,6 +184,8 @@ public:
 	int32 GetTotalAmmoCount() const;
 	UFUNCTION() 
 	bool GetIsEquipWeapon() const; 
+	UFUNCTION(BlueprintCallable)
+	UInventoryComponent* GetInventory() const;
 
 	UFUNCTION(BlueprintCallable) 
 	float SetHealth(float Amount);
@@ -168,11 +194,15 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void SetCurrAmmo(int32 Ammo);
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
+	USoundBase* ItemPickupSound;
+
 	UFUNCTION(BlueprintCallable, Category="Weapon")
 	USkeletalMesh* GetEquippedWeaponMesh() const; 
 			
 	UPROPERTY(BlueprintAssignable, Category = "Character|Stat")
 	FOnHealthChanged OnHealthChanged;
+
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
 	float Health;
@@ -210,6 +240,8 @@ public:
 	TObjectPtr<UAnimMontage> P_ReloadMontage;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
 	TObjectPtr<UAnimMontage> G_ReloadMontage;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
+	TObjectPtr<UAnimMontage> P_LowerMontage;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
 	USoundBase* EquipSFX = nullptr;
@@ -236,8 +268,16 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
 	bool bEndStateOn; // 깜빡이 완료 후 최종 상태
 
+public:
 	// Item
 	ABaseItem* NearByItem;
+	// Inventory 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory")
+	bool InventoryLocked = false;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory")
+	bool bUIOpen = false; 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory")
+	bool IsFire = false; 
 	// Zoom
 	float DefaultFOV;
 	float ZoomFOV;
@@ -261,7 +301,6 @@ public:
 	float MaxPitch;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mouse")
 	float LowPitch;
-
 public:
 	//감쇠 업데이트 저장 
 	float RecoilPitch;
@@ -298,6 +337,10 @@ public:
 	//Fire() - Completed TriggerEvnet 발생 시간 - UPdate 변수 
 	float LastFireTime; 
 	FTimerHandle AutoFireTimer;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FX")
+	UNiagaraSystem* HitBloodFX;
+	FHitResult ShotHit;
 	
 private:
 	float DefaultHalfHeight;
