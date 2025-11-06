@@ -61,8 +61,6 @@ void ABossDemoCharacter::Attack()
 		AttackMontages.GenerateValueArray(Values);
 		int32 RandomIndex = FMath::RandRange(0, Values.Num() - 1);
 		SelectedMontage = Values[RandomIndex];
-
-		UE_LOG(LogTemp, Warning, TEXT("[BossDemoCharacter] Selected Attack Montage Index: %d"), RandomIndex);
 	}
 	else
 	{
@@ -143,9 +141,6 @@ void ABossDemoCharacter::AttackHitCheck()
 		ActorsToIgnore,
 		OverlappedActors
 	);
-
-	// 디버그용 공격 범위 표시
-	DrawDebugSphere(GetWorld(), AttackCenter, AttackRadius, 12, FColor::Red, false, 2.0f);
 
 	if (bHit)
 	{

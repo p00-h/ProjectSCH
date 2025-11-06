@@ -54,7 +54,6 @@ void ABossAIController::BeginPlay()
 	{
 		BlackboardComponent->SetValueAsBool(TEXT("CanSeeTarget"), false);
 		BlackboardComponent->SetValueAsBool(TEXT("IsInvestigating"), false);
-		UE_LOG(LogTemp, Warning, TEXT("[BossAIController] Blackboard initialized successfully"));
 	}
 }
 
