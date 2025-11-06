@@ -3,11 +3,13 @@
 
 #include "Gimmick/ElectricPower.h"
 #include "Gimmick/Elevator.h"
+#include "Gimmick/JunctionBox.h"
 #include "Character/SCHCharacter.h"
 #include "Inventory/InventoryComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Kismet/GameplayStatics.h"
+
 
 AElectricPower::AElectricPower()
 {
@@ -70,4 +72,9 @@ void AElectricPower::HandleInteract()
 	{
 		ShowInteractUI(false);
 	}, 1.5f, false);
+
+	if (TargetJunctionBox)
+	{
+		TargetJunctionBox->SetPowered(true);
+	}
 }
