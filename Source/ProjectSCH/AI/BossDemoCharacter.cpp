@@ -335,5 +335,5 @@ void ABossDemoCharacter::Die()
 		}
 	}
 
-	SetLifeSpan(2.0f); // 2檬 第 力芭
+	SetLifeSpan(4.0f); // 2檬 第 力芭
 }
