@@ -39,6 +39,10 @@ public:
 	UInputAction* ToggleFireAction;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
 	UInputAction* InventoryAction;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
+	UInputAction* LowerAction; 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
+	UInputAction* ItemInterAction; 
 protected:
 	virtual void BeginPlay() override;
 };

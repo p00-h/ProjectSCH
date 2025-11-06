@@ -78,9 +78,6 @@ void ABaseItem::DestroyItem()
 
 void ABaseItem::OnPickup(ASCHCharacter* Picker)
 {
-	//AActor  
-	AActor* HitActor = Picker->ItemeTraceComponent->PerformLineTrace(false);
-	
 	DestroyItem();
 }
 
