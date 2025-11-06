@@ -2,6 +2,7 @@
 
 
 #include "Gimmick/Elevator.h"
+#include "Game/SCHGameInstance.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/PointLightComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -25,6 +26,21 @@ void AElevator::BeginPlay()
 
 	TextLight->SetLightColor(FLinearColor(1.0f, 0.1f, 0.0f));
 	InteractText->SetText(FText::FromString(TEXT("Power Off")));
+
+	if (USCHGameInstance* GI = Cast<USCHGameInstance>(UGameplayStatics::GetGameInstance(this)))
+	{
+		if (GI->bPowerActivated)
+		{
+			bActivated = true;
+			TextLight->SetLightColor(FLinearColor(0.0f, 1.0f, 0.3f));
+			InteractText->SetText(FText::FromString(TEXT("Press E to Use Elevator")));
+		}
+		else
+		{
+			TextLight->SetLightColor(FLinearColor(1.0f, 0.1f, 0.0f));
+			InteractText->SetText(FText::FromString(TEXT("Power Off")));
+		}
+	}
 }
 
 void AElevator::ActivateElevator()

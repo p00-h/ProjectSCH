@@ -22,5 +22,9 @@ private:
 	bool bPowered = false;
 
 public:
+	UPROPERTY(EditAnywhere, Category="Interaction")
+	class ARevolvingDoor* TargetRevolvingDoor;
+	
 	FORCEINLINE void SetPowered(bool bState) { bPowered = bState; }
+	void UpdateInteractText(const FString& NewText);
 };
