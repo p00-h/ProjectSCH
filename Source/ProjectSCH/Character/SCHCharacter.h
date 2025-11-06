@@ -5,6 +5,8 @@
 #include "Game/SCHGameInstance.h"
 #include "SCHCharacter.generated.h"
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnHealthChanged, float, NewHealth);
+
 class USpringArmComponent;
 class UCameraComponent;
 class UCapsuleComponent;
@@ -73,8 +75,11 @@ public:
 	UBulletTraceComponent* BulletTraceComponent;
 	UPROPERTY()
 	UItemeTraceComponent* ItemeTraceComponent;
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Inventory", meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Inventory", meta = (AllowPrivateAccess = "true"))
 	UInventoryComponent* InventoryComponent;
+
+	UFUNCTION()
+	void SetHidePlayerAndWeqponComp(bool bEnabled);
 
 	UFUNCTION(BlueprintImplementableEvent, Category = "Character|Stat")
 	void OnHealthChangedEvent(float NewHealth);
@@ -127,6 +132,10 @@ protected:
 	void ToggleFire(const FInputActionValue& Value);
 	UFUNCTION()
 	void ToggleInventory(const FInputActionValue& Value);
+	UFUNCTION()
+	void LowerPistol(const FInputActionValue& Value);
+	UFUNCTION()
+	void Interaction(const FInputActionValue& Value);
 public:
 	UFUNCTION()
 	void AddHealth(float Amount);
@@ -159,6 +168,8 @@ public:
 	int32 GetTotalAmmoCount() const;
 	UFUNCTION() 
 	bool GetIsEquipWeapon() const; 
+	UFUNCTION(BlueprintCallable)
+	UInventoryComponent* GetInventory() const;
 
 	UFUNCTION(BlueprintCallable) 
 	float SetHealth(float Amount);
@@ -210,6 +221,8 @@ public:
 	TObjectPtr<UAnimMontage> P_ReloadMontage;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
 	TObjectPtr<UAnimMontage> G_ReloadMontage;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
+	TObjectPtr<UAnimMontage> P_LowerMontage;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
 	USoundBase* EquipSFX = nullptr;
@@ -269,7 +282,6 @@ public:
 	float MaxPitch;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mouse")
 	float LowPitch;
-
 public:
 	//감쇠 업데이트 저장 
 	float RecoilPitch;

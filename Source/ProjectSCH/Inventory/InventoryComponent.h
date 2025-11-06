@@ -18,7 +18,7 @@ struct FInventorySlot
 
 	//ItemID�� ���� DataTable�� ���� 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Inventory Slot")
-	FName ItemID = {};
+	FName ItemID;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Inventory Slot")
 	int32 ItemCount = 0; 
 };
@@ -67,7 +67,7 @@ public:
 	//���� ���� �� ��ȯ 
 	UFUNCTION(BlueprintPure)
 	TArray<FInventorySlot> GetSnapshot() const;
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Anim|Gun")
 	TObjectPtr<UAnimMontage> P_RaiseMontage;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Anim|Gun")
 	UAnimMontage* G_RaiseMontage;
