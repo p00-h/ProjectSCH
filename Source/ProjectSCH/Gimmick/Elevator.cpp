@@ -33,7 +33,7 @@ void AElevator::BeginPlay()
 		{
 			bActivated = true;
 			TextLight->SetLightColor(FLinearColor(0.0f, 1.0f, 0.3f));
-			InteractText->SetText(FText::FromString(TEXT("Press E to Use Elevator")));
+			InteractText->SetText(FText::FromString(TEXT("Press E\n to Use Elevator")));
 		}
 		else
 		{
@@ -48,7 +48,7 @@ void AElevator::ActivateElevator()
 	bActivated = true;
 
 	TextLight->SetLightColor(FLinearColor(0.0f, 1.0f, 0.3f));
-	InteractText->SetText(FText::FromString(TEXT("Press E to Use Elevator")));
+	InteractText->SetText(FText::FromString(TEXT("Press E\n to Use Elevator")));
 
 	UE_LOG(LogTemp, Warning, TEXT("Elevator: Power Activated!"));
 }
