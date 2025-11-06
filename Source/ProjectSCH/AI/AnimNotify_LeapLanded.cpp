@@ -46,8 +46,6 @@ void UAnimNotify_LeapLanded::Notify(USkeletalMeshComponent* MeshComp, UAnimSeque
 			Boss->GetController(),
 			true
 		);
-
-		DrawDebugSphere(World, Boss->GetActorLocation(), Radius, 24, FColor::Red, false, 1.5f);
 	}
 
 	// 도약 쿨타임 재시작
