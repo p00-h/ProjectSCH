@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "Game/SCHGameInstance.h"
+#include "NiagaraSystem.h"
+#include "NiagaraFunctionLibrary.h"
 #include "SCHCharacter.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnHealthChanged, float, NewHealth);
@@ -315,6 +317,10 @@ public:
 	//Fire() - Completed TriggerEvnet 발생 시간 - UPdate 변수 
 	float LastFireTime; 
 	FTimerHandle AutoFireTimer;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FX")
+	UNiagaraSystem* HitBloodFX;
+	FHitResult ShotHit;
 	
 private:
 	float DefaultHalfHeight;
