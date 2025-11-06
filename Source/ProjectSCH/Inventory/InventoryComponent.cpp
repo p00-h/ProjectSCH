@@ -79,7 +79,7 @@ void UInventoryComponent::UseItem(int32 SlotIndex)
 		{
 			float heal = 30.0f; 
 			Player->AddHealth(heal);
-			GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("Health Item")));
+			GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("Current Health: %f"),heal,Player->GetHealth()));
 			if (Items[SlotIndex].ItemCount > 1)
 			{
 				Items[SlotIndex].ItemCount--;
