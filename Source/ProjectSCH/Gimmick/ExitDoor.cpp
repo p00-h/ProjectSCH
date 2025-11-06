@@ -4,6 +4,7 @@
 #include "Gimmick/ExitDoor.h"
 #include "Kismet/GameplayStatics.h"
 #include "Character/SCHCharacter.h"
+#include "Controller/SCHPlayerController.h"
 #include "Game/SCHGameInstance.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -98,17 +99,28 @@ void AExitDoor::HandleInteract()
 		return;
 	}
 	
+	// 기존처럼 현재 레벨명으로 선택지 구성
 	AvailableFloors.Empty();
 	const FString LevelName = CurrentLevelName.ToString();
-
 	if (LevelName.Contains("FirstFloor"))
 		AvailableFloors = { TEXT("SecondFloor"), TEXT("Basement") };
 	else if (LevelName.Contains("SecondFloor"))
 		AvailableFloors = { TEXT("FirstFloor") };
 	else if (LevelName.Contains("Basement"))
 		AvailableFloors = { TEXT("FirstFloor") };
+	
 
-	UpdateFloorSelectionText();
+	// UI 열기
+	if (auto* PC = Cast<ASCHPlayerController>(UGameplayStatics::GetPlayerController(this,0)))
+	{
+		PC->ShowFloorSelector(AvailableFloors, CurrentSelectionIndex,
+			ASCHPlayerController::FFloorConfirm::CreateWeakLambda(this, [this](int32 ChosenIndex)
+			{
+				CurrentSelectionIndex = ChosenIndex;
+				ConfirmFloorSelection(); // 기존 함수 그대로
+			})
+		);
+	}
 }
 
 void AExitDoor::HandleMoveUp()
@@ -121,7 +133,10 @@ void AExitDoor::HandleMoveUp()
 	else
 		return;
 
-	ConfirmFloorSelection();
+	if (auto* PC = Cast<ASCHPlayerController>(UGameplayStatics::GetPlayerController(this,0)))
+		PC->MoveFloorSelectorIndex(CurrentSelectionIndex);
+	
+	//ConfirmFloorSelection();
 }
 
 void AExitDoor::HandleMoveDown()
@@ -136,7 +151,10 @@ void AExitDoor::HandleMoveDown()
 	else
 		return;
 
-	ConfirmFloorSelection();
+	if (auto* PC = Cast<ASCHPlayerController>(UGameplayStatics::GetPlayerController(this,0)))
+		PC->MoveFloorSelectorIndex(CurrentSelectionIndex);
+
+	//ConfirmFloorSelection();
 }
 
 void AExitDoor::ConfirmFloorSelection()

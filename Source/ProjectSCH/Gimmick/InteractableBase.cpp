@@ -5,6 +5,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
+#include "Controller/SCHPlayerController.h"
 
 AInteractableBase::AInteractableBase()
 {
@@ -189,4 +190,22 @@ void AInteractableBase::OnDownPressed()
 {
 	if (!bPlayerInRange || !CachedController) return;
 	HandleMoveDown();
+}
+
+void AInteractableBase::ShowMsg(const FString& S)
+{
+	if (auto* PC = Cast<ASCHPlayerController>(UGameplayStatics::GetPlayerController(this,0)))
+		PC->ShowPrompt(FText::FromString(S));
+}
+
+void AInteractableBase::UpdateMsg(const FString& S)
+{
+	if (auto* PC = Cast<ASCHPlayerController>(UGameplayStatics::GetPlayerController(this,0)))
+		PC->UpdatePrompt(FText::FromString(S));
+}
+
+void AInteractableBase::HideMsg()
+{
+	if (auto* PC = Cast<ASCHPlayerController>(UGameplayStatics::GetPlayerController(this,0)))
+		PC->HidePrompt();
 }
