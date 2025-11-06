@@ -4,26 +4,17 @@
 #include "Controller/SCHPlayerController.h"
 #include "Kismet/GameplayStatics.h"
 
+APaperInteraction_Item::APaperInteraction_Item()
+{
+	ItemID = "Paper";
+}
 void APaperInteraction_Item::OnPickup(ASCHCharacter* Picker)
 {
 	if (!Picker) return; 
-	if (ASCHPlayerController* PC = Cast<ASCHPlayerController>(Picker->GetController()))
-	{
-		Toggle(PC);
-	}
 }
 
 void APaperInteraction_Item::BeginPlay()
-{
-	if (InteractionActor)
-	{
-		InteractionWidget = CreateWidget<UUserWidget>(GetWorld(), InteractionActor);
-		if (InteractionWidget)
-		{
-			InteractionWidget->AddToViewport();
-			InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
-		}
-	}
+{	
 }
 
 void APaperInteraction_Item::Interaction(ASCHCharacter* Character)
@@ -38,8 +29,7 @@ void APaperInteraction_Item::Toggle(class ASCHPlayerController* PC)
 void APaperInteraction_Item::Open(ASCHPlayerController* PC)
 {
 	if (!IsOpen)
-	{
-		if (InteractionWidget)
+	{ 
 		{
 			GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Blue, FString::Printf(TEXT("InteractionWidget !!")));
 		}
@@ -81,4 +71,10 @@ void APaperInteraction_Item::Close(ASCHPlayerController* PC)
 		PC->bShowMouseCursor = false; 
 	}
 	IsOpen = false; 
+
+	if (bSpawnedByInventory)
+	{
+		if (HasAuthority()) Destroy();
+		else SetLifeSpan(0.01f);
+	}
 }

@@ -23,7 +23,12 @@ struct PROJECTSCH_API FPlayerSnapshot {
     TArray<int32> TotalAmmoBox;
     UPROPERTY(EditAnywhere, BlueprintReadWrite)
     bool bWeaponVisible = false; 
-
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) 
+    float FireFlashIntensity = 0.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) 
+    bool bFireFlashVisible = false;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) 
+    FLinearColor FireFlashColor = FLinearColor::White;
     UPROPERTY(EditAnywhere, BlueprintReadWrite)
     TArray<FInventorySlot> Inv;
 };

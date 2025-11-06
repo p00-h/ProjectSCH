@@ -6,6 +6,7 @@
 #include "LineTrace/ItemeTraceComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "ItemData/ItemData.h"
 
 UInventoryComponent::UInventoryComponent()
 {
@@ -78,7 +79,7 @@ void UInventoryComponent::UseItem(int32 SlotIndex)
 		{
 			float heal = 30.0f; 
 			Player->AddHealth(heal);
-			GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("Health Item")));
+			GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("Current Health: %f"),heal,Player->GetHealth()));
 			if (Items[SlotIndex].ItemCount > 1)
 			{
 				Items[SlotIndex].ItemCount--;
@@ -179,8 +180,6 @@ void UInventoryComponent::UseItem(int32 SlotIndex)
 			}
 			OnInventoryUpdated.Broadcast();
 		}
-		
-		
 	}
 }
 
@@ -218,6 +217,5 @@ bool UInventoryComponent::RemoveItem(FName ItemID)
 			return true;
 		}
 	}
-
 	return false;
 }

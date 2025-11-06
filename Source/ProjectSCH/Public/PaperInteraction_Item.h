@@ -30,11 +30,13 @@ public:
 
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "PaperUI")
-	TSubclassOf<UUserWidget> InteractionActor;
+	TSubclassOf<UUserWidget> InteractionActor = nullptr;
 	UPROPERTY()
 	UUserWidget* InteractionWidget = nullptr;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "PaperUI")
 	USoundBase* OpenPaperSound; 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "PaperUI")
 	USoundBase* ClosePaperSound;
+
+	bool bSpawnedByInventory = false;
 };

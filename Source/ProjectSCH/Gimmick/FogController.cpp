@@ -111,13 +111,15 @@ void AFogController::CreateOrAdoptFog()
 
     if (UExponentialHeightFogComponent* FogComp = FogActor->GetComponent())
     {
-        FogComp->SetVolumetricFog(true);
-        FogComp->SetFogDensity(0.5f);
+        FogComp->SetFogInscatteringColor(FLinearColor(0.05f, 0.1f, 0.2f));
+        FogComp->SetVolumetricFogAlbedo(FLinearColor(0.08f, 0.12f, 0.2f).ToFColor(true));
         FogComp->SetStartDistance(50.0f);
-        FogComp->SetFogInscatteringColor(FLinearColor(0.25f, 0.28f, 0.30f));
-        FogComp->SetVolumetricFogExtinctionScale(4.5f);
-        FogComp->SetVolumetricFogScatteringDistribution(-0.1f);
-        FogComp->SetVolumetricFogAlbedo(FLinearColor(0.70f, 0.70f, 0.75f).ToFColor(true));
+        FogComp->SetFogDensity(0.8f);
+        FogComp->SetFogHeightFalloff(0.3f);
+        FogComp->SetVolumetricFog(true);
+        FogComp->SetVolumetricFogScatteringDistribution(0.0f); 
+        FogComp->SetVolumetricFogExtinctionScale(1.2f);
+        FogComp->SetVolumetricFogDistance(4000.0f);
         FogComp->MarkRenderStateDirty();
     }
 }
