@@ -24,6 +24,10 @@ protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
+public:
+	UFUNCTION(BlueprintCallable, Category="Fog")
+	void RebindPlayer(class ASCHCharacter* NewPlayer);
+	
 private:
 	UPROPERTY()
 	ASCHCharacter* Player = nullptr;
@@ -40,7 +44,9 @@ private:
 	UPROPERTY()
 	UNiagaraComponent* DustInstance = nullptr;
 
-	void CreateHorrorFog();
-	void SpawnDustFX();
+	void CreateOrAdoptFog();
+	void SpawnOrReattachDust();
 	void UpdateFogDensity(float DeltaTime);
+
+	void RebindIfNeeded();
 };

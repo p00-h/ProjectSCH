@@ -81,8 +81,11 @@ public:
 	UBulletTraceComponent* BulletTraceComponent;
 	UPROPERTY()
 	UItemeTraceComponent* ItemeTraceComponent;
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Inventory", meta = (AllowPrivateAccess = "true"))
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Inventory", meta = (AllowPrivateAccess = "true"))
 	UInventoryComponent* InventoryComponent;
+
+	UFUNCTION()
+	void SetHidePlayerAndWeqponComp(bool bEnabled);
 
 	UFUNCTION(BlueprintImplementableEvent, Category = "Character|Stat")
 	void OnHealthChangedEvent(float NewHealth);
@@ -101,6 +104,7 @@ protected:
 	
 	// 데미지 피격 - TakeDamage()
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,class AController* EventInstigator, class AActor* DamageCauser) override;
+	UFUNCTION(BlueprintCallable)
 	void OnTakeDamage(); 
 
 	UFUNCTION()
@@ -123,7 +127,7 @@ protected:
 	void PickUp(const FInputActionValue& Value);
 	UFUNCTION()
 	void Fire();
-	UFUNCTION()
+	UFUNCTION(BlueprintCallable)
 	void FireStart(const FInputActionValue& Value);
 	UFUNCTION()
 	void FireStop(const FInputActionValue& Value);
@@ -135,6 +139,10 @@ protected:
 	void ToggleFire(const FInputActionValue& Value);
 	UFUNCTION()
 	void ToggleInventory(const FInputActionValue& Value);
+	UFUNCTION()
+	void LowerPistol(const FInputActionValue& Value);
+	UFUNCTION()
+	void Interaction(const FInputActionValue& Value);
 public:
 	UFUNCTION()
 	void AddHealth(float Amount);
@@ -176,6 +184,8 @@ public:
 	int32 GetTotalAmmoCount() const;
 	UFUNCTION() 
 	bool GetIsEquipWeapon() const; 
+	UFUNCTION(BlueprintCallable)
+	UInventoryComponent* GetInventory() const;
 
 	UFUNCTION(BlueprintCallable) 
 	float SetHealth(float Amount);
@@ -192,6 +202,7 @@ public:
 			
 	UPROPERTY(BlueprintAssignable, Category = "Character|Stat")
 	FOnHealthChanged OnHealthChanged;
+
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
 	float Health;
@@ -229,6 +240,8 @@ public:
 	TObjectPtr<UAnimMontage> P_ReloadMontage;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
 	TObjectPtr<UAnimMontage> G_ReloadMontage;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
+	TObjectPtr<UAnimMontage> P_LowerMontage;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
 	USoundBase* EquipSFX = nullptr;
@@ -255,8 +268,16 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
 	bool bEndStateOn; // 깜빡이 완료 후 최종 상태
 
+public:
 	// Item
 	ABaseItem* NearByItem;
+	// Inventory 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory")
+	bool InventoryLocked = false;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory")
+	bool bUIOpen = false; 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory")
+	bool IsFire = false; 
 	// Zoom
 	float DefaultFOV;
 	float ZoomFOV;
@@ -280,7 +301,6 @@ public:
 	float MaxPitch;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mouse")
 	float LowPitch;
-
 public:
 	//감쇠 업데이트 저장 
 	float RecoilPitch;
