@@ -921,6 +921,8 @@ void ASCHCharacter::SetHidePlayerAndWeqponComp(bool bEnabled)
 
 	MAG_C->SetVisibility(bEnabled);
 	MAG_C->SetCastShadow(bEnabled); // 그림자
+
+	FireFlash->SetVisibility(bEnabled);
 }
 
 void ASCHCharacter::Zoom(const FInputActionValue& Value)
@@ -941,6 +943,7 @@ void ASCHCharacter::Zoom(const FInputActionValue& Value)
 void ASCHCharacter::AddHealth(float Amount)
 {
 	float CurrentHealth = Health; 
+	GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("Current Health: %f"), CurrentHealth));
 	Health = FMath::Clamp(Health + Amount, 0.0f, MaxHealth);
 	OnHealthChanged.Broadcast(Health);
 	OnHealthChangedEvent(Health);
