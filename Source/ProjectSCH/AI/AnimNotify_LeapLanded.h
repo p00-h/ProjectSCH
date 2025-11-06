@@ -14,4 +14,6 @@ class PROJECTSCH_API UAnimNotify_LeapLanded : public UAnimNotify
 {
 	GENERATED_BODY()
 	
+public:
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation) override;
 };

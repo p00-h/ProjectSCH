@@ -45,16 +45,39 @@ void ABossDemoCharacter::SetMovementSpeed(float NewSpeed)
 void ABossDemoCharacter::Attack()
 {
 	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
-	if (AnimInstance && AttackMontage)
-	{
-		AnimInstance->Montage_Play(AttackMontage, 1.5f); // 몽타주 재생
 
-		// 몽타주 종료 이벤트에 함수 바인딩
+	if (!AnimInstance)
+	{
+		OnAttackFinished.Broadcast();
+		return;
+	}
+
+	UAnimMontage* SelectedMontage = nullptr;
+
+	// 여러 공격 모션 중 랜덤 선택
+	if (AttackMontages.Num() > 0)
+	{
+		TArray<UAnimMontage*> Values;
+		AttackMontages.GenerateValueArray(Values);
+		int32 RandomIndex = FMath::RandRange(0, Values.Num() - 1);
+		SelectedMontage = Values[RandomIndex];
+
+		UE_LOG(LogTemp, Warning, TEXT("[BossDemoCharacter] Selected Attack Montage Index: %d"), RandomIndex);
+	}
+	else
+	{
+		SelectedMontage = AttackMontage;
+	}
+
+	if (SelectedMontage)
+	{
+		AnimInstance->Montage_Play(SelectedMontage, 1.5f);
+
 		FOnMontageEnded MontageEndedDelegate;
 		MontageEndedDelegate.BindUObject(this, &ABossDemoCharacter::OnMontageEnded);
-		AnimInstance->Montage_SetEndDelegate(MontageEndedDelegate, AttackMontage);
+		AnimInstance->Montage_SetEndDelegate(MontageEndedDelegate, SelectedMontage);
 
-		UE_LOG(LogTemp, Log, TEXT("[BossDemoCharacter] Attack Started"));
+		UE_LOG(LogTemp, Log, TEXT("[BossDemoCharacter] Attack Started: %s"), *SelectedMontage->GetName());
 	}
 	else
 	{
@@ -148,6 +171,30 @@ void ABossDemoCharacter::AttackHitCheck()
 	}
 }
 
+void ABossDemoCharacter::LockMovement()
+{
+	if (AAIController* AI = Cast<AAIController>(GetController()))
+		AI->StopMovement();
+
+	if (UCharacterMovementComponent* Move = GetCharacterMovement())
+	{
+		Move->StopMovementImmediately();
+		Move->DisableMovement(); // 또는 Move->SetMovementMode(MOVE_None);
+	}
+
+	bMovementLocked = true;
+}
+
+void ABossDemoCharacter::UnlockMovement()
+{
+	if (UCharacterMovementComponent* Move = GetCharacterMovement())
+	{
+		Move->SetMovementMode(MOVE_Walking);
+	}
+
+	bMovementLocked = false;
+}
+
 void ABossDemoCharacter::PlayTakeDamage()
 {
 
@@ -178,33 +225,21 @@ void ABossDemoCharacter::PlayTakeDamage()
 
 	bIsTakeDamage = true;
 
+	LockMovement(); // 움직임 정지
+
 	// 몽타주 먼저 재생 : 즉각 피격 반응 (반응성 개선)
 	AnimInstance->OnMontageEnded.RemoveDynamic(this, &ABossDemoCharacter::OnTakeDamageMontageEnded); // 기존 바인딩 해제 (중복 방지)
 	AnimInstance->OnMontageEnded.AddDynamic(this, &ABossDemoCharacter::OnTakeDamageMontageEnded);
 	AnimInstance->Montage_Play(SelectedMontage, 1.25f);
 
-	// 피격 중 이동 중지
+	// AI 로직 일시정지 (반응 끊김 방지)
 	if (AAIController* AICon = Cast<AAIController>(GetController()))
 	{
-		AICon->StopMovement();
-	}
-
-	// 약간의 지연 후 AI 로직 일시정지 (반응 끊김 방지)
-	FTimerHandle PauseHandle;
-	GetWorldTimerManager().SetTimer(
-		PauseHandle, 
-		[this]()
+		if (UBehaviorTreeComponent* BT = Cast<UBehaviorTreeComponent>(AICon->GetBrainComponent()))
 		{
-			if (AAIController* AICon = Cast<AAIController>(GetController()))
-			{
-				if (UBehaviorTreeComponent* BT = Cast<UBehaviorTreeComponent>(AICon->GetBrainComponent()))
-				{
-					BT->PauseLogic(TEXT("Take Damage Reaction")); // AI 로직 일시정지
-				}
-			}
-		}, 
-		0.03f, 
-		false);
+			BT->PauseLogic(TEXT("Take Damage Reaction")); // AI 로직 일시정지
+		}
+	}
 }
 
 void ABossDemoCharacter::OnTakeDamageMontageEnded(UAnimMontage* Montage, bool bInterrupted)
@@ -214,12 +249,6 @@ void ABossDemoCharacter::OnTakeDamageMontageEnded(UAnimMontage* Montage, bool bI
 	// 이동 재개 (Behavior Tree가 자동으로 다시 실행됨)
 	if (AAIController* AICon = Cast<AAIController>(GetController()))
 	{
-		// MoveTo 태스크나 Patrol이 다시 작동할 수 있게 활성화
-		if (UCharacterMovementComponent* MoveComponent = GetCharacterMovement())
-		{
-			MoveComponent->SetMovementMode(MOVE_Walking);  // 이동 가능
-		}
-
 		if (UBehaviorTreeComponent* BehaviorTreeComponent = Cast<UBehaviorTreeComponent>(AICon->GetBrainComponent()))
 		{
 			BehaviorTreeComponent->ResumeLogic(TEXT("Recovered from Hit")); // 피격 중 정지된 트리 재개

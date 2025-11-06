@@ -18,6 +18,13 @@ public:
 	// Sets default values for this character's properties
 	ABossDemoCharacter();
 
+    // 이동 잠금 플래그
+    bool bMovementLocked = false;
+
+    // 움직임 잠금/해제 
+    void LockMovement();
+    void UnlockMovement();
+
     UPROPERTY(EditAnywhere, Category = "AI")
     float WalkSpeed = 300.0f; // 걷기 속도
     
@@ -67,6 +74,9 @@ public:
     // 전투
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat")
     UAnimMontage* AttackMontage; // 공격 애니메이션 몽타주
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
+    TMap<FName, UAnimMontage*> AttackMontages; // 공격 애니메이션 몽타주 목록
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
     UAnimMontage* DeathMontage; // 죽음 애니메이션 몽타주
