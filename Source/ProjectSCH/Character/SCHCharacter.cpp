@@ -18,6 +18,8 @@
 #include "Kismet/GameplayStatics.h"
 #include "Public/FireModes.h"
 #include "Item/Public/PotionItem.h"
+#include "Components/PointLightComponent.h"
+#include "Components/AudioComponent.h"
 
 ASCHCharacter::ASCHCharacter()
 {
@@ -48,6 +50,10 @@ ASCHCharacter::ASCHCharacter()
 	PistolLightMesh->SetVisibility(false);
 	PistolLightMesh->SetCastShadow(false); // 그림자
 
+	FireFlash = CreateDefaultSubobject<UPointLightComponent>(TEXT("FireFlash"));
+	FireFlash->SetupAttachment(EquipWeaponMesh);
+	FireFlash->SetVisibility(false);
+
 	HandLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("HandLight"));
 	HandLight->SetupAttachment(EquipWeaponMesh, TEXT("PistolLight"));
 	HandLight->SetVisibility(false);
@@ -61,6 +67,10 @@ ASCHCharacter::ASCHCharacter()
 	MAG_C->SetupAttachment(EquipWeaponMesh, TEXT("MAG_C"));
 	MAG_C->SetVisibility(false);
 	MAG_C->SetCastShadow(false); // 그림자
+
+	LowHeartAudioComp = CreateDefaultSubobject<UAudioComponent>(TEXT("LowHeartAudioComp"));
+	LowHeartAudioComp->SetupAttachment(RootComponent);
+	LowHeartAudioComp->bAutoActivate = false;
 
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = true;
@@ -131,7 +141,7 @@ ASCHCharacter::ASCHCharacter()
 void ASCHCharacter::BeginPlay()
 {
 	Super::BeginPlay();
-	
+
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	GetCapsuleComponent()->SetCollisionResponseToChannel(
 		//Collision Profile -> Item Channel에 대해 Overlap  
@@ -177,6 +187,20 @@ void ASCHCharacter::BeginPlay()
 			MainHUDWidget = CreateWidget<UUserWidget>(PlayerController, MainHUDWidgetClass);
 			MainHUDWidget->AddToViewport();
 		}
+	}
+
+	if (LowHeartSound)
+	{
+		LowHeartAudioComp = UGameplayStatics::SpawnSoundAttached(
+			LowHeartSound,
+			GetRootComponent(),
+			NAME_None,
+			FVector::ZeroVector,
+			EAttachLocation::KeepRelativeOffset,
+			true
+		);
+
+		LowHeartAudioComp->Stop();
 	}
 }
 void ASCHCharacter::Tick(float DeltaTime)
@@ -437,6 +461,10 @@ void ASCHCharacter::PickUp(const FInputActionValue& Value)
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
 
 	if (!IsValid(NearByItem) || LookItem != NearByItem) return; 
+	if (ItemPickupSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, ItemPickupSound, GetActorLocation());
+	}
 	//아이템 -> 인벤토리 
 	if (InventoryComponent)
 	{
@@ -468,6 +496,7 @@ void ASCHCharacter::FireStart(const FInputActionValue& Value)
 		const float interval = 60.0f / FMath::Max(1.0f, SingleFireRPM);
 		if (NowTime - LastFireTime >= interval)
 		{
+			OnFireStarted.Broadcast();
 			Fire();
 			LastFireTime = NowTime;
 		}
@@ -478,6 +507,7 @@ void ASCHCharacter::FireStart(const FInputActionValue& Value)
 		const float interval = 60.f / FMath::Max(1.0f, AutoFireRPM);
 		if (!GetWorldTimerManager().IsTimerActive(AutoFireTimer))
 		{
+			OnFireStarted.Broadcast();
 			Fire();
 			GetWorldTimerManager().SetTimer(AutoFireTimer, this, &ASCHCharacter::Fire, interval, true);
 		}
@@ -486,6 +516,7 @@ void ASCHCharacter::FireStart(const FInputActionValue& Value)
 void ASCHCharacter::FireStop(const FInputActionValue& Value)
 {
 	GetWorldTimerManager().ClearTimer(AutoFireTimer);
+	OnFireStopped.Broadcast();
 }
 void ASCHCharacter::Fire()
 {
@@ -504,6 +535,7 @@ void ASCHCharacter::Fire()
 			if (CurrentAmmoCount == 0) {
 				GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Green, FString::Printf(TEXT("No Ammo")));
 				GetWorldTimerManager().ClearTimer(AutoFireTimer);
+				OnFireStopped.Broadcast();
 				return;
 			}
 			else
@@ -516,8 +548,21 @@ void ASCHCharacter::Fire()
 					PC->AddYawInput(KickYaw * RecoilMult);
 					AnimArmInstance->Montage_Play(G_ShotMontage);
 					AnimGunInstance->Montage_Play(P_ShotMontage);
+
+					if (FireFlash)
+					{
+						FireFlash->SetVisibility(true);
+
+						GetWorldTimerManager().SetTimer(
+							MuzzleLightTimer,
+							[this]() { FireFlash->SetVisibility(false); },
+							0.03f,
+							false
+						);
+					}
 					OnTakeDamage();
 					CurrentAmmoCount--;
+					OnAmmoChanged.Broadcast(CurrentAmmoCount);
 				}
 			}
 		}
@@ -693,6 +738,22 @@ float ASCHCharacter::GetMaxStamina() const
 	return MaxStamina;
 }
 
+void ASCHCharacter::PlayHeartSound()
+{
+	if (LowHeartAudioComp && !LowHeartAudioComp->IsPlaying())
+	{
+		LowHeartAudioComp->Play();
+	}
+}
+
+void ASCHCharacter::StopHeartSound()
+{
+	if (LowHeartAudioComp && LowHeartAudioComp->IsPlaying())
+	{
+		LowHeartAudioComp->Stop();
+	}
+}
+
 TArray<FInventorySlot> ASCHCharacter::GetInventorySnapshot()
 {
 	if (UInventoryComponent* Inv = FindComponentByClass<UInventoryComponent>())
@@ -794,6 +855,15 @@ float ASCHCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEv
 	// 체력 감소
 	Health -= DamageAmount;
 	Health = FMath::Clamp(Health, 0.0f, MaxHealth);
+
+	if (Health <= MaxHealth * 0.3f)
+	{
+		PlayHeartSound();
+	}
+	else
+	{
+		StopHeartSound();
+	}
 
 	OnHealthChanged.Broadcast(Health);
 	OnHealthChangedEvent(Health);

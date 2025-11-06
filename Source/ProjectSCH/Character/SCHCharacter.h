@@ -21,12 +21,31 @@ class ABaseItem;
 class UItemeTraceComponent;
 class AAmmoBoxItem;
 class UInventoryComponent;
+class UPointLightComponent;
+class UAudioComponent;
 enum class EFireMode : uint8;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnFireStarted);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnFireStopped);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnAmmoChanged, int32, NewAmmo);
 
 UCLASS()
 class PROJECTSCH_API ASCHCharacter : public ACharacter
 {
 	GENERATED_BODY()
+
+protected:
+	UPROPERTY(BlueprintAssignable, Category="Weapon")
+	FOnFireStarted OnFireStarted;
+
+	UPROPERTY(BlueprintAssignable, Category="Weapon")
+	FOnFireStopped OnFireStopped;
+
+	UPROPERTY(BlueprintAssignable, Category="Weapon")
+	FOnAmmoChanged OnAmmoChanged;
+
+	UFUNCTION(BlueprintPure, Category="Weapon")
+	int32 GetCurrentAmmo() const { return CurrentAmmoCount; }
 
 public:
 	ASCHCharacter();
@@ -54,6 +73,8 @@ public:
 	UStaticMeshComponent* MAG_C;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HandLight")
 	USpotLightComponent* HandLight;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FireFlash")
+	UPointLightComponent* FireFlash;
 	UPROPERTY()
 	UBulletTraceComponent* BulletTraceComponent;
 	UPROPERTY()
@@ -71,6 +92,7 @@ protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+	FTimerHandle MuzzleLightTimer;
 
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	UUserWidget* MainHUDWidget;
@@ -117,6 +139,15 @@ public:
 	UFUNCTION()
 	void AddStamina(float Amount);
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sound")
+	USoundBase* LowHeartSound; //사운드 변수
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Sound")
+	UAudioComponent* LowHeartAudioComp; //사운드 컴포넌트 변수
+
+	void PlayHeartSound();
+	void StopHeartSound();
+
 	bool bWalk; 
 	bool bSprint; 
 	//Level 전환 시 인벤토리 복원을 위해 통째로 반환 
@@ -150,6 +181,9 @@ public:
 	float SetStamina(float Amount);
 	UFUNCTION(BlueprintCallable)
 	void SetCurrAmmo(int32 Ammo);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
+	USoundBase* ItemPickupSound;
 
 	UFUNCTION(BlueprintCallable, Category="Weapon")
 	USkeletalMesh* GetEquippedWeaponMesh() const; 

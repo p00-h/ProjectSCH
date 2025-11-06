@@ -114,6 +114,7 @@ void UInventoryComponent::UseItem(int32 SlotIndex)
 				Player->MAG->SetVisibility(true);
 				Player->MAG_C->SetVisibility(true);
 				Player->HandLight->SetVisibility(true);
+				Player->FireFlash->SetVisibility(false);
 			}
 			UAnimInstance* AnimInstance = Player->EquipWeaponMesh->GetAnimInstance();
 			UAnimInstance* PickUpWeapon = Player->SkeletalComp->GetAnimInstance();
