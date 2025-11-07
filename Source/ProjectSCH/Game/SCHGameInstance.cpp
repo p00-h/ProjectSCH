@@ -13,7 +13,6 @@ void USCHGameInstance::SaveFromCharacter(ASCHCharacter* Character)
 	if (!Character) return; 
 
 	Saved.Health = Character->GetHealth(); 
-	Saved.Stamina = Character->GetStamina(); 
 	Saved.Inv = Character->GetInventorySnapshot();
 	Saved.CurrentAmmo = Character->GetCurrAmmo(); 
 	Saved.TotalAmmoBox = Character->TotalAmmoBox;
@@ -57,7 +56,6 @@ void USCHGameInstance::LoadIntoCharacter(ASCHCharacter* Character)
 	if (!Character || !bHasSaved) return; 
 
 	Character->SetHealth(Saved.Health);
-	Character->SetStamina(Saved.Stamina);
 
 	if (!Saved.EquippedWeaponMesh.IsNull() && Character->EquipWeaponMesh)
 	{
