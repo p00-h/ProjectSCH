@@ -177,3 +177,13 @@ bool UInventoryComponent::RemoveItem(FName ItemID)
 	}
 	return false;
 }
+
+void UInventoryComponent::ClearInventory()
+{
+	for (auto& item : Items)
+	{
+		item.ItemID = NAME_None;
+		item.ItemCount = 0; 
+	}
+	OnInventoryUpdated.Broadcast();
+}

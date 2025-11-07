@@ -952,6 +952,9 @@ float ASCHCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEv
 	{
 		UE_LOG(LogTemp, Error, TEXT("[SCHCharacter] Player Died!"));
 		// 사망 로직 추후 추가 요망
+		InventoryComponent->ClearInventory(); 
+		SetHealth(MaxHealth);
+		SetHidePlayerAndWeqponComp(false);
 	}
 
 	return DamageAmount;
