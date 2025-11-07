@@ -20,4 +20,5 @@ public:
 
 	UFUNCTION(BlueprintImplementableEvent, Category="FloorSelector")
 	void OnMoveIndex(int32 NewIndex);
+	
 };

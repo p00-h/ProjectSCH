@@ -195,13 +195,13 @@ void AInteractableBase::OnDownPressed()
 void AInteractableBase::ShowMsg(const FString& S)
 {
 	if (auto* PC = Cast<ASCHPlayerController>(UGameplayStatics::GetPlayerController(this,0)))
-		PC->ShowPrompt(FText::FromString(S));
+		PC->ShowPrompt(S);
 }
 
 void AInteractableBase::UpdateMsg(const FString& S)
 {
 	if (auto* PC = Cast<ASCHPlayerController>(UGameplayStatics::GetPlayerController(this,0)))
-		PC->UpdatePrompt(FText::FromString(S));
+		PC->UpdatePrompt(S);
 }
 
 void AInteractableBase::HideMsg()

@@ -2,6 +2,7 @@
 
 
 #include "Gimmick/ExitDoor.h"
+#include "CoreMinimal.h"
 #include "Kismet/GameplayStatics.h"
 #include "Character/SCHCharacter.h"
 #include "Controller/SCHPlayerController.h"
@@ -63,7 +64,7 @@ void AExitDoor::HandleInteract()
 		CachedController->SetIgnoreLookInput(true);
 	}
 
-	if (CurrentLevelName.ToString().Contains("Basic"))
+	/*if (CurrentLevelName.ToString().Contains("Basic"))
 	{
 		APlayerController* PlayerController = UGameplayStatics::GetPlayerController(this, 0);
 		if (IsValid(PlayerController) && IsValid(PlayerController->PlayerCameraManager))
@@ -97,29 +98,83 @@ void AExitDoor::HandleInteract()
 		}, 1.5f, false);
 
 		return;
-	}
+	}*/
 	
 	// 기존처럼 현재 레벨명으로 선택지 구성
 	AvailableFloors.Empty();
 	const FString LevelName = CurrentLevelName.ToString();
+	
 	if (LevelName.Contains("FirstFloor"))
 		AvailableFloors = { TEXT("SecondFloor"), TEXT("Basement") };
 	else if (LevelName.Contains("SecondFloor"))
 		AvailableFloors = { TEXT("FirstFloor") };
 	else if (LevelName.Contains("Basement"))
 		AvailableFloors = { TEXT("FirstFloor") };
-	
+	else if (LevelName.Contains("Basic"))
+		AvailableFloors = { TEXT("SecondFloor") };
 
-	// UI 열기
+	if (AvailableFloors.IsEmpty())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ExitDoor: AvailableFloors is empty"));
+		RestorePlayerControl();                 
+		return;
+	}
+
 	if (auto* PC = Cast<ASCHPlayerController>(UGameplayStatics::GetPlayerController(this,0)))
 	{
-		PC->ShowFloorSelector(AvailableFloors, CurrentSelectionIndex,
-			ASCHPlayerController::FFloorConfirm::CreateWeakLambda(this, [this](int32 ChosenIndex)
+		// 닫힘 시 항상 복구
+		PC->OnSelectorClosed.AddWeakLambda(this, [this]()
+		{
+			bIsInteracting = false;
+			RestorePlayerControl();
+		});
+
+		// 확정 시 처리
+		PC->OnSelectorConfirm.Unbind();
+		PC->OnSelectorConfirm.BindWeakLambda(this, [this](int32 Chosen)
+		{
+			CurrentSelectionIndex = Chosen;
+			ConfirmFloorSelection();
+		});
+
+		// 선택창 열기
+		PC->ShowFloorSelector(AvailableFloors, CurrentSelectionIndex);
+
+		FTimerHandle Safety;
+		GetWorld()->GetTimerManager().SetTimer(Safety, [this, PC]()
+		{
+			if (!IsValid(PC) || PC->GetHUD() == nullptr)
 			{
-				CurrentSelectionIndex = ChosenIndex;
-				ConfirmFloorSelection(); // 기존 함수 그대로
-			})
-		);
+				bIsInteracting = false;
+				RestorePlayerControl();
+			}
+		}, 0.1f, false);
+	}
+	else
+	{
+		RestorePlayerControl();
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("[ExitDoor] Level: %s"), *CurrentLevelName.ToString());
+	UE_LOG(LogTemp, Warning, TEXT("[ExitDoor] AvailableFloors: %d"), AvailableFloors.Num());
+	for (auto& F : AvailableFloors)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("  - %s"), *F);
+	}
+}
+
+void AExitDoor::RestorePlayerControl()
+{
+	if (CachedController)
+	{
+		CachedController->SetIgnoreMoveInput(false);
+		CachedController->SetIgnoreLookInput(false);
+	}
+	if (CachedCharacter)
+	{
+		CachedCharacter->EnableInput(CachedController);
+		if (auto* Move = CachedCharacter->GetCharacterMovement())
+			Move->SetMovementMode(MOVE_Walking);
 	}
 }
 
@@ -202,19 +257,19 @@ void AExitDoor::UpdateFloorSelectionText()
 {
 	if (!IsValid(InteractText)) return;
 
-	FString DisplayText;
+	FString OptionsText;
 	const FString LevelName = CurrentLevelName.ToString();
 
 	if (LevelName.Contains("SecondFloor"))
-		DisplayText = TEXT("S: 1F");
+		OptionsText = TEXT("S: 1F");
 	else if (LevelName.Contains("FirstFloor"))
-		DisplayText = TEXT("W: 2F\nS: B1");
+		OptionsText = TEXT("W: 2F\nS: B1");
 	else if (LevelName.Contains("Basement"))
-		DisplayText = TEXT("W: 1F");
+		OptionsText = TEXT("W: 1F");
 	else if (LevelName.Contains("Basic"))
-		DisplayText = TEXT("Game Start");
+		OptionsText = TEXT("Game Start");
 
-	InteractText->SetText(FText::FromString(DisplayText));
+	InteractText->SetText(FText::FromString(OptionsText));
 }
 
 void AExitDoor::EndPlay(const EEndPlayReason::Type EndPlayReason)

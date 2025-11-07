@@ -10,14 +10,12 @@
  * 
  */
 UCLASS()
-class PROJECTSCH_API UUInteractPromptWidget : public UUserWidget
+class PROJECTSCH_API UInteractPromptWidget : public UUserWidget
 {
 	GENERATED_BODY()
-
 public:
-	// C++에서 호출 → BP에서 구현
 	UFUNCTION(BlueprintImplementableEvent, Category="Prompt")
-	void OnSetMessage(const FText& InText);
+	void OnSetMessage(const FString& Message);
 
 	UFUNCTION(BlueprintImplementableEvent, Category="Prompt")
 	void OnShow();

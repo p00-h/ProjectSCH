@@ -7,6 +7,8 @@
 
 class UInputMappingContext;
 class UInputAction;
+class UFloorSelectorWidget;
+class UInteractPromptWidget;
 
 UCLASS()
 class PROJECTSCH_API ASCHPlayerController : public APlayerController
@@ -47,39 +49,52 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
+
 public:
-	UPROPERTY(EditDefaultsOnly, Category="UI")
-	TSubclassOf<UUserWidget> InteractPromptClass;
-
-	UPROPERTY(EditDefaultsOnly, Category="UI")
-	TSubclassOf<UUserWidget> FloorSelectorClass;
-
-	// 생성된 위젯 인스턴스
-	UPROPERTY() UUserWidget* InteractPrompt = nullptr;
-	UPROPERTY() UUserWidget* FloorSelector = nullptr;
-
-	// BP 이벤트(편의용) – 위젯 내 구현에 호출
-	UFUNCTION(BlueprintCallable) void ShowPrompt(const FText& Msg);
-	UFUNCTION(BlueprintCallable) void UpdatePrompt(const FText& Msg);
-	UFUNCTION(BlueprintCallable) void HidePrompt();
-
-	// 층 선택
-	DECLARE_DELEGATE_OneParam(FFloorConfirm, int32 /*ChosenIndex*/);
-
-	void ShowFloorSelector(const TArray<FString>& Options, int32 StartIndex, FFloorConfirm OnConfirm);
-	void MoveFloorSelectorIndex(int32 NewIndex);
+	// ====== Floor Selector 관련 ======
 	UFUNCTION(BlueprintCallable, Category="FloorSelector")
-	void HideFloorSelector();
+	void ShowFloorSelector(const TArray<FString>& Options, int32 StartIndex);
+
+	UFUNCTION(BlueprintCallable, Category="FloorSelector")
+	void MoveFloorSelectorIndex(int32 NewIndex);
 
 	UFUNCTION(BlueprintCallable, Category="FloorSelector")
 	void FloorSelector_ConfirmFromUI(int32 Index);
-private:
-	// 내부 상태
-	int32 SelectorIndex = 0;
-	TArray<FString> SelectorOptions;
+
+	UFUNCTION(BlueprintCallable, Category="FloorSelector")
+	void HideFloorSelector();
+	void ShowFloorSelector(TArray<FString> Array, int32 INT32, const TDelegate<void(FPlatformTypes::int32)>& Delegate);
+
+protected:
+	UPROPERTY(EditAnywhere, Category="FloorSelector")
+	TSubclassOf<UFloorSelectorWidget> FloorSelectorClass;
+
+	UPROPERTY()
+	UFloorSelectorWidget* FloorSelectorWidget;
+
+public:
+	// 확정 델리게이트 (ExitDoor 등에서 바인딩)
+	DECLARE_DELEGATE_OneParam(FFloorConfirm, int32);
 	FFloorConfirm OnSelectorConfirm;
 
-	// 위젯의 BP 구현 함수 호출 헬퍼
-	void CallWidgetFunction(UUserWidget* Widget, FName FuncName, void* Params = nullptr);
+	DECLARE_MULTICAST_DELEGATE(FOnSelectorClosed);
+	FOnSelectorClosed OnSelectorClosed;
+
+	// ====== Interact Prompt 관련 ======
+	UFUNCTION(BlueprintCallable, Category="Prompt")
+	void ShowPrompt(const FString& Message);
+
+	UFUNCTION(BlueprintCallable, Category="Prompt")
+	void UpdatePrompt(const FString& Message);
+
+	UFUNCTION(BlueprintCallable, Category="Prompt")
+	void HidePrompt();
+
+protected:
+	UPROPERTY(EditAnywhere, Category="Prompt")
+	TSubclassOf<UInteractPromptWidget> InteractPromptClass;
+
+	UPROPERTY()
+	UInteractPromptWidget* InteractPromptWidget;
 };
 
