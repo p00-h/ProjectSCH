@@ -17,7 +17,7 @@ AJunctionBox::AJunctionBox()
 	}
 
 	TextLight->SetLightColor(FLinearColor(1.0f, 0.1f, 0.0f));
-	InteractText->SetText(FText::FromString(TEXT("No Power...")));
+	ShowMsg(TEXT("No Power."));
 }
 
 void AJunctionBox::BeginPlay()
@@ -29,7 +29,7 @@ void AJunctionBox::BeginPlay()
 		if (GI->bPowerActivated)
 		{
 			SetPowered(true);
-			UpdateInteractText(TEXT("Power Restored - Press E"));
+			UpdateMsg(TEXT("Power Restored - Press E"));
 		}
 	}
 }
@@ -39,7 +39,7 @@ void AJunctionBox::HandleInteract()
 	if (!bPowered)
 	{
 		TextLight->SetLightColor(FLinearColor(1.0f, 0.1f, 0.0f));
-		InteractText->SetText(FText::FromString(TEXT("No Electricity!")));
+		UpdateMsg(TEXT("No Electricity!"));
 		ShowInteractUI(true);
 		return;
 	}
@@ -50,7 +50,7 @@ void AJunctionBox::HandleInteract()
 		UE_LOG(LogTemp, Warning, TEXT("Door Unlocked - Stored in GameInstance"));
 	}
 
-	InteractText->SetText(FText::FromString(TEXT("You hear a lock\n click open...")));
+	UpdateMsg(TEXT("You hear a lock\nclick open..."));
 	TextLight->SetLightColor(FLinearColor(0.0f, 1.0f, 0.3f));
 	ShowInteractUI(true);
 	

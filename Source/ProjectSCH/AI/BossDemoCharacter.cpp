@@ -1,4 +1,4 @@
-
+ï»¿
 #include "AI/BossDemoCharacter.h"
 #include "AI/BossAIController.h"
 #include "Character/SCHCharacter.h"
@@ -25,12 +25,12 @@ void ABossDemoCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 
-	CurrentHealth = MaxHealth; 	// ±âº» ´É·ÂÄ¡ ÃÊ±âÈ­
+	CurrentHealth = MaxHealth; 	// ê¸°ë³¸ ëŠ¥ë ¥ì¹˜ ì´ˆê¸°í™”
 
-	if (StimuliSource) // À¯È¿¼º Ã¼Å©
+	if (StimuliSource) // ìœ íš¨ì„± ì²´í¬
 	{
-		StimuliSource->RegisterForSense(TSubclassOf<UAISense_Sight>()); // ½Ã°¢¿¡ °¨Áö °¡´ÉÇÏµµ·Ï µî·Ï 
-		StimuliSource->RegisterWithPerceptionSystem(); // Perception ½Ã½ºÅÛ¿¡ µî·Ï
+		StimuliSource->RegisterForSense(TSubclassOf<UAISense_Sight>()); // ì‹œê°ì— ê°ì§€ ê°€ëŠ¥í•˜ë„ë¡ ë“±ë¡ 
+		StimuliSource->RegisterWithPerceptionSystem(); // Perception ì‹œìŠ¤í…œì— ë“±ë¡
 	}
 }
 
@@ -54,7 +54,7 @@ void ABossDemoCharacter::Attack()
 
 	UAnimMontage* SelectedMontage = nullptr;
 
-	// ¿©·¯ °ø°İ ¸ğ¼Ç Áß ·£´ı ¼±ÅÃ
+	// ì—¬ëŸ¬ ê³µê²© ëª¨ì…˜ ì¤‘ ëœë¤ ì„ íƒ
 	if (AttackMontages.Num() > 0)
 	{
 		TArray<UAnimMontage*> Values;
@@ -88,8 +88,8 @@ void ABossDemoCharacter::StopAttack()
 	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
 	if (AnimInstance && AttackMontage && AnimInstance->Montage_IsPlaying(AttackMontage))
 	{
-		// ¸ùÅ¸ÁÖ ÁßÁö
-		AnimInstance->Montage_Stop(0.1f, AttackMontage); // 0.1ÃÊ ºí·»µå ¾Æ¿ô
+		// ëª½íƒ€ì£¼ ì¤‘ì§€
+		AnimInstance->Montage_Stop(0.1f, AttackMontage); // 0.1ì´ˆ ë¸”ë Œë“œ ì•„ì›ƒ
 	}
 }
 
@@ -104,7 +104,7 @@ void ABossDemoCharacter::OnMontageEnded(UAnimMontage* Montage, bool bInterrupted
 		UE_LOG(LogTemp, Log, TEXT("[BossDemoCharacter] Attack Finished"));
 	}
 
-	// µ¨¸®°ÔÀÌÆ® ºê·ÎµåÄ³½ºÆ® (BTTask¿¡°Ô ¾Ë¸²)
+	// ë¸ë¦¬ê²Œì´íŠ¸ ë¸Œë¡œë“œìºìŠ¤íŠ¸ (BTTaskì—ê²Œ ì•Œë¦¼)
 	OnAttackFinished.Broadcast();
 }
 
@@ -115,23 +115,23 @@ bool ABossDemoCharacter::IsDead() const
 }
 void ABossDemoCharacter::AttackHitCheck()
 {
-	// °ø°İ ÆÇÁ¤ Áß½É 
+	// ê³µê²© íŒì • ì¤‘ì‹¬ 
 	const FVector AttackCenter = GetActorLocation() + GetActorForwardVector() * 70.0f;
-	// °ø°İ ¹İ°æ
+	// ê³µê²© ë°˜ê²½
 	const float AttackRadius = 130.0f;
 
-	// ÆÇÁ¤ °¨Áö¸¦ À§ÇÑ ¿ÀºêÁ§Æ® Å¸ÀÔ ¼³Á¤
+	// íŒì • ê°ì§€ë¥¼ ìœ„í•œ ì˜¤ë¸Œì íŠ¸ íƒ€ì… ì„¤ì •
 	TArray<TEnumAsByte<EObjectTypeQuery>> ObjectTypes;
-	ObjectTypes.Add(UEngineTypes::ConvertToObjectType(ECollisionChannel::ECC_Pawn)); // Pawn Ã¤³Î¸¸ °¨Áö
+	ObjectTypes.Add(UEngineTypes::ConvertToObjectType(ECollisionChannel::ECC_Pawn)); // Pawn ì±„ë„ë§Œ ê°ì§€
 
-	// ¹«½ÃÇÒ ¾×ÅÍ
+	// ë¬´ì‹œí•  ì•¡í„°
 	TArray<AActor*> ActorsToIgnore;
 	ActorsToIgnore.Add(this);
 
-	// Ãæµ¹(Overlap)°¨Áö ´ë»ó ¾×ÅÍ 
+	// ì¶©ëŒ(Overlap)ê°ì§€ ëŒ€ìƒ ì•¡í„° 
 	TArray<AActor*> OverlappedActors;
 
-	// ±¸Ã¼ ¹üÀ§ ³» ¾×ÅÍ Ã£±â
+	// êµ¬ì²´ ë²”ìœ„ ë‚´ ì•¡í„° ì°¾ê¸°
 	bool bHit = UKismetSystemLibrary::SphereOverlapActors(
 		GetWorld(),
 		AttackCenter, 
@@ -146,16 +146,16 @@ void ABossDemoCharacter::AttackHitCheck()
 	{
 		for (AActor* HitActor : OverlappedActors)
 		{
-			// ÇÃ·¹ÀÌ¾îÀÎÁö È®ÀÎ
+			// í”Œë ˆì´ì–´ì¸ì§€ í™•ì¸
 			if (HitActor && HitActor->IsA(ASCHCharacter::StaticClass()))
 			{
-				// ¾ğ¸®¾ó ³» µ¥¹ÌÁö ½Ã½ºÅÛ È°¿ë
+				// ì–¸ë¦¬ì–¼ ë‚´ ë°ë¯¸ì§€ ì‹œìŠ¤í…œ í™œìš©
 				UGameplayStatics::ApplyDamage(
-					HitActor,			// µ¥¹ÌÁö¸¦ ÀÔÀ» Actor
-					AttackDamage,		// µ¥¹ÌÁö¾ç
-					GetController(),	// µ¥¹ÌÁö¸¦ ÁÙ ÄÁÆ®·Ñ·¯ (AIController)
-					this,				// µ¥¹ÌÁö¸¦ ÁØ Actor 
-					nullptr				// µ¥¹ÌÁö Å¸ÀÔ (±âº»°ª)
+					HitActor,			// ë°ë¯¸ì§€ë¥¼ ì…ì„ Actor
+					AttackDamage,		// ë°ë¯¸ì§€ì–‘
+					GetController(),	// ë°ë¯¸ì§€ë¥¼ ì¤„ ì»¨íŠ¸ë¡¤ëŸ¬ (AIController)
+					this,				// ë°ë¯¸ì§€ë¥¼ ì¤€ Actor 
+					nullptr				// ë°ë¯¸ì§€ íƒ€ì… (ê¸°ë³¸ê°’)
 				);
 			}
 
@@ -174,7 +174,7 @@ void ABossDemoCharacter::LockMovement()
 	if (UCharacterMovementComponent* Move = GetCharacterMovement())
 	{
 		Move->StopMovementImmediately();
-		Move->DisableMovement(); // ¶Ç´Â Move->SetMovementMode(MOVE_None);
+		Move->DisableMovement(); // ë˜ëŠ” Move->SetMovementMode(MOVE_None);
 	}
 
 	bMovementLocked = true;
@@ -196,43 +196,43 @@ void ABossDemoCharacter::PlayTakeDamage()
 	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
 	if (!AnimInstance) return;
 
-	// ÇÇ°İ ¾Ö´Ï¸ŞÀÌ¼Ç ÁßÀÌ´õ¶óµµ °­Á¦ Áß´Ü
+	// í”¼ê²© ì• ë‹ˆë©”ì´ì…˜ ì¤‘ì´ë”ë¼ë„ ê°•ì œ ì¤‘ë‹¨
 	if (AnimInstance->IsAnyMontagePlaying())
 	{
 		AnimInstance->StopAllMontages(0.1f);
 	}
 
-	// ·£´ı ÇÇ°İ ¸ùÅ¸ÁÖ ¼±ÅÃ
+	// ëœë¤ í”¼ê²© ëª½íƒ€ì£¼ ì„ íƒ
 	UAnimMontage* SelectedMontage = nullptr;
-	if (TakeDamageMontages.Num() > 0) // À¯È¿¼º Ã¼Å©
+	if (TakeDamageMontages.Num() > 0) // ìœ íš¨ì„± ì²´í¬
 	{
 		TArray<UAnimMontage*> Values;
-		TakeDamageMontages.GenerateValueArray(Values); // Key°ª Á¦¿Ü Value·Î¸¸ ¹è¿­ »ı¼º
-		int32 RandomIndex = FMath::RandRange(0, Values.Num() - 1); // ·£´ı ÀÎµ¦½º
-		SelectedMontage = Values[RandomIndex]; // Value ¹è¿­ ³» ·£´ı ¼±ÅÃ
+		TakeDamageMontages.GenerateValueArray(Values); // Keyê°’ ì œì™¸ Valueë¡œë§Œ ë°°ì—´ ìƒì„±
+		int32 RandomIndex = FMath::RandRange(0, Values.Num() - 1); // ëœë¤ ì¸ë±ìŠ¤
+		SelectedMontage = Values[RandomIndex]; // Value ë°°ì—´ ë‚´ ëœë¤ ì„ íƒ
 	}
 	else
 	{
-		SelectedMontage = TakeDamageMontage; // ¸ñ·ÏÀÌ ºñ¾îÀÖÀ» ½Ã ±âº» ¸ğ¼Ç Àû¿ë
+		SelectedMontage = TakeDamageMontage; // ëª©ë¡ì´ ë¹„ì–´ìˆì„ ì‹œ ê¸°ë³¸ ëª¨ì…˜ ì ìš©
 	}
 
 	if (!SelectedMontage) return;
 
 	bIsTakeDamage = true;
 
-	LockMovement(); // ¿òÁ÷ÀÓ Á¤Áö
+	LockMovement(); // ì›€ì§ì„ ì •ì§€
 
-	// ¸ùÅ¸ÁÖ ¸ÕÀú Àç»ı : Áï°¢ ÇÇ°İ ¹İÀÀ (¹İÀÀ¼º °³¼±)
-	AnimInstance->OnMontageEnded.RemoveDynamic(this, &ABossDemoCharacter::OnTakeDamageMontageEnded); // ±âÁ¸ ¹ÙÀÎµù ÇØÁ¦ (Áßº¹ ¹æÁö)
+	// ëª½íƒ€ì£¼ ë¨¼ì € ì¬ìƒ : ì¦‰ê° í”¼ê²© ë°˜ì‘ (ë°˜ì‘ì„± ê°œì„ )
+	AnimInstance->OnMontageEnded.RemoveDynamic(this, &ABossDemoCharacter::OnTakeDamageMontageEnded); // ê¸°ì¡´ ë°”ì¸ë”© í•´ì œ (ì¤‘ë³µ ë°©ì§€)
 	AnimInstance->OnMontageEnded.AddDynamic(this, &ABossDemoCharacter::OnTakeDamageMontageEnded);
 	AnimInstance->Montage_Play(SelectedMontage, 1.25f);
 
-	// AI ·ÎÁ÷ ÀÏ½ÃÁ¤Áö (¹İÀÀ ²÷±è ¹æÁö)
+	// AI ë¡œì§ ì¼ì‹œì •ì§€ (ë°˜ì‘ ëŠê¹€ ë°©ì§€)
 	if (AAIController* AICon = Cast<AAIController>(GetController()))
 	{
 		if (UBehaviorTreeComponent* BT = Cast<UBehaviorTreeComponent>(AICon->GetBrainComponent()))
 		{
-			BT->PauseLogic(TEXT("Take Damage Reaction")); // AI ·ÎÁ÷ ÀÏ½ÃÁ¤Áö
+			BT->PauseLogic(TEXT("Take Damage Reaction")); // AI ë¡œì§ ì¼ì‹œì •ì§€
 		}
 	}
 }
@@ -241,18 +241,18 @@ void ABossDemoCharacter::OnTakeDamageMontageEnded(UAnimMontage* Montage, bool bI
 {
 	bIsTakeDamage = false;
 
-	// ÀÌµ¿ Àç°³ (Behavior Tree°¡ ÀÚµ¿À¸·Î ´Ù½Ã ½ÇÇàµÊ)
+	// ì´ë™ ì¬ê°œ (Behavior Treeê°€ ìë™ìœ¼ë¡œ ë‹¤ì‹œ ì‹¤í–‰ë¨)
 	if (AAIController* AICon = Cast<AAIController>(GetController()))
 	{
 		if (UBehaviorTreeComponent* BehaviorTreeComponent = Cast<UBehaviorTreeComponent>(AICon->GetBrainComponent()))
 		{
-			BehaviorTreeComponent->ResumeLogic(TEXT("Recovered from Hit")); // ÇÇ°İ Áß Á¤ÁöµÈ Æ®¸® Àç°³
+			BehaviorTreeComponent->ResumeLogic(TEXT("Recovered from Hit")); // í”¼ê²© ì¤‘ ì •ì§€ëœ íŠ¸ë¦¬ ì¬ê°œ
 		}
 	}
 
 	if (UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance())
 	{
-		AnimInstance->OnMontageEnded.RemoveDynamic(this, &ABossDemoCharacter::OnTakeDamageMontageEnded); // ÀÌº¥Æ® ÇØÁ¦
+		AnimInstance->OnMontageEnded.RemoveDynamic(this, &ABossDemoCharacter::OnTakeDamageMontageEnded); // ì´ë²¤íŠ¸ í•´ì œ
 	}
 }
 
@@ -265,17 +265,17 @@ float ABossDemoCharacter::TakeDamage(float DamageAmount, struct FDamageEvent con
 	CurrentHealth -= DamageAmount;
 	CurrentHealth = FMath::Clamp(CurrentHealth, 0.0f, MaxHealth);
 
-	UE_LOG(LogTemp, Warning, TEXT("[BossDemoCharacter] Took Damage: %.1f ¡æ Current HP: %.1f"), DamageAmount, CurrentHealth);
+	UE_LOG(LogTemp, Warning, TEXT("[BossDemoCharacter] Took Damage: %.1f â†’ Current HP: %.1f"), DamageAmount, CurrentHealth);
 
-	if (DamageCauser) // ÇÇ°İ ½Ã ÇÃ·¹ÀÌ¾î ¹æÇâ È¸Àü : ÇÇ°İ ½Ã ÇÃ·¹ÀÌ¾î°¡ ÀÖÀ½À» ÀÎ½ÄÇÏµµ·Ï
+	if (DamageCauser) // í”¼ê²© ì‹œ í”Œë ˆì´ì–´ ë°©í–¥ íšŒì „ : í”¼ê²© ì‹œ í”Œë ˆì´ì–´ê°€ ìˆìŒì„ ì¸ì‹í•˜ë„ë¡
 	{
 		FVector Dir = (DamageCauser->GetActorLocation() - GetActorLocation()).GetSafeNormal();
 		FRotator TargetRot = FRotator(0, Dir.Rotation().Yaw, 0);
-		FRotator SmoothRot = FMath::RInterpTo(GetActorRotation(), TargetRot, GetWorld()->GetDeltaSeconds(), 15.0f); // º¸°£À» ÅëÇØ ºÎµå·´°Ô È¸Àü
+		FRotator SmoothRot = FMath::RInterpTo(GetActorRotation(), TargetRot, GetWorld()->GetDeltaSeconds(), 15.0f); // ë³´ê°„ì„ í†µí•´ ë¶€ë“œëŸ½ê²Œ íšŒì „
 		SetActorRotation(SmoothRot);
 	}
 
-	// ÇÇ°İ ÀÎ½Ä ¹İÀÀ (Blackboard ¾÷µ¥ÀÌÆ®)
+	// í”¼ê²© ì¸ì‹ ë°˜ì‘ (Blackboard ì—…ë°ì´íŠ¸)
 	if (AAIController* AICon = Cast<AAIController>(GetController()))
 	{
 		if (UBlackboardComponent* BB = AICon->GetBlackboardComponent())
@@ -286,7 +286,7 @@ float ABossDemoCharacter::TakeDamage(float DamageAmount, struct FDamageEvent con
 		}
 	}
 
-	if (CurrentHealth > 0.0f) // Ã¼·ÂÀÌ 0 ÀÌÇÏ¶ó¸é »ç¸Á Ã³¸®
+	if (CurrentHealth > 0.0f) // ì²´ë ¥ì´ 0 ì´í•˜ë¼ë©´ ì‚¬ë§ ì²˜ë¦¬
 	{
 		PlayTakeDamage();
 	}
@@ -302,12 +302,12 @@ void ABossDemoCharacter::Die()
 {
 	UE_LOG(LogTemp, Error, TEXT("[BossDemoCharacter] Boss Died!"));
 
-	// ÀÌµ¿ AI ¸ØÃß±â
+	// ì´ë™ AI ë©ˆì¶”ê¸°
 	if (AAIController* AIController = Cast<AAIController>(GetController()))
 	{
 		AIController->StopMovement();
 
-		// AI ºñÇìÀÌºñ¾î Æ®¸® Á¤Áö
+		// AI ë¹„í—¤ì´ë¹„ì–´ íŠ¸ë¦¬ ì •ì§€
 		if (UBehaviorTreeComponent* BehaviorTreeComponent = Cast<UBehaviorTreeComponent>(AIController->GetBrainComponent()))
 		{
 			if (BehaviorTreeComponent->IsRunning())
@@ -317,18 +317,18 @@ void ABossDemoCharacter::Die()
 		}
 	}
 
-	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision); // Ãæµ¹(Collision) ²ô±â (ÃÑ¾ËÀÌ³ª °ø°İÀÌ ´õ ¾È ¸Âµµ·Ï)
+	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision); // ì¶©ëŒ(Collision) ë„ê¸° (ì´ì•Œì´ë‚˜ ê³µê²©ì´ ë” ì•ˆ ë§ë„ë¡)
 
 	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
 	if (AnimInstance)
 	{
-		AnimInstance->StopAllMontages(0.2f); // Á×±â Àü ¸ùÅ¸ÁÖ Á¤¸®
+		AnimInstance->StopAllMontages(0.2f); // ì£½ê¸° ì „ ëª½íƒ€ì£¼ ì •ë¦¬
 
 		if (DeathMontage)
 		{
-			AnimInstance->Montage_Play(DeathMontage, 1.0f); // Á×À½ ¾Ö´Ï¸ŞÀÌ¼Ç Àç»ı
+			AnimInstance->Montage_Play(DeathMontage, 1.0f); // ì£½ìŒ ì• ë‹ˆë©”ì´ì…˜ ì¬ìƒ
 		}
 	}
-
-	SetLifeSpan(4.0f); // 2ÃÊ µÚ Á¦°Å
+	DemoDeathCount++;
+	SetLifeSpan(4.0f); // 2ì´ˆ ë’¤ ì œê±°
 }

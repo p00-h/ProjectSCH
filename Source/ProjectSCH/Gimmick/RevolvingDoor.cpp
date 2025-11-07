@@ -16,7 +16,7 @@ ARevolvingDoor::ARevolvingDoor()
 		MeshComp->SetStaticMesh(MeshAsset.Object);
 	}
 
-	InteractText->SetText(FText::FromString(TEXT("Locked")));
+	ShowMsg(TEXT("Locked"));
 	TextLight->SetLightColor(FLinearColor(1.0f, 0.1f, 0.0f));
 }
 
@@ -29,7 +29,7 @@ void ARevolvingDoor::BeginPlay()
 		if (GI->bDoorUnlocked)
 		{
 			UnlockDoor();
-			InteractText->SetText(FText::FromString(TEXT("Press E to Exit")));
+			UpdateMsg(TEXT("Press E to Exit"));
 			TextLight->SetLightColor(FLinearColor(0.0f, 1.0f, 0.3f));
 			UE_LOG(LogTemp, Warning, TEXT("Door already unlocked from previous level."));
 		}
@@ -40,12 +40,12 @@ void ARevolvingDoor::HandleInteract()
 {
 	if (!bDoorUnlocked)
 	{
-		InteractText->SetText(FText::FromString(TEXT("Door Locked")));
+		UpdateMsg(TEXT("Door Locked"));
 		TextLight->SetLightColor(FLinearColor(1.0f, 0.1f, 0.0f));
 		return;
 	}
 
-	InteractText->SetText(FText::FromString(TEXT("Escaping...")));
+	UpdateMsg(TEXT("Escaping..."));
 	TextLight->SetLightColor(FLinearColor(0.0f, 1.0f, 0.3f));
 
 	UGameplayStatics::OpenLevel(this, TEXT("Ending"));

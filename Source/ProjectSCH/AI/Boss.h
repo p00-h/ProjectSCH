@@ -1,4 +1,4 @@
-
+ï»¿
 #pragma once
 
 #include "CoreMinimal.h"
@@ -21,13 +21,13 @@ public:
 	bool bCanRevive = true;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Boss|Revive")
-	bool bCanLeapAttack = false; // ºÎÈ° ÈÄ µµ¾à °ø°İ Ãß°¡ ¿©ºÎ
+	bool bCanLeapAttack = false; // ë¶€í™œ í›„ ë„ì•½ ê³µê²© ì¶”ê°€ ì—¬ë¶€
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Boss|Leap")
-	bool bIsLeaping = false; // ÇöÀç µµ¾à ÁßÀÎÁö ¿©ºÎ
+	bool bIsLeaping = false; // í˜„ì¬ ë„ì•½ ì¤‘ì¸ì§€ ì—¬ë¶€
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Boss|Leap")
-	bool bCanLeap = true; // ÄğÅ¸ÀÓ °ü¸®¿ë
+	bool bCanLeap = true; // ì¿¨íƒ€ì„ ê´€ë¦¬ìš©
 
 	virtual void Die() override;
 
@@ -42,13 +42,13 @@ public:
 	void Revive();
 
 	UFUNCTION()
-	void LeapAttack(AActor* TargetActor);// µµ¾à °ø°İ ÇÔ¼ö
+	void LeapAttack(AActor* TargetActor);// ë„ì•½ ê³µê²© í•¨ìˆ˜
 
-	FTimerHandle ReviveTimerHandle; // ½ÇÁ¦ ºÎÈ° ½Ã°£
+	FTimerHandle ReviveTimerHandle; // ì‹¤ì œ ë¶€í™œ ì‹œê°„
 
- 	FTimerHandle RevivePrepareTimerHandle; // ºÎÈ° ÁØºñ ½Ã°£
+ 	FTimerHandle RevivePrepareTimerHandle; // ë¶€í™œ ì¤€ë¹„ ì‹œê°„
 
-	FTimerHandle LeapCooldownHandle; // µµ¾à °ø°İ ³lÅ¸ÀÓ
+	FTimerHandle LeapCooldownHandle; // ë„ì•½ ê³µê²© ì¿¹íƒ€ì„
 
 
 	UPROPERTY(EditAnywhere, Category = "Boss|Revive", meta = (ClampMin = "1.0"))
@@ -63,29 +63,31 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Boss|Revive")
 	UAnimMontage* LeapMontage;
 
-	// µµ¾à °ø°İ ÆÄ¶ó¹ÌÅÍ
+	// ë„ì•½ ê³µê²© íŒŒë¼ë¯¸í„°
 	UPROPERTY(EditAnywhere, Category = "Boss|Leap")
-	float LeapAttackMinDistance = 300.0f; // µµ¾à ½ÃÀÛ °Å¸®
+	float LeapAttackMinDistance = 300.0f; // ë„ì•½ ì‹œì‘ ê±°ë¦¬
 
 	UPROPERTY(EditAnywhere, Category = "Boss|Leap")
-	float LeapForce = 300.0f; // µµ¾à ³ôÀÌ
+	float LeapForce = 300.0f; // ë„ì•½ ë†’ì´
 
 	UPROPERTY(EditAnywhere, Category = "Boss|Leap")
-	float LeapForwardForce = 500.0f; // Àü¹æ µµ¾à °Å¸®
+	float LeapForwardForce = 500.0f; // ì „ë°© ë„ì•½ ê±°ë¦¬
 
 	UPROPERTY(EditAnywhere, Category = "Boss|Leap")
-	float LeapDamageRadius = 200.0f; // ÂøÁö µ¥¹ÌÁö ¹üÀ§
+	float LeapDamageRadius = 200.0f; // ì°©ì§€ ë°ë¯¸ì§€ ë²”ìœ„
 
 	UPROPERTY(EditAnywhere, Category = "Boss|Leap")
-	float LeapDamage = 30.0f; // µ¥¹ÌÁö ¼öÄ¡
+	float LeapDamage = 30.0f; // ë°ë¯¸ì§€ ìˆ˜ì¹˜
 
 	UPROPERTY(EditAnywhere, Category = "Boss|Leap")
-	float LeapCooldown = 5.0f; // µµ¾à ÄğÅ¸ÀÓ
+	float LeapCooldown = 5.0f; // ë„ì•½ ì¿¨íƒ€ì„
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "KillCount")
+	int32 BossDeathCount = 0; // í‚¬ ì¹´ìš´íŠ¸
 protected:
 
 private:
-	// µµ¾à °ø°İ ÄğÅ¸ÀÓ ¸®¼Â
+	// ë„ì•½ ê³µê²© ì¿¨íƒ€ì„ ë¦¬ì…‹
 	void ResetLeap();
 
 };

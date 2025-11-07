@@ -1,4 +1,4 @@
-
+ï»¿
 #pragma once
 
 #include "CoreMinimal.h"
@@ -6,7 +6,7 @@
 #include "Perception/AIPerceptionStimuliSourceComponent.h"
 #include "BossDemoCharacter.generated.h"
 
-// °ø°İ ¾Ö´Ï¸ŞÀÌ¼ÇÀÌ ¿Ï·áµÇ¾úÀ» ¶§ ºê·ÎµåÄ³½ºÆ®ÇÒ µ¨¸®°ÔÀÌÆ®
+// ê³µê²© ì• ë‹ˆë©”ì´ì…˜ì´ ì™„ë£Œë˜ì—ˆì„ ë•Œ ë¸Œë¡œë“œìºìŠ¤íŠ¸í•  ë¸ë¦¬ê²Œì´íŠ¸
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAttackFinishedDelegate);
 
 UCLASS()
@@ -18,83 +18,85 @@ public:
 	// Sets default values for this character's properties
 	ABossDemoCharacter();
 
-    // ÀÌµ¿ Àá±İ ÇÃ·¡±×
+    // ì´ë™ ì ê¸ˆ í”Œë˜ê·¸
     bool bMovementLocked = false;
 
-    // ¿òÁ÷ÀÓ Àá±İ/ÇØÁ¦ 
+    // ì›€ì§ì„ ì ê¸ˆ/í•´ì œ 
     void LockMovement();
     void UnlockMovement();
 
     UPROPERTY(EditAnywhere, Category = "AI")
-    float WalkSpeed = 300.0f; // °È±â ¼Óµµ
+    float WalkSpeed = 300.0f; // ê±·ê¸° ì†ë„
     
     UPROPERTY(EditAnywhere, Category = "AI")
-    float RunSpeed = 600.0f; // ´Ş¸®±â ¼Óµµ
+    float RunSpeed = 600.0f; // ë‹¬ë¦¬ê¸° ì†ë„
 
-    // ´É·ÂÄ¡(Status)
+    // ëŠ¥ë ¥ì¹˜(Status)
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Status")
-    float MaxHealth = 200.0f; // ÃÖ´ë Ã¼·Â
+    float MaxHealth = 200.0f; // ìµœëŒ€ ì²´ë ¥
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Status")
-    float CurrentHealth; // ÇöÀç Ã¼·Â
+    float CurrentHealth; // í˜„ì¬ ì²´ë ¥
 
     UPROPERTY(EditAnywhere, Category = "Combat")
-    float AttackDamage = 20.0f; // °ø°İ·Â
+    float AttackDamage = 20.0f; // ê³µê²©ë ¥
 
-    // °ø°İ ¿Ï·á ½Ã ºê·ÎµåÄ³½ºÆ®ÇÒ µ¨¸®°ÔÀÌÆ®
+    // ê³µê²© ì™„ë£Œ ì‹œ ë¸Œë¡œë“œìºìŠ¤íŠ¸í•  ë¸ë¦¬ê²Œì´íŠ¸
     UPROPERTY(BlueprintAssignable, Category = "Combat")
     FAttackFinishedDelegate OnAttackFinished;
 
     UFUNCTION(BlueprintCallable, Category = "Combat")
-    virtual void Attack(); // °ø°İ ÇÔ¼ö
+    virtual void Attack(); // ê³µê²© í•¨ìˆ˜
 
     UFUNCTION(BlueprintCallable, Category = "Combat")
-    void StopAttack(); // °ø°İ ÁßÁö ÇÔ¼ö (BT¿¡¼­ Abort ½Ã È£Ãâ)
+    void StopAttack(); // ê³µê²© ì¤‘ì§€ í•¨ìˆ˜ (BTì—ì„œ Abort ì‹œ í˜¸ì¶œ)
 
     UFUNCTION(BlueprintPure, Category = "Status")
-    bool IsDead() const; // »ç¸Á È®ÀÎ
+    bool IsDead() const; // ì‚¬ë§ í™•ì¸
 
     UFUNCTION()
-    virtual void Die(); // »ç¸Á Ã³¸®
+    virtual void Die(); // ì‚¬ë§ ì²˜ë¦¬
 
-    void SetMovementSpeed(float NewSpeed); // ¼Óµµ Á¦¾î ÇÔ¼ö
+    void SetMovementSpeed(float NewSpeed); // ì†ë„ ì œì–´ í•¨ìˆ˜
 
-    // ÇöÀç ÇÇ°İ Áß ¿©ºÎ (Áßº¹ Àç»ı ¹æÁö)
+    // í˜„ì¬ í”¼ê²© ì¤‘ ì—¬ë¶€ (ì¤‘ë³µ ì¬ìƒ ë°©ì§€)
     bool bIsTakeDamage = false;
 
-    void PlayTakeDamage();  // ÇÇ°İ ¸ğ¼Ç Àç»ı ÇÔ¼ö
+    void PlayTakeDamage();  // í”¼ê²© ëª¨ì…˜ ì¬ìƒ í•¨ìˆ˜
 
     virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
 
 	virtual void BeginPlay() override;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AI")
-    UAIPerceptionStimuliSourceComponent* StimuliSource; // StimuliSource Ãß°¡ - Perception¿¡ ÀÎÁö °¡´ÉÇÑ ÄÄÆ÷³ÍÆ®
+    UAIPerceptionStimuliSourceComponent* StimuliSource; // StimuliSource ì¶”ê°€ - Perceptionì— ì¸ì§€ ê°€ëŠ¥í•œ ì»´í¬ë„ŒíŠ¸
     
-    // ÀüÅõ
+    // ì „íˆ¬
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat")
-    UAnimMontage* AttackMontage; // °ø°İ ¾Ö´Ï¸ŞÀÌ¼Ç ¸ùÅ¸ÁÖ
+    UAnimMontage* AttackMontage; // ê³µê²© ì• ë‹ˆë©”ì´ì…˜ ëª½íƒ€ì£¼
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
-    TMap<FName, UAnimMontage*> AttackMontages; // °ø°İ ¾Ö´Ï¸ŞÀÌ¼Ç ¸ùÅ¸ÁÖ ¸ñ·Ï
+    TMap<FName, UAnimMontage*> AttackMontages; // ê³µê²© ì• ë‹ˆë©”ì´ì…˜ ëª½íƒ€ì£¼ ëª©ë¡
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
-    UAnimMontage* DeathMontage; // Á×À½ ¾Ö´Ï¸ŞÀÌ¼Ç ¸ùÅ¸ÁÖ
+    UAnimMontage* DeathMontage; // ì£½ìŒ ì• ë‹ˆë©”ì´ì…˜ ëª½íƒ€ì£¼
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
-    UAnimMontage* TakeDamageMontage;  // ÇÇ°İ ¾Ö´Ï¸ŞÀÌ¼Ç ¸ùÅ¸ÁÖ
+    UAnimMontage* TakeDamageMontage;  // í”¼ê²© ì• ë‹ˆë©”ì´ì…˜ ëª½íƒ€ì£¼
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
-    TMap<FName, UAnimMontage*> TakeDamageMontages; // ÇÇ°İ ¾Ö´Ï¸ŞÀÌ¼Ç ¸ùÅ¸ÁÖ ¸ñ·Ï
+    TMap<FName, UAnimMontage*> TakeDamageMontages; // í”¼ê²© ì• ë‹ˆë©”ì´ì…˜ ëª½íƒ€ì£¼ ëª©ë¡
 
     UFUNCTION()
-    void OnMontageEnded(UAnimMontage* Montage, bool bInterrupted);     // ¸ùÅ¸ÁÖ Á¾·á ½Ã È£ÃâµÉ ÇÔ¼ö
+    void OnMontageEnded(UAnimMontage* Montage, bool bInterrupted);     // ëª½íƒ€ì£¼ ì¢…ë£Œ ì‹œ í˜¸ì¶œë  í•¨ìˆ˜
 
     UFUNCTION()
     void OnTakeDamageMontageEnded(UAnimMontage* Montage, bool bInterrupted);
 
     UFUNCTION(BlueprintCallable, Category = "Combat")
     void AttackHitCheck();
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "KillCount")
+    int32 DemoDeathCount = 0; // í‚¬ ì¹´ìš´íŠ¸
 
 protected:
 

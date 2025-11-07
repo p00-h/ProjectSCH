@@ -1,11 +1,14 @@
 ﻿#pragma once
 
 #include "CoreMinimal.h"
+#include "Blueprint/UserWidget.h"
 #include "GameFramework/PlayerController.h"
 #include "SCHPlayerController.generated.h"
 
 class UInputMappingContext;
 class UInputAction;
+class UFloorSelectorWidget;
+class UInteractPromptWidget;
 
 UCLASS()
 class PROJECTSCH_API ASCHPlayerController : public APlayerController
@@ -43,6 +46,57 @@ public:
 	UInputAction* LowerAction; 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
 	UInputAction* ItemInterAction; 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
+	UInputAction* LightAction;
 protected:
 	virtual void BeginPlay() override;
+
+
+public:
+	// ====== Floor Selector 관련 ======
+	UFUNCTION(BlueprintCallable, Category="FloorSelector")
+	void ShowFloorSelector(const TArray<FString>& Options, int32 StartIndex);
+
+	UFUNCTION(BlueprintCallable, Category="FloorSelector")
+	void MoveFloorSelectorIndex(int32 NewIndex);
+
+	UFUNCTION(BlueprintCallable, Category="FloorSelector")
+	void FloorSelector_ConfirmFromUI(int32 Index);
+
+	UFUNCTION(BlueprintCallable, Category="FloorSelector")
+	void HideFloorSelector();
+	void ShowFloorSelector(TArray<FString> Array, int32 INT32, const TDelegate<void(FPlatformTypes::int32)>& Delegate);
+
+protected:
+	UPROPERTY(EditAnywhere, Category="FloorSelector")
+	TSubclassOf<UFloorSelectorWidget> FloorSelectorClass;
+
+	UPROPERTY()
+	UFloorSelectorWidget* FloorSelectorWidget;
+
+public:
+	// 확정 델리게이트 (ExitDoor 등에서 바인딩)
+	DECLARE_DELEGATE_OneParam(FFloorConfirm, int32);
+	FFloorConfirm OnSelectorConfirm;
+
+	DECLARE_MULTICAST_DELEGATE(FOnSelectorClosed);
+	FOnSelectorClosed OnSelectorClosed;
+
+	// ====== Interact Prompt 관련 ======
+	UFUNCTION(BlueprintCallable, Category="Prompt")
+	void ShowPrompt(const FString& Message);
+
+	UFUNCTION(BlueprintCallable, Category="Prompt")
+	void UpdatePrompt(const FString& Message);
+
+	UFUNCTION(BlueprintCallable, Category="Prompt")
+	void HidePrompt();
+
+protected:
+	UPROPERTY(EditAnywhere, Category="Prompt")
+	TSubclassOf<UInteractPromptWidget> InteractPromptClass;
+
+	UPROPERTY()
+	UInteractPromptWidget* InteractPromptWidget;
 };
+
