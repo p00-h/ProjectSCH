@@ -343,7 +343,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FX")
 	UNiagaraSystem* HitBloodFX;
 	FHitResult ShotHit;
-	
+		
+	int32 Score();
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Score")
+	int32 HighScore = 0;
 private:
 	float DefaultHalfHeight;
 	float TargetHalfHeight;
