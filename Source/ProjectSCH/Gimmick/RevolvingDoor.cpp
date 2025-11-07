@@ -9,15 +9,25 @@ ARevolvingDoor::ARevolvingDoor()
 {
 	PrimaryActorTick.bCanEverTick = false;
 
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> MeshAsset(
-	TEXT("/Game/Fab/Revolving_Door/revolving_door.revolving_door"));
-	if (MeshAsset.Succeeded())
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+
+	if (MeshComp)
 	{
-		MeshComp->SetStaticMesh(MeshAsset.Object);
+		static ConstructorHelpers::FObjectFinder<UStaticMesh> MeshAsset(
+			TEXT("/Game/Fab/Revolving_Door/revolving_door.revolving_door"));
+		if (MeshAsset.Succeeded())
+			MeshComp->SetStaticMesh(MeshAsset.Object);
+	}
+
+	if (TextLight)
+	{
+		TextLight->SetupAttachment(RootComponent);
+		TextLight->SetIntensity(500.f);
 	}
 
 	ShowMsg(TEXT("Locked"));
-	TextLight->SetLightColor(FLinearColor(1.0f, 0.1f, 0.0f));
+	if (TextLight)
+		TextLight->SetLightColor(FLinearColor(1.0f, 0.1f, 0.0f));
 }
 
 void ARevolvingDoor::BeginPlay()
@@ -28,10 +38,16 @@ void ARevolvingDoor::BeginPlay()
 	{
 		if (GI->bDoorUnlocked)
 		{
-			UnlockDoor();
+			bDoorUnlocked = true;
 			UpdateMsg(TEXT("Press E to Exit"));
-			TextLight->SetLightColor(FLinearColor(0.0f, 1.0f, 0.3f));
-			UE_LOG(LogTemp, Warning, TEXT("Door already unlocked from previous level."));
+			if (TextLight)
+				TextLight->SetLightColor(FLinearColor(0.0f, 1.0f, 0.3f));
+		}
+		else
+		{
+			UpdateMsg(TEXT("Locked"));
+			if (TextLight)
+				TextLight->SetLightColor(FLinearColor(1.0f, 0.1f, 0.0f));
 		}
 	}
 }
@@ -41,12 +57,19 @@ void ARevolvingDoor::HandleInteract()
 	if (!bDoorUnlocked)
 	{
 		UpdateMsg(TEXT("Door Locked"));
-		TextLight->SetLightColor(FLinearColor(1.0f, 0.1f, 0.0f));
+		if (TextLight)
+			TextLight->SetLightColor(FLinearColor(1.0f, 0.1f, 0.0f));
 		return;
 	}
 
 	UpdateMsg(TEXT("Escaping..."));
-	TextLight->SetLightColor(FLinearColor(0.0f, 1.0f, 0.3f));
+	if (TextLight)
+		TextLight->SetLightColor(FLinearColor(0.0f, 1.0f, 0.3f));
 
-	UGameplayStatics::OpenLevel(this, TEXT("Ending"));
+	TWeakObjectPtr<ARevolvingDoor> WeakThis(this);
+	GetWorld()->GetTimerManager().SetTimerForNextTick([WeakThis]()
+	{
+		if (!WeakThis.IsValid() || !IsValid(WeakThis->GetWorld())) return;
+		UGameplayStatics::OpenLevel(WeakThis->GetWorld(), TEXT("Ending"));
+	});
 }
