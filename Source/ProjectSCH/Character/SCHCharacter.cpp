@@ -259,12 +259,7 @@ void ASCHCharacter::Tick(float DeltaTime)
 
 	//View Punch 감쇠 로직 
 	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());
-	if (IsZoom)
-		PC->PlayerCameraManager->SetFOV(60.f);
-	else
-	{
-		PC->PlayerCameraManager->SetFOV(72.f);
-	}
+
 	if (!PC) return; 
 
 	OldPitch = RecoilPitch;
@@ -403,12 +398,9 @@ void ASCHCharacter::Look(const FInputActionValue& Value)
 
 void ASCHCharacter::SprintStart(const FInputActionValue& Value)
 {
-	if (bSprint)
+	if (GetCharacterMovement())
 	{
-		if (GetCharacterMovement())
-		{
-			GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
-		}
+		GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
 	}
 }
 
