@@ -281,6 +281,8 @@ public:
 	float DefaultFOV;
 	float ZoomFOV;
 	float ZoomSpeed;
+
+	float ZoomMoveScale = 0.5f;
 	UPROPERTY(BlueprintReadOnly, Category = "Zoom")
 	bool IsZoom;
 

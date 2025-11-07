@@ -2,7 +2,7 @@
 #include "Character/SCHCharacter.h"
 #include "Components/PointLightComponent.h"
 #include "Inventory/InventoryComponent.h"
-
+#include "Components/SpotLightComponent.h"
 USCHGameInstance::USCHGameInstance()
 {
 	bHasSaved = false; 
@@ -45,8 +45,8 @@ void USCHGameInstance::SaveFromCharacter(ASCHCharacter* Character)
 	}
 	if (Character->FireFlash)
 	{
-		Saved.bFireFlashVisible = Character->FireFlash->IsVisible();
-		Saved.FireFlashIntensity = Character->FireFlash->Intensity;
+		Saved.bFireFlashVisible = !(Character->FireFlash->IsVisible());
+		Saved.FireFlashIntensity = !(Character->FireFlash->Intensity);
 		Saved.FireFlashColor = Character->FireFlash->GetLightColor();
 	}
 	bHasSaved = true; 
@@ -101,6 +101,10 @@ void USCHGameInstance::LoadIntoCharacter(ASCHCharacter* Character)
 		Character->FireFlash->SetIntensity(Saved.FireFlashIntensity);
 		Character->FireFlash->SetLightColor(Saved.FireFlashColor, true);
 		Character->FireFlash->SetVisibility(Saved.bFireFlashVisible, true);
+	}
+	if (Character->HandLight)
+	{
+		Character->HandLight->SetVisibility(false);
 	}
 
 	Character->OnHealthChanged.Broadcast(Character->GetHealth());

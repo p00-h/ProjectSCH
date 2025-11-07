@@ -49,7 +49,6 @@ ASCHCharacter::ASCHCharacter()
 
 	FireFlash = CreateDefaultSubobject<UPointLightComponent>(TEXT("FireFlash"));
 	FireFlash->SetupAttachment(EquipWeaponMesh);
-	FireFlash->SetVisibility(false);
 
 	HandLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("HandLight"));
 	HandLight->SetupAttachment(EquipWeaponMesh, TEXT("PistolLight"));
@@ -216,7 +215,7 @@ void ASCHCharacter::BeginPlay()
 	if (EquipWeaponMesh && HandLight)
 	{
 		bool bWeaponVisible = EquipWeaponMesh->IsVisible();
-		HandLight->SetVisibility(bWeaponVisible);
+		/*HandLight->SetVisibility(bWeaponVisible);*/ 
 	}
 }
 void ASCHCharacter::Tick(float DeltaTime)
@@ -718,7 +717,7 @@ void ASCHCharacter::Interaction(const FInputActionValue& Value)
 	FCollisionQueryParams Parms; 
 	Parms.AddIgnoredActor(this);
 
-	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Parms))
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_GameTraceChannel3, Parms))
 	{
 		if (APaperInteraction_Item* Paper = Cast<APaperInteraction_Item>(Hit.GetActor()))
 		{
@@ -816,14 +815,14 @@ float ASCHCharacter::GetRecoilMulByState() const
 	//(속도 Vector)^2 = 크기 
 	const bool IsMoving = GetVelocity().SizeSquared() > 100.0f;
 
-	if (IsZoom) RecoilMul *= 0.8f;
-	else RecoilMul *= 1.0f;
+	if (IsZoom) RecoilMul *= 1.1f;
+	else RecoilMul *= 1.4f;
 
-	if (IsMoving) RecoilMul *= IsZoom ? 1.1f : 1.3f;
+	if (IsMoving) RecoilMul *= IsZoom ? 1.4f : 1.6f;
 	
-	if (bIsCrouched) RecoilMul *= 0.9f;
+	if (bIsCrouched) RecoilMul *= 1.1f;
 
-	if (FireMode == EFireMode::Auto) RecoilMul *= 1.2f;
+	if (FireMode == EFireMode::Auto) RecoilMul *= 1.4f;
 
 	return RecoilMul;
 }
@@ -833,15 +832,15 @@ float ASCHCharacter::GetSpreadMulByState() const
 	const bool IsMoving = GetVelocity().SizeSquared() > 100.0f;
 
 	if (IsZoom)
-		SpreadMul *= 0.55f;
+		SpreadMul *= 0.8f;
 	else
-		SpreadMul *= 1.0f;
+		SpreadMul *= 1.2f;
 
 	if (IsMoving)
-		SpreadMul *= IsZoom ? 1.1f : 1.3f;
+		SpreadMul *= IsZoom ? 1.2f : 1.4f;
 	
 	if (bIsCrouched)
-		SpreadMul *= 0.85f;
+		SpreadMul *= 1.0f;
 
 	if (FireMode == EFireMode::Auto)
 		SpreadMul *= 1.2f;
@@ -906,9 +905,9 @@ void ASCHCharacter::ZoomPressed(const FInputActionValue& Value)
 	{
 		return;
 	}
-
-	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
-
+	float MoveSpeed = IsZoom ? GetCharacterMovement()->MaxWalkSpeed == 
+		WalkSpeed * ZoomMoveScale : WalkSpeed; 
+	
 	if (GetCharacterMovement()->MaxWalkSpeed <= WalkSpeed)
 	{
 		IsZoom = !IsZoom;
@@ -916,7 +915,11 @@ void ASCHCharacter::ZoomPressed(const FInputActionValue& Value)
 }
 void ASCHCharacter::ZoomReleased(const FInputActionValue& Value)
 {
-
+	IsZoom = false; 
+	if (GetCharacterMovement()->MaxWalkSpeed < WalkSpeed)
+	{
+		GetCharacterMovement()->MaxWalkSpeed = WalkSpeed; 
+	}
 }
 
 void ASCHCharacter::AddHealth(float Amount)

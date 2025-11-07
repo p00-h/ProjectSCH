@@ -108,7 +108,8 @@ void UInventoryComponent::UseItem(int32 SlotIndex)
 			if (Player->EquipWeaponMesh)
 			{
 				Player->EquipWeaponMesh->SetOnlyOwnerSee(true);
-
+				Player->FireFlash->SetVisibility(false);
+				Player->HandLight->SetVisibility(false);
 			}
 
 			if (Player->EquipSFX && Player->EquipWeaponMesh)
