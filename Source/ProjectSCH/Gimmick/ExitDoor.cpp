@@ -105,7 +105,7 @@ void AExitDoor::HandleInteract()
 	const FString LevelName = CurrentLevelName.ToString();
 	
 	if (LevelName.Contains("FirstFloor"))
-		AvailableFloors = { TEXT("SecondFloor"), TEXT("Basement") };
+		AvailableFloors = { TEXT("Basement"), TEXT("SecondFloor") };
 	else if (LevelName.Contains("SecondFloor"))
 		AvailableFloors = { TEXT("FirstFloor") };
 	else if (LevelName.Contains("Basement"))
