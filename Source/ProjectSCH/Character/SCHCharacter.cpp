@@ -590,6 +590,7 @@ void ASCHCharacter::ToggleFire(const FInputActionValue& Value)
 
 void ASCHCharacter::Reload(const FInputActionValue& Value)
 {
+	if (!EquipWeaponMesh->IsVisible()) return; 
 	//탄창 없을 떄 
 	if (TotalAmmoBox.Num() <= 0)
 	{
