@@ -72,7 +72,7 @@ public:
 	UStaticMeshComponent* MAG;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MAG_C")
 	UStaticMeshComponent* MAG_C;
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HandLight")
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "HandLight")
 	USpotLightComponent* HandLight;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FireFlash")
 	UPointLightComponent* FireFlash;
@@ -133,7 +133,10 @@ protected:
 	UFUNCTION()
 	void Reload(const FInputActionValue& Value);
 	UFUNCTION()
-	void Zoom(const FInputActionValue& Value);
+	void ZoomPressed(const FInputActionValue& Value);
+	UFUNCTION()
+	void ZoomReleased(const FInputActionValue& Value);
+
 	UFUNCTION()
 	void ToggleFire(const FInputActionValue& Value);
 	UFUNCTION()

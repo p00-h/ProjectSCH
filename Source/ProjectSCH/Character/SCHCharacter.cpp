@@ -22,7 +22,6 @@
 #include "PaperInteraction_Item.h"
 #include "Components/PointLightComponent.h"
 #include "Components/AudioComponent.h"
-#include "AI/BossDemoCharacter.h"
 #include "AI/Boss.h"
 
 ASCHCharacter::ASCHCharacter()
@@ -137,10 +136,6 @@ void ASCHCharacter::BeginPlay()
 	FireFlash->SetVisibility(false);
 
 	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());
-	if (PC && PC->PlayerCameraManager)
-	{
-		PC->PlayerCameraManager->SetFOV(65.f);
-	}
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	GetCapsuleComponent()->SetCollisionResponseToChannel(
 		//Collision Profile -> Item Channel에 대해 Overlap  
@@ -337,7 +332,9 @@ void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 
 			if (PlayerController->ZoomAction)
 			{
-				EnhancedInput->BindAction(PlayerController->ZoomAction, ETriggerEvent::Started, this, &ASCHCharacter::Zoom);
+				EnhancedInput->BindAction(PlayerController->ZoomAction, ETriggerEvent::Started, this, &ASCHCharacter::ZoomPressed);
+				EnhancedInput->BindAction(PlayerController->ZoomAction, ETriggerEvent::Completed, this, &ASCHCharacter::ZoomReleased);
+				EnhancedInput->BindAction(PlayerController->ZoomAction, ETriggerEvent::Canceled, this, &ASCHCharacter::ZoomReleased);
 			}
 			if (PlayerController->InventoryAction)
 			{
@@ -739,10 +736,13 @@ void ASCHCharacter::LightControll(const FInputActionValue& Value)
 	if (HandLight->IsVisible())
 	{
 		HandLight->SetVisibility(false);
+		FireFlash->SetVisibility(false);
 	}
 	else
 	{
 		HandLight->SetVisibility(true);
+		HandLight->bAffectsWorld = true;
+		HandLight->SetCastShadows(true);
 	}
 }
 
@@ -852,6 +852,7 @@ UInventoryComponent* ASCHCharacter::GetInventory() const
 {
 	return InventoryComponent;
 }
+
 //Level 전환 시 복원하기 위해 체력/스테미나/현재 총알 저장 
 float ASCHCharacter::SetHealth(float Amount)
 {
@@ -899,7 +900,7 @@ void ASCHCharacter::RequestEquipState(bool bEquip)
 	AnimA->Montage_Play(MontageToPlay, 1.f);
 }
 
-void ASCHCharacter::Zoom(const FInputActionValue& Value)
+void ASCHCharacter::ZoomPressed(const FInputActionValue& Value)
 {
 	if (!EquipWeaponMesh || !EquipWeaponMesh->IsVisible())
 	{
@@ -908,10 +909,14 @@ void ASCHCharacter::Zoom(const FInputActionValue& Value)
 
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 
-	if(GetCharacterMovement()->MaxWalkSpeed <= WalkSpeed)
+	if (GetCharacterMovement()->MaxWalkSpeed <= WalkSpeed)
 	{
 		IsZoom = !IsZoom;
 	}
+}
+void ASCHCharacter::ZoomReleased(const FInputActionValue& Value)
+{
+
 }
 
 void ASCHCharacter::AddHealth(float Amount)
