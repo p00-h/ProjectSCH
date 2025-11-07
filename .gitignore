@@ -7,6 +7,12 @@
 # Unreal Engine Build / Cache 폴더
 # ---------------------------------------------------------
 # 빌드 결과물, 임시 파일, 캐시 데이터 등 — 매번 재생성되므로 Git에 불필요
+
+enc_temp_folder*
+*.tmp
+*.bak
+
+
 Binaries/
 Build/
 DerivedDataCache/
