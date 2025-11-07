@@ -43,6 +43,8 @@ public:
 	UInputAction* LowerAction; 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
 	UInputAction* ItemInterAction; 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input")
+	UInputAction* LightAction;
 protected:
 	virtual void BeginPlay() override;
 };

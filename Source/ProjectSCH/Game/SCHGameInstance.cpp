@@ -1,5 +1,6 @@
 ﻿#include "SCHGameInstance.h"
 #include "Character/SCHCharacter.h"
+#include "Components/PointLightComponent.h"
 #include "Inventory/InventoryComponent.h"
 
 USCHGameInstance::USCHGameInstance()
@@ -12,12 +13,11 @@ void USCHGameInstance::SaveFromCharacter(ASCHCharacter* Character)
 	if (!Character) return; 
 
 	Saved.Health = Character->GetHealth(); 
-	Saved.Stamina = Character->GetStamina(); 
 	Saved.Inv = Character->GetInventorySnapshot();
 	Saved.CurrentAmmo = Character->GetCurrAmmo(); 
 	Saved.TotalAmmoBox = Character->TotalAmmoBox;
 	Saved.bWeaponVisible = Character->GetIsEquipWeapon(); 
-
+	
 	if (Character->EquipWeaponMesh)
 	{
 		if (USkeletalMesh* Mesh = Cast<USkeletalMesh>(Character->EquipWeaponMesh->GetSkeletalMeshAsset()))
@@ -43,6 +43,12 @@ void USCHGameInstance::SaveFromCharacter(ASCHCharacter* Character)
 		}
 		Saved.bWeaponVisible = Character->EquipWeaponMesh->IsVisible();
 	}
+	if (Character->FireFlash)
+	{
+		Saved.bFireFlashVisible = Character->FireFlash->IsVisible();
+		Saved.FireFlashIntensity = Character->FireFlash->Intensity;
+		Saved.FireFlashColor = Character->FireFlash->GetLightColor();
+	}
 	bHasSaved = true; 
 }
 void USCHGameInstance::LoadIntoCharacter(ASCHCharacter* Character)
@@ -50,7 +56,6 @@ void USCHGameInstance::LoadIntoCharacter(ASCHCharacter* Character)
 	if (!Character || !bHasSaved) return; 
 
 	Character->SetHealth(Saved.Health);
-	Character->SetStamina(Saved.Stamina);
 
 	if (!Saved.EquippedWeaponMesh.IsNull() && Character->EquipWeaponMesh)
 	{
@@ -90,13 +95,20 @@ void USCHGameInstance::LoadIntoCharacter(ASCHCharacter* Character)
 		Character->InventoryComponent->Items = Saved.Inv;
 	}
 
+	if (Character->FireFlash)
+	{
+		Character->FireFlash->SetVisibility(false, true);
+		Character->FireFlash->SetIntensity(Saved.FireFlashIntensity);
+		Character->FireFlash->SetLightColor(Saved.FireFlashColor, true);
+		Character->FireFlash->SetVisibility(Saved.bFireFlashVisible, true);
+	}
+
 	Character->OnHealthChanged.Broadcast(Character->GetHealth());
 
 	if (Character->IsValidLowLevelFast())
 	{
 		Character->OnHealthChangedEvent(Character->GetHealth());
 	}
-
 }
 void USCHGameInstance::ClearSaved()
 {
