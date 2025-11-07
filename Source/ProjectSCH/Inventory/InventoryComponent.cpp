@@ -101,37 +101,16 @@ void UInventoryComponent::UseItem(int32 SlotIndex)
 
 		if (Player)
 		{
-			if (Player->SkeletalComp)
-			{
-				//EquipWeapon Mesh ��Ÿ��  
-				Player->SkeletalComp->SetOnlyOwnerSee(true);
-				Player->SkeletalComp->SetVisibility(true, true);
-			}
+			bool bIsWeaponEquipped = true;
+
+			Player->RequestEquipState(true);
+			OnInventoryUpdated.Broadcast();
 			if (Player->EquipWeaponMesh)
 			{
-				Player->EquipWeaponMesh->SetVisibility(true);
-				Player->PistolLightMesh->SetVisibility(true);
-				Player->HandLight->SetVisibility(true);
-				Player->MAG->SetVisibility(true);
-				Player->MAG_C->SetVisibility(true);
-				Player->HandLight->SetVisibility(true);
-				Player->FireFlash->SetVisibility(false);
-			}
-			UAnimInstance* AnimInstance = Player->EquipWeaponMesh->GetAnimInstance();
-			UAnimInstance* PickUpWeapon = Player->SkeletalComp->GetAnimInstance();
+				Player->EquipWeaponMesh->SetOnlyOwnerSee(true);
 
-			if (PickUpWeapon && P_RaiseMontage)
-			{
-				// 무기 픽업 몽타주 재생
-				PickUpWeapon->Montage_Play(P_RaiseMontage);
-				PickUpWeapon->Montage_Play(G_RaiseMontage);
-				UE_LOG(LogTemp, Warning, TEXT("총 주워썽!"));
 			}
 
-			else
-			{
-				UE_LOG(LogTemp, Warning, TEXT("힣.. 총이 안보인다"));
-			}
 			if (Player->EquipSFX && Player->EquipWeaponMesh)
 			{
 				UGameplayStatics::SpawnSoundAttached(
@@ -149,27 +128,6 @@ void UInventoryComponent::UseItem(int32 SlotIndex)
 					Player->EquipWeaponMesh
 				);
 			}
-			if (Items[SlotIndex].ItemCount > 1)
-			{
-				Items[SlotIndex].ItemCount--;
-			}
-			else
-			{
-				Items[SlotIndex].ItemID = NAME_None;
-			}
-			OnInventoryUpdated.Broadcast();
-		}
-	}
-	else if (ItemIDToUse == FName("StaminaPotion")) // 아이템이 사과면
-	{
-		ASCHCharacter* Player = Cast<ASCHCharacter>(GetOwner());
-		
-		if (Player)
-		{
-			//스테미나 회복 가져오기 
-			float energy = 20.0f;
-			Player->AddStamina(energy);
-			//아이템을 소모 -> 빈칸으로 만들어준다.
 			if (Items[SlotIndex].ItemCount > 1)
 			{
 				Items[SlotIndex].ItemCount--;
