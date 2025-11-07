@@ -86,6 +86,9 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void SetHidePlayerAndWeqponComp(bool bEnabled);
 
+	UFUNCTION(BlueprintCallable)
+	void ChanagePlayerMoveByZoom(bool Enabled);
+
 	UFUNCTION(BlueprintImplementableEvent, Category = "Character|Stat")
 	void OnHealthChangedEvent(float NewHealth);
 private:
@@ -280,9 +283,13 @@ public:
 	// Zoom
 	float DefaultFOV;
 	float ZoomFOV;
+	float SaveAcceleration;
+	UPROPERTY(BlueprintReadWrite, Category = "Zoom")
 	float ZoomSpeed;
-
-	float ZoomMoveScale = 0.5f;
+	UPROPERTY(BlueprintReadWrite, Category = "Zoom")
+	float ZoomAcceleration;
+	UPROPERTY(BlueprintReadWrite, Category = "Zoom")
+	float ZoomMoveScale;
 	UPROPERTY(BlueprintReadOnly, Category = "Zoom")
 	bool IsZoom;
 
