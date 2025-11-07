@@ -67,10 +67,8 @@ public:
 	//���� ���� �� ��ȯ 
 	UFUNCTION(BlueprintPure)
 	TArray<FInventorySlot> GetSnapshot() const;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Anim|Gun")
-	TObjectPtr<UAnimMontage> P_RaiseMontage;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Anim|Gun")
-	UAnimMontage* G_RaiseMontage;
+
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
 	USoundBase* EquipSFX;
 
