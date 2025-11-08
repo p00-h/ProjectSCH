@@ -45,8 +45,8 @@ void USCHGameInstance::SaveFromCharacter(ASCHCharacter* Character)
 	}
 	if (Character->FireFlash)
 	{
-		Saved.bFireFlashVisible = !(Character->FireFlash->IsVisible());
-		Saved.FireFlashIntensity = !(Character->FireFlash->Intensity);
+		Saved.bFireFlashVisible = Character->FireFlash->IsVisible();
+		Saved.FireFlashIntensity = Character->FireFlash->Intensity;
 		Saved.FireFlashColor = Character->FireFlash->GetLightColor();
 	}
 	bHasSaved = true; 
@@ -95,9 +95,8 @@ void USCHGameInstance::LoadIntoCharacter(ASCHCharacter* Character)
 		Character->InventoryComponent->Items = Saved.Inv;
 	}
 
-	if (Character->FireFlash)
+	if (Character->FireFlash && Character->EquipWeaponMesh->IsVisible())
 	{
-		Character->FireFlash->SetVisibility(false, true);
 		Character->FireFlash->SetIntensity(Saved.FireFlashIntensity);
 		Character->FireFlash->SetLightColor(Saved.FireFlashColor, true);
 		Character->FireFlash->SetVisibility(Saved.bFireFlashVisible, true);

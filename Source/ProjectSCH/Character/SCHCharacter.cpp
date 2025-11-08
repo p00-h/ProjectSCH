@@ -106,7 +106,7 @@ ASCHCharacter::ASCHCharacter()
 
 	//Zoom
 	DefaultFOV = 90.f; // 기본시야
-	ZoomFOV = 50.f;  // 줌 시야
+	ZoomFOV = 30.f;  // 줌 시야
 	ZoomSpeed = 20.f; // 전환 속도
 	IsZoom = false; // 줌 상태
 
@@ -743,7 +743,6 @@ void ASCHCharacter::LightControll(const FInputActionValue& Value)
 	if (HandLight->IsVisible())
 	{
 		HandLight->SetVisibility(false);
-		FireFlash->SetVisibility(false);
 		SkeletalComp->SetCastShadow(false);
 	}
 	else
