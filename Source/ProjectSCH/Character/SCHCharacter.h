@@ -72,7 +72,7 @@ public:
 	UStaticMeshComponent* MAG;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MAG_C")
 	UStaticMeshComponent* MAG_C;
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HandLight")
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "HandLight")
 	USpotLightComponent* HandLight;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FireFlash")
 	UPointLightComponent* FireFlash;
@@ -85,6 +85,9 @@ public:
 
 	UFUNCTION(BlueprintCallable)
 	void SetHidePlayerAndWeqponComp(bool bEnabled);
+
+	UFUNCTION(BlueprintCallable)
+	void ChanagePlayerMoveByZoom(bool Enabled);
 
 	UFUNCTION(BlueprintImplementableEvent, Category = "Character|Stat")
 	void OnHealthChangedEvent(float NewHealth);
@@ -133,7 +136,10 @@ protected:
 	UFUNCTION()
 	void Reload(const FInputActionValue& Value);
 	UFUNCTION()
-	void Zoom(const FInputActionValue& Value);
+	void ZoomPressed(const FInputActionValue& Value);
+	UFUNCTION()
+	void ZoomReleased(const FInputActionValue& Value);
+
 	UFUNCTION()
 	void ToggleFire(const FInputActionValue& Value);
 	UFUNCTION()
@@ -277,7 +283,13 @@ public:
 	// Zoom
 	float DefaultFOV;
 	float ZoomFOV;
+	float SaveAcceleration;
+	UPROPERTY(BlueprintReadWrite, Category = "Zoom")
 	float ZoomSpeed;
+	UPROPERTY(BlueprintReadWrite, Category = "Zoom")
+	float ZoomAcceleration;
+	UPROPERTY(BlueprintReadWrite, Category = "Zoom")
+	float ZoomMoveScale;
 	UPROPERTY(BlueprintReadOnly, Category = "Zoom")
 	bool IsZoom;
 

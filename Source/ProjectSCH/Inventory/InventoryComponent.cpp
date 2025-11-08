@@ -108,7 +108,8 @@ void UInventoryComponent::UseItem(int32 SlotIndex)
 			if (Player->EquipWeaponMesh)
 			{
 				Player->EquipWeaponMesh->SetOnlyOwnerSee(true);
-
+				Player->FireFlash->SetVisibility(false);
+				Player->HandLight->SetVisibility(false);
 			}
 
 			if (Player->EquipSFX && Player->EquipWeaponMesh)
@@ -176,4 +177,14 @@ bool UInventoryComponent::RemoveItem(FName ItemID)
 		}
 	}
 	return false;
+}
+
+void UInventoryComponent::ClearInventory()
+{
+	for (auto& item : Items)
+	{
+		item.ItemID = NAME_None;
+		item.ItemCount = 0; 
+	}
+	OnInventoryUpdated.Broadcast();
 }

@@ -98,5 +98,21 @@ protected:
 
 	UPROPERTY()
 	UInteractPromptWidget* InteractPromptWidget;
+	
+	public:
+        UFUNCTION(BlueprintCallable, Category="UI")
+        void ShowToast(const FText& Message, float Duration = 2.5f);
+    
+    protected:
+        // 에디터에서 WBP_Toast 지정
+        UPROPERTY(EditDefaultsOnly, Category="UI")
+        TSubclassOf<UUserWidget> ToastClass;
+    
+    private:
+        UPROPERTY() UUserWidget* ToastWidget = nullptr;
+        UPROPERTY() class UTextBlock* ToastText = nullptr;
+        FTimerHandle ToastTimer;
+    
+        void HideToast();
 };
 
