@@ -75,6 +75,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
 	bool RemoveItem(FName ItemID);
 	
+	UFUNCTION()
+	void ClearInventory();
 protected:
 	virtual void BeginPlay() override;
 };

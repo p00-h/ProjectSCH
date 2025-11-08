@@ -24,7 +24,7 @@ void AElectricPower::BeginPlay()
 {
 	Super::BeginPlay();
 	TextLight->SetLightColor(FLinearColor(1.0f, 0.1f, 0.0f));
-	InteractText->SetText(FText::FromString(TEXT("Press E\n to use Power")));
+	ShowMsg(TEXT("Press E to use Power"));
 }
 
 void AElectricPower::HandleInteract()
@@ -44,13 +44,13 @@ void AElectricPower::HandleInteract()
 	bool bRemoved = Inventory->RemoveItem(FName("ElectronFuse"));
 	if (!bRemoved)
 	{
-		InteractText->SetText(FText::FromString(TEXT("Missing Electron Fuse!")));
+		UpdateMsg(TEXT("Missing Electron Fuse!"));
 		TextLight->SetLightColor(FLinearColor(1.0f, 0.0f, 0.0f));
 		return;
 	}
 
 	bActivated = true;
-	InteractText->SetText(FText::FromString(TEXT("Power\n Activated!")));
+	UpdateMsg(TEXT("Power Activated!"));
 	TextLight->SetLightColor(FLinearColor(0.0f, 1.0f, 0.3f));
 
 	ShowInteractUI(true);

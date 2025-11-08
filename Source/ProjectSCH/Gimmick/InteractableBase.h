@@ -67,4 +67,8 @@ protected:
 	void OnInteractPressed();
 	void OnUpPressed();
 	void OnDownPressed();
+
+	void ShowMsg(const FString& S);
+	void UpdateMsg(const FString& S);
+	void HideMsg();
 };

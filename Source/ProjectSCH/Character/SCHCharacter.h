@@ -72,7 +72,7 @@ public:
 	UStaticMeshComponent* MAG;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MAG_C")
 	UStaticMeshComponent* MAG_C;
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HandLight")
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "HandLight")
 	USpotLightComponent* HandLight;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FireFlash")
 	UPointLightComponent* FireFlash;
@@ -85,6 +85,9 @@ public:
 
 	UFUNCTION(BlueprintCallable)
 	void SetHidePlayerAndWeqponComp(bool bEnabled);
+
+	UFUNCTION(BlueprintCallable)
+	void ChanagePlayerMoveByZoom(bool Enabled);
 
 	UFUNCTION(BlueprintImplementableEvent, Category = "Character|Stat")
 	void OnHealthChangedEvent(float NewHealth);
@@ -133,7 +136,10 @@ protected:
 	UFUNCTION()
 	void Reload(const FInputActionValue& Value);
 	UFUNCTION()
-	void Zoom(const FInputActionValue& Value);
+	void ZoomPressed(const FInputActionValue& Value);
+	UFUNCTION()
+	void ZoomReleased(const FInputActionValue& Value);
+
 	UFUNCTION()
 	void ToggleFire(const FInputActionValue& Value);
 	UFUNCTION()
@@ -277,7 +283,13 @@ public:
 	// Zoom
 	float DefaultFOV;
 	float ZoomFOV;
+	float SaveAcceleration;
+	UPROPERTY(BlueprintReadWrite, Category = "Zoom")
 	float ZoomSpeed;
+	UPROPERTY(BlueprintReadWrite, Category = "Zoom")
+	float ZoomAcceleration;
+	UPROPERTY(BlueprintReadWrite, Category = "Zoom")
+	float ZoomMoveScale;
 	UPROPERTY(BlueprintReadOnly, Category = "Zoom")
 	bool IsZoom;
 
@@ -343,7 +355,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FX")
 	UNiagaraSystem* HitBloodFX;
 	FHitResult ShotHit;
-	
+		
+	int32 Score();
+	UFUNCTION(BlueprintCallable)
+	int32 GetHighScore();
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Score")
+	int32 HighScore = 0;
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "Score")
+	int32 BossScore;
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "Score")
+	int32 DemoScore;
+	int32 AddDemoKill();
+	int32 AddBossKill();
 private:
 	float DefaultHalfHeight;
 	float TargetHalfHeight;
@@ -362,4 +385,5 @@ private:
 	void ToggleHandLight();
 	void FinishBlinkSequence();
 	void ClearBlinkTimers();
+	
 };

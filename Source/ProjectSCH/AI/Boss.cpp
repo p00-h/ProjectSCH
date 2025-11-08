@@ -1,4 +1,4 @@
-
+ï»¿
 #include "AI/Boss.h"
 #include "BossAIController.h"
 #include "BehaviorTree/BlackboardComponent.h"
@@ -12,6 +12,7 @@
 #include "Engine/World.h"
 #include "TimerManager.h"
 #include "DrawDebugHelpers.h" 
+#include "Character/SCHCharacter.h"
 
 ABoss::ABoss()
 {
@@ -39,10 +40,10 @@ void ABoss::UpdateLeapAttackState()
 
 void ABoss::Die()
 {
-	// Áßº¹ Ã³¸® ¹æÁö
+	// ì¤‘ë³µ ì²˜ë¦¬ ë°©ì§€
 	if (bIsDowned) return;
 
-	// º¸½º È®ÀÎ (ºÎÈ° °¡´É ¿©ºÎ Ã¼Å©)
+	// ë³´ìŠ¤ í™•ì¸ (ë¶€í™œ ê°€ëŠ¥ ì—¬ë¶€ ì²´í¬)
 	if (!bCanRevive)
 	{
 		Super::Die();
@@ -52,11 +53,11 @@ void ABoss::Die()
 	bIsDowned = true;
 	bCanLeapAttack = true;
 
-	UpdateLeapAttackState(); // ºí·¢º¸µå µ¿±âÈ­
+	UpdateLeapAttackState(); // ë¸”ë™ë³´ë“œ ë™ê¸°í™”
 
 	UE_LOG(LogTemp, Warning, TEXT("[Boss] Downed! revive after %.1f seconds"), ReviveDelay);
 
-	// BT ¸ØÃã
+	// BT ë©ˆì¶¤
 	if (AAIController* AICon = Cast<AAIController>(GetController()))
 	{
 		if (UBehaviorTreeComponent* BT = Cast<UBehaviorTreeComponent>(AICon->GetBrainComponent()))
@@ -65,10 +66,10 @@ void ABoss::Die()
 		}
 	}
 
-	// ÀÌµ¿Àº ¸·Áö ¸»°í ·çÆ®¸ğ¼Ç¸¸ ¼ÒºñµÇµµ·Ï
+	// ì´ë™ì€ ë§‰ì§€ ë§ê³  ë£¨íŠ¸ëª¨ì…˜ë§Œ ì†Œë¹„ë˜ë„ë¡
 	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 
-	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision); 	// Äİ¸®Àü/AI Á¤Áö Ã³¸®
+	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision); 	// ì½œë¦¬ì „/AI ì •ì§€ ì²˜ë¦¬
 
 	float ReviveMotionTime = ReviveDelay - 2.0f;
 	if (ReviveMotionTime > 0.0f)
@@ -82,13 +83,24 @@ void ABoss::Die()
 		);
 	}
 
-	// ÀÏÁ¤ ½Ã°£ ÈÄ ºÎÈ°
+	// ì¼ì • ì‹œê°„ í›„ ë¶€í™œ
 	GetWorldTimerManager().SetTimer(
 		ReviveTimerHandle,
 		this, 
 		&ABoss::Revive, 
 		ReviveDelay, 
 		false);
+
+	//í‚¬ ì¹´ìš´íŠ¸
+	APlayerController* PlayerController = UGameplayStatics::GetPlayerController(GetWorld(), 0);
+	if (PlayerController)
+	{
+		ASCHCharacter* PlayerChar = Cast<ASCHCharacter>(PlayerController->GetPawn());
+		if (PlayerChar)
+		{
+			PlayerChar->AddBossKill();
+		}
+	}
 }
 
 void ABoss::PlayReviveMotion()
@@ -99,8 +111,8 @@ void ABoss::PlayReviveMotion()
 	{
 		if (ReviveMontage)
 		{
-			// ºÎÈ° ¸ğ¼Ç Àç»ı
-			Anim->StopAllMontages(0.2f); // È¤½Ã ³²Àº Death ¸ùÅ¸ÁÖ Áß´Ü
+			// ë¶€í™œ ëª¨ì…˜ ì¬ìƒ
+			Anim->StopAllMontages(0.2f); // í˜¹ì‹œ ë‚¨ì€ Death ëª½íƒ€ì£¼ ì¤‘ë‹¨
 			Anim->Montage_Play(ReviveMontage, 1.0f);
 		}
 	}
@@ -113,18 +125,18 @@ void ABoss::Revive()
 	bCanLeap = true;
 	bIsDowned = false;
 
-	UpdateLeapAttackState(); // ºí·¢º¸µå µ¿±âÈ­
+	UpdateLeapAttackState(); // ë¸”ë™ë³´ë“œ ë™ê¸°í™”
 
-	// ºÎÈ° ½Ã Ã¼·Â È¸º¹
+	// ë¶€í™œ ì‹œ ì²´ë ¥ íšŒë³µ
 	CurrentHealth = MaxHealth * ReviveHealth;
 
-	// ÀÌµ¿ ¹× Ãæµ¹ ÀçÈ°¼ºÈ­
+	// ì´ë™ ë° ì¶©ëŒ ì¬í™œì„±í™”
 	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 
 	if (UAnimInstance* Anim = GetMesh()->GetAnimInstance())
 	{
-		// ºÎÈ° Á÷Àü ¸ğµç ¸ùÅ¸ÁÖ Á¤¸® (Æ÷Áî ÃÊ±âÈ­)
+		// ë¶€í™œ ì§ì „ ëª¨ë“  ëª½íƒ€ì£¼ ì •ë¦¬ (í¬ì¦ˆ ì´ˆê¸°í™”)
 		Anim->StopAllMontages(0.2f);
 	}
 
@@ -142,7 +154,7 @@ void ABoss::Revive()
 
 void ABoss::Attack()
 {
-	Super::Attack(); // ±ÙÁ¢ °ø°İ Àü¿ë
+	Super::Attack(); // ê·¼ì ‘ ê³µê²© ì „ìš©
 }
 
 void ABoss::LeapAttack(AActor* TargetActor)
@@ -153,23 +165,23 @@ void ABoss::LeapAttack(AActor* TargetActor)
 	bCanLeap = false;
 	UpdateLeapAttackState();
 
-	/// Å¸°Ù ¹Ù¶óº¸±â
+	/// íƒ€ê²Ÿ ë°”ë¼ë³´ê¸°
 	const FVector Dir = (TargetActor->GetActorLocation() - GetActorLocation()).GetSafeNormal();
 	SetActorRotation(FRotator(0.f, Dir.Rotation().Yaw, 0.f));
 
 	if (UCharacterMovementComponent* Move = GetCharacterMovement())
 	{
-		// ·çÆ®¸ğ¼ÇÀÌ °øÁß¿¡¼­µµ Àû¿ëµÇ°Ô
+		// ë£¨íŠ¸ëª¨ì…˜ì´ ê³µì¤‘ì—ì„œë„ ì ìš©ë˜ê²Œ
 		Move->SetMovementMode(MOVE_Flying);
 	}
 
-	// ·çÆ®¸ğ¼Ç ¸ùÅ¸ÁÖ Àç»ı
+	// ë£¨íŠ¸ëª¨ì…˜ ëª½íƒ€ì£¼ ì¬ìƒ
 	if (UAnimInstance* Anim = GetMesh()->GetAnimInstance())
 	{
 		Anim->Montage_Play(LeapMontage, 1.0f);
 	}
 
-	// µµ¾à µ¿¾È AI ·ÎÁ÷ Á¤Áö
+	// ë„ì•½ ë™ì•ˆ AI ë¡œì§ ì •ì§€
 	if (AAIController* AICon = Cast<AAIController>(GetController()))
 	{
 		if (UBehaviorTreeComponent* BT = Cast<UBehaviorTreeComponent>(AICon->GetBrainComponent()))
@@ -179,7 +191,7 @@ void ABoss::LeapAttack(AActor* TargetActor)
 	}
 }
 
-/** µµ¾à ÄğÅ¸ÀÓ ¸®¼Â */
+/** ë„ì•½ ì¿¨íƒ€ì„ ë¦¬ì…‹ */
 void ABoss::ResetLeap()
 {
 	bCanLeap = true;
