@@ -12,6 +12,7 @@
 #include "Engine/World.h"
 #include "TimerManager.h"
 #include "DrawDebugHelpers.h" 
+#include "Character/SCHCharacter.h"
 
 ABoss::ABoss()
 {
@@ -90,7 +91,16 @@ void ABoss::Die()
 		ReviveDelay, 
 		false);
 
-	BossDeathCount++;
+	//킬 카운트
+	APlayerController* PlayerController = UGameplayStatics::GetPlayerController(GetWorld(), 0);
+	if (PlayerController)
+	{
+		ASCHCharacter* PlayerChar = Cast<ASCHCharacter>(PlayerController->GetPawn());
+		if (PlayerChar)
+		{
+			PlayerChar->AddBossKill();
+		}
+	}
 }
 
 void ABoss::PlayReviveMotion()

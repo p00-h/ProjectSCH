@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "CoreMinimal.h"
 #include "Inventory/InventoryComponent.h"
 #include "PlayerSnapshop.generated.h"
@@ -27,6 +27,12 @@ struct PROJECTSCH_API FPlayerSnapshot {
     float FireFlashIntensity = 0.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) 
     bool bFireFlashVisible = false;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite)
+    int32 Score = 0;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite)
+    int32 DemoKillCount = 0;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite)
+    int32 BossKillCount = 0;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) 
     FLinearColor FireFlashColor = FLinearColor::White;
     UPROPERTY(EditAnywhere, BlueprintReadWrite)

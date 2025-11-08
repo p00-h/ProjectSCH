@@ -16,7 +16,10 @@ void USCHGameInstance::SaveFromCharacter(ASCHCharacter* Character)
 	Saved.Inv = Character->GetInventorySnapshot();
 	Saved.CurrentAmmo = Character->GetCurrAmmo(); 
 	Saved.TotalAmmoBox = Character->TotalAmmoBox;
-	Saved.bWeaponVisible = Character->GetIsEquipWeapon(); 
+	Saved.bWeaponVisible = Character->GetIsEquipWeapon();
+	Saved.Score = Character->Score();
+	Saved.DemoKillCount = Character->AddDemoKill();
+	Saved.BossKillCount = Character->AddBossKill();
 	
 	if (Character->EquipWeaponMesh)
 	{
@@ -56,7 +59,9 @@ void USCHGameInstance::LoadIntoCharacter(ASCHCharacter* Character)
 	if (!Character || !bHasSaved) return; 
 
 	Character->SetHealth(Saved.Health);
-
+	Character->HighScore = Saved.Score;
+	Character->DemoScore = Saved.DemoKillCount;
+	Character->BossScore = Saved.BossKillCount;
 	if (!Saved.EquippedWeaponMesh.IsNull() && Character->EquipWeaponMesh)
 	{
 		if (USkeletalMesh* Mesh = Saved.EquippedWeaponMesh.LoadSynchronous())
@@ -86,6 +91,7 @@ void USCHGameInstance::LoadIntoCharacter(ASCHCharacter* Character)
 	Character->EquipWeaponMesh->SetOnlyOwnerSee(bShow);
 	Character->SkeletalComp->SetVisibility(bShow, bShow);
 	Character->SkeletalComp->SetOnlyOwnerSee(bShow);
+	Character->FireFlash->SetVisibility(false);
 
 	Character->SetCurrAmmo(Saved.CurrentAmmo);
 	Character->TotalAmmoBox = Saved.TotalAmmoBox;

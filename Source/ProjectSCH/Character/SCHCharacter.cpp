@@ -101,10 +101,10 @@ ASCHCharacter::ASCHCharacter()
 	AttackDamage = 30.0f;
 
 	NearByItem = nullptr;
-	MaxAmmoCount = 7;
+	MaxAmmoCount = 700;
 	CurrentAmmoCount = 0;
 
-	//Zoom
+	//Zoomw
 	DefaultFOV = 90.f; // 기본시야
 	ZoomFOV = 50.f;  // 줌 시야
 	ZoomSpeed = 20.f; // 전환 속도
@@ -129,6 +129,9 @@ ASCHCharacter::ASCHCharacter()
 	SingleFireRPM = 100.0f;
 	AutoFireRPM = 600.0f; 
 	LastFireTime = -1.0f; 
+
+	BossScore = 0;
+	DemoScore = 0;
 }
 
 void ASCHCharacter::BeginPlay()
@@ -137,10 +140,10 @@ void ASCHCharacter::BeginPlay()
 	FireFlash->SetVisibility(false);
 
 	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());
-	if (PC && PC->PlayerCameraManager)
+	/*if (PC && PC->PlayerCameraManager)
 	{
 		PC->PlayerCameraManager->SetFOV(65.f);
-	}
+	}*/
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	GetCapsuleComponent()->SetCollisionResponseToChannel(
 		//Collision Profile -> Item Channel에 대해 Overlap  
@@ -1001,26 +1004,29 @@ void ASCHCharacter::OnTakeDamage()
 	}
 }
 
+int32 ASCHCharacter::AddDemoKill()
+{
+	DemoScore++;
+	Score();
+	return DemoScore;
+}
+
+int32 ASCHCharacter::AddBossKill()
+{
+	BossScore++;
+	Score();
+	return BossScore;
+}
+
 int32 ASCHCharacter::Score()
 {
-	int32 BossScore = 0;
-	int32 DemoScore = 0;
-
-	ABoss* Boss = Cast<ABoss>(UGameplayStatics::GetActorOfClass(GetWorld(), ABoss::StaticClass()));
-	ABossDemoCharacter* Demo = Cast<ABossDemoCharacter>(UGameplayStatics::GetActorOfClass(GetWorld(), ABossDemoCharacter::StaticClass()));
-
-	if(Boss)
-	{
-		BossScore = Boss->BossDeathCount;
-	}
-
-	if(Demo)
-	{
-		DemoScore = Demo->DemoDeathCount;
-	}
-
 	HighScore = BossScore * 200 + DemoScore * 30;
 	return HighScore;
+}
+
+int32 ASCHCharacter::GetHighScore()
+{
+	return Score();
 }
 
 void ASCHCharacter::BeginBlinkSequence()

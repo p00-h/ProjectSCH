@@ -329,6 +329,15 @@ void ABossDemoCharacter::Die()
 			AnimInstance->Montage_Play(DeathMontage, 1.0f); // 죽음 애니메이션 재생
 		}
 	}
-	DemoDeathCount++;
+	// 킬 카운트
+	APlayerController* PlayerController = UGameplayStatics::GetPlayerController(GetWorld(), 0);
+	if (PlayerController)
+	{
+		ASCHCharacter* PlayerChar = Cast<ASCHCharacter>(PlayerController->GetPawn());
+		if (PlayerChar)
+		{
+			PlayerChar->AddDemoKill();
+		}
+	}
 	SetLifeSpan(4.0f); // 2초 뒤 제거
 }

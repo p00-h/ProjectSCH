@@ -95,8 +95,8 @@ public:
 
     UFUNCTION(BlueprintCallable, Category = "Combat")
     void AttackHitCheck();
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "KillCount")
-    int32 DemoDeathCount = 0; // 킬 카운트
+	//UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "KillCount")
+    //int32 DemoDeathCount = 0; // 킬 카운트
 
 protected:
 
