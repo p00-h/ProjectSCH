@@ -82,8 +82,8 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Boss|Leap")
 	float LeapCooldown = 5.0f; // 도약 쿨타임
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "KillCount")
-	int32 BossDeathCount = 0; // 킬 카운트
+	//UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "KillCount")
+	//int32 BossDeathCount = 0; // 킬 카운트
 protected:
 
 private:
