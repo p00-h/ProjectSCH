@@ -144,13 +144,12 @@ void ASCHCharacter::BeginPlay()
 	FireFlash->SetVisibility(false);
 
 	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());
-<<<<<<< HEAD
+
 	/*if (PC && PC->PlayerCameraManager)
 	{
 		PC->PlayerCameraManager->SetFOV(65.f);
 	}*/
-=======
->>>>>>> 36782379377f278a9e7b385afb5d97200c1e8881
+
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	GetCapsuleComponent()->SetCollisionResponseToChannel(
 		//Collision Profile -> Item Channel에 대해 Overlap  
