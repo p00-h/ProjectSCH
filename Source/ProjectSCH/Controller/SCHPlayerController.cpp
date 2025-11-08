@@ -2,6 +2,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "Blueprint/UserWidget.h"
 #include "Character/SCHCharacter.h"
+#include "Components/TextBlock.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "UI/FloorSelectorWidget.h"
 #include "UI/UInteractPromptWidget.h"
@@ -32,6 +33,8 @@ void ASCHPlayerController::BeginPlay()
             }
         }
     }
+
+    //ShowToast(FText::FromString(TEXT("")));
 }
 
 /* ====================== Floor Selector ====================== */
@@ -146,4 +149,31 @@ void ASCHPlayerController::HidePrompt()
         InteractPromptWidget->RemoveFromParent();
         InteractPromptWidget = nullptr;
     }
+}
+
+void ASCHPlayerController::ShowToast(const FText& Message, float Duration)
+{
+    if (!ToastWidget)
+    {
+        if (!ToastClass) return;
+        ToastWidget = CreateWidget<UUserWidget>(this, ToastClass);
+        if (!ToastWidget) return;
+        ToastWidget->AddToViewport();
+
+        // 위젯 안 TextBlock 찾기 (이름: Message)
+        ToastText = Cast<UTextBlock>(ToastWidget->GetWidgetFromName(TEXT("Message")));
+    }
+
+    if (ToastText) ToastText->SetText(Message);
+    ToastWidget->SetVisibility(ESlateVisibility::HitTestInvisible);
+
+    // 일정 시간 후 자동 숨김
+    GetWorldTimerManager().ClearTimer(ToastTimer);
+    GetWorldTimerManager().SetTimer(ToastTimer, this, &ASCHPlayerController::HideToast, Duration, false);
+}
+
+void ASCHPlayerController::HideToast()
+{
+    if (ToastWidget)
+        ToastWidget->SetVisibility(ESlateVisibility::Collapsed);
 }
