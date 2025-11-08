@@ -22,6 +22,7 @@
 #include "PaperInteraction_Item.h"
 #include "Components/PointLightComponent.h"
 #include "Components/AudioComponent.h"
+#include "AI/BossDemoCharacter.h"
 #include "AI/Boss.h"
 
 ASCHCharacter::ASCHCharacter()
