@@ -7,6 +7,7 @@
 #include "Blueprint/UserWidget.h"
 
 #include "TimerManager.h"
+#include "Kismet/GameplayStatics.h"
 
 APickupWeapon::APickupWeapon()
 {
@@ -26,6 +27,17 @@ void APickupWeapon::OnPickup(ASCHCharacter* Picker)
 {
 	if (!Picker) return;
 
-	DestroyItem(); 
+	DestroyItem();
+
+	if (auto* PC = Cast<ASCHPlayerController>(UGameplayStatics::GetPlayerController(this,0)))
+	{
+		PC->AddItemMessage(FText::FromString(TEXT("Weapon +1")));
+	}
+
+	if (auto* PC = Cast<ASCHPlayerController>(UGameplayStatics::GetPlayerController(this,0)))
+	{
+		PC->ShowToast(FText::FromString(TEXT("press q")),1.5f);
+	}
+
 }
 

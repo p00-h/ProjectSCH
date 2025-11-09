@@ -213,7 +213,7 @@ void ASCHCharacter::BeginPlay()
 	if (HandLight)
 	{
 		HandLight->SetLightColor(FLinearColor(0.7f, 0.8f, 1.0f));
-		HandLight->SetIntensity(80.f);
+		HandLight->SetIntensity(70.f);
 		HandLight->SetInnerConeAngle(20.f);
 		HandLight->SetOuterConeAngle(35.f);
 		HandLight->SetAttenuationRadius(700.f);
@@ -222,6 +222,8 @@ void ASCHCharacter::BeginPlay()
 		HandLight->bUseInverseSquaredFalloff = false;
 		HandLight->bAffectsWorld = true;
 		HandLight->SetCastShadows(true);
+		HandLight->SetCastVolumetricShadow(true);
+		HandLight->CastDynamicShadows = true;
 
 		HandLight->SetVisibility(false);
 	}
@@ -600,6 +602,11 @@ void ASCHCharacter::ToggleFire(const FInputActionValue& Value)
 
 	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::White, FString::Printf(TEXT("FireMode: %s"), 
 		FireMode == EFireMode::Single ? TEXT("Single") : TEXT("Auto")));
+
+	if (auto* PC = Cast<ASCHPlayerController>(UGameplayStatics::GetPlayerController(this,0)))
+	{
+		FireMode == EFireMode::Single ? PC->AddItemMessage(FText::FromString(TEXT("Single"))) : PC->AddItemMessage(FText::FromString(TEXT("Auto")));
+	}
 }
 
 void ASCHCharacter::Reload(const FInputActionValue& Value)
@@ -734,7 +741,8 @@ void ASCHCharacter::LowerPistol(const FInputActionValue& Value)
 void ASCHCharacter::Interaction(const FInputActionValue& Value)
 {
 	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());
-
+	if (!PC) return;
+	
 	FHitResult Hit; 
 	const FRotator CameraRotation = PC->PlayerCameraManager->GetCameraRotation();
 	const FVector Start = PC->PlayerCameraManager->GetCameraLocation(); 
@@ -752,6 +760,7 @@ void ASCHCharacter::Interaction(const FInputActionValue& Value)
 			}
 		}
 	}
+	
 }
 void ASCHCharacter::LightControll(const FInputActionValue& Value)
 {

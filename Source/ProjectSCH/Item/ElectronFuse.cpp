@@ -6,6 +6,8 @@
 #include "Inventory/InventoryComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/StaticMeshComponent.h"
+#include "Controller/SCHPlayerController.h"
+
 
 AElectronFuse::AElectronFuse()
 {
@@ -37,5 +39,13 @@ void AElectronFuse::ActivateItem(AActor* Activator)
 		Inventory->OnInventoryUpdated.Broadcast();
 		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, TEXT("Electron Fuse acquired!"));
 		DestroyItem();
+	}
+	if (auto* PC = Cast<ASCHPlayerController>(UGameplayStatics::GetPlayerController(this,0)))
+	{
+		PC->ShowToast(FText::FromString(TEXT("Turn On The enerator in the basement")),7.0f);
+	}
+	if (auto* PC = Cast<ASCHPlayerController>(UGameplayStatics::GetPlayerController(this,0)))
+	{
+		PC->AddItemMessage(FText::FromString(TEXT("Fuse +1")));
 	}
 }

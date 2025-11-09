@@ -3,6 +3,7 @@
 #include "Blueprint/UserWidget.h"
 #include "Character/SCHCharacter.h"
 #include "Components/TextBlock.h"
+#include "Components/VerticalBox.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "UI/FloorSelectorWidget.h"
 #include "UI/UInteractPromptWidget.h"
@@ -33,8 +34,16 @@ void ASCHPlayerController::BeginPlay()
             }
         }
     }
+    if (ItemLogClass)
+    {
+        ItemLogWidget = CreateWidget<UUserWidget>(this, ItemLogClass);
+        if (ItemLogWidget)
+        {
+            ItemLogWidget->AddToViewport(1);
 
-    //ShowToast(FText::FromString(TEXT("")));
+            ItemMessageBox = Cast<UVerticalBox>(ItemLogWidget->GetWidgetFromName(TEXT("ItemMessageBox")));
+        }
+    }
 }
 
 /* ====================== Floor Selector ====================== */
@@ -172,8 +181,33 @@ void ASCHPlayerController::ShowToast(const FText& Message, float Duration)
     GetWorldTimerManager().SetTimer(ToastTimer, this, &ASCHPlayerController::HideToast, Duration, false);
 }
 
+void ASCHPlayerController::AddItemMessage(const FText& Message)
+{
+    
+    if (!ItemMessageBox) return;
+
+    // 새로운 텍스트 블록 생성
+    UTextBlock* NewText = NewObject<UTextBlock>(ItemMessageBox);
+    if (!NewText) return;
+
+    NewText->SetText(Message);
+    NewText->SetColorAndOpacity(FSlateColor(FLinearColor::White));
+    
+    ItemMessageBox->AddChildToVerticalBox(NewText);
+
+    // 자동 제거 (3초 후)
+    FTimerHandle TempHandle;
+    GetWorldTimerManager().SetTimer(TempHandle, [this, NewText]()
+    {
+        if (ItemMessageBox && NewText)
+        {
+            ItemMessageBox->RemoveChild(NewText);
+        }
+    }, 3.0f, false);
+}
+
 void ASCHPlayerController::HideToast()
 {
-    if (ToastWidget)
-        ToastWidget->SetVisibility(ESlateVisibility::Collapsed);
+    if (ToastText)
+        ToastText->SetVisibility(ESlateVisibility::Collapsed);
 }
