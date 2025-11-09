@@ -34,6 +34,7 @@ void AElectronFuse::ActivateItem(AActor* Activator)
 	if (Inventory)
 	{
 		Inventory->AddItem(FName("ElectronFuse"));
+		Inventory->OnInventoryUpdated.Broadcast();
 		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, TEXT("Electron Fuse acquired!"));
 		DestroyItem();
 	}

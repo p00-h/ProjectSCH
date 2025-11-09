@@ -78,6 +78,7 @@ void UInventoryComponent::UseItem(int32 SlotIndex)
 		if (Player)
 		{
 			float heal = 30.0f; 
+			if (Player->GetHealth() >= Player->GetMaxHealth())  return; 
 			Player->AddHealth(heal);
 			GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("Current Health: %f"),heal,Player->GetHealth()));
 			if (Items[SlotIndex].ItemCount > 1)
