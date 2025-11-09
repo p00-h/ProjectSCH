@@ -213,7 +213,7 @@ void ASCHCharacter::BeginPlay()
 	if (HandLight)
 	{
 		HandLight->SetLightColor(FLinearColor(0.7f, 0.8f, 1.0f));
-		HandLight->SetIntensity(80.f);
+		HandLight->SetIntensity(70.f);
 		HandLight->SetInnerConeAngle(20.f);
 		HandLight->SetOuterConeAngle(35.f);
 		HandLight->SetAttenuationRadius(700.f);
@@ -222,6 +222,8 @@ void ASCHCharacter::BeginPlay()
 		HandLight->bUseInverseSquaredFalloff = false;
 		HandLight->bAffectsWorld = true;
 		HandLight->SetCastShadows(true);
+		HandLight->SetCastVolumetricShadow(true);
+		HandLight->CastDynamicShadows = true;
 
 		HandLight->SetVisibility(false);
 	}
