@@ -22,7 +22,6 @@
 #include "PaperInteraction_Item.h"
 #include "Components/PointLightComponent.h"
 #include "Components/AudioComponent.h"
-#include "AI/BossDemoCharacter.h"
 #include "AI/Boss.h"
 
 ASCHCharacter::ASCHCharacter()
@@ -107,7 +106,7 @@ ASCHCharacter::ASCHCharacter()
 
 	//Zoomw
 	DefaultFOV = 90.f; // 기본시야
-	ZoomFOV = 50.f;  // 줌 시야
+	ZoomFOV = 30.f;  // 줌 시야
 	ZoomSpeed = 20.f; // 전환 속도
 	IsZoom = false; // 줌 상태
 
@@ -503,7 +502,8 @@ void ASCHCharacter::FireStart(const FInputActionValue& Value)
 {
 	if (!EquipWeaponMesh || !EquipWeaponMesh->IsVisible()) return; 
 	if (CurrentAmmoCount <= 0) return; 
-	if (bUIOpen) return; 
+	if (bUIOpen || bSprint) return; 
+
 	//월드가 시작되고 현재 걸린 시간(초)를 저장 
 	const float NowTime = GetWorld()->GetTimeSeconds(); 
 	//1발 쏘고 다음 행동까지의 시간 간격(초) 
@@ -718,10 +718,17 @@ void ASCHCharacter::ToggleInventory(const FInputActionValue& Value)
 }
 void ASCHCharacter::LowerPistol(const FInputActionValue& Value)
 {
+	if (bInTransition) return;
 
-	if(UAnimInstance* P_AnimInstance = SkeletalComp ? SkeletalComp->GetAnimInstance() : nullptr)
+	// 현재 표시 상태 기준 토글
+	const bool bWantsEquip = !bShowWeapon; 
+	bool IsWeapon = false; 
+	for (auto& w : InventoryComponent->Items)
 	{
-		
+		if (w.ItemID == "Pistol") IsWeapon = true; 
+	}
+	if (IsWeapon) {
+		RequestEquipState(bWantsEquip);
 	}
 }
 void ASCHCharacter::Interaction(const FInputActionValue& Value)
@@ -752,12 +759,13 @@ void ASCHCharacter::LightControll(const FInputActionValue& Value)
 	if (!SkeletalComp->IsVisible() || !EquipWeaponMesh->IsVisible()) return; 
 	if (HandLight->IsVisible())
 	{
+		UGameplayStatics::PlaySoundAtLocation(this, FlashLighSound, GetActorLocation());
 		HandLight->SetVisibility(false);
-		FireFlash->SetVisibility(false);
 		SkeletalComp->SetCastShadow(false);
 	}
 	else
 	{
+		UGameplayStatics::PlaySoundAtLocation(this, FlashLighSound, GetActorLocation());
 		HandLight->SetVisibility(true);
 		HandLight->bAffectsWorld = true;
 		HandLight->SetCastShadows(true);
@@ -920,20 +928,45 @@ void ASCHCharacter::SetHidePlayerAndWeqponComp(bool bEnabled)
 	MAG_C->SetVisibility(bEnabled);
 	MAG_C->SetCastShadow(bEnabled); // 그림자
 }
+void ASCHCharacter::SetInTransition(bool b)
+{
+	bInTransition = b;
+}
+
+void ASCHCharacter::SetWeaponVisible(bool b)
+{
+	bShowWeapon = b;
+}
 
 void ASCHCharacter::RequestEquipState(bool bEquip)
 {
 	if (bInTransition) return;
 
-	bInTransition = true;
-
 	UAnimInstance* AnimA = SkeletalComp ? SkeletalComp->GetAnimInstance() : nullptr;
-	if (!AnimA) { bInTransition = false; return; }
+	if (!AnimA) return;
+
+	AnimA->Montage_StopGroupByName(0.1f, FName("Weapon"));
 
 	UAnimMontage* MontageToPlay = bEquip ? P_RaiseMontage : P_HolsterMontage;
+	if (!MontageToPlay) return;
+
+	bInTransition = true;
+	bEquipPending = bEquip;
+
+	AnimA->OnMontageEnded.RemoveDynamic(this, &ASCHCharacter::OnEquipMontageEnded);
+	AnimA->OnMontageEnded.AddDynamic(this, &ASCHCharacter::OnEquipMontageEnded);
+
 	AnimA->Montage_Play(MontageToPlay, 1.f);
 }
+void ASCHCharacter::OnEquipMontageEnded(UAnimMontage* Montage, bool bInterrupted)
+{
+	// 어떤 이유든 종류 시 반드시 잠금 해제
+	bInTransition = false;
 
+	//Raise -> 보이게, Holster -> 숨김
+	const bool bShow = bEquipPending; 
+	SetWeaponVisible(bShow);         
+}
 void ASCHCharacter::ZoomPressed(const FInputActionValue& Value)
 {
 	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());

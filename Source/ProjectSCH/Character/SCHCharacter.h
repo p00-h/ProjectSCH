@@ -5,6 +5,7 @@
 #include "Game/SCHGameInstance.h"
 #include "NiagaraSystem.h"
 #include "NiagaraFunctionLibrary.h"
+#include "FireModes.h"
 #include "SCHCharacter.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnHealthChanged, float, NewHealth);
@@ -72,7 +73,7 @@ public:
 	UStaticMeshComponent* MAG;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MAG_C")
 	UStaticMeshComponent* MAG_C;
-	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "HandLight")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HandLight")
 	USpotLightComponent* HandLight;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FireFlash")
 	UPointLightComponent* FireFlash;
@@ -157,6 +158,9 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void RequestEquipState(bool bEquip);
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
+	USoundBase* FlashLighSound;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sound")
 	USoundBase* LowHeartSound; //사운드 변수
 
@@ -235,8 +239,6 @@ public:
 	TObjectPtr<UAnimMontage> P_ReloadMontage;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
 	TObjectPtr<UAnimMontage> G_ReloadMontage;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
-	TObjectPtr<UAnimMontage> P_LowerMontage;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
 	TObjectPtr<UAnimMontage> P_RaiseMontage;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
@@ -335,7 +337,8 @@ public:
 public:
 	//단발 | 연사 상태 
 	UPROPERTY(EditAnywhere,BlueprintReadWrite, Category="Weapon | Fire")
-	EFireMode FireMode; 
+	EFireMode FireMode;
+
 	//단발 | 연사 발사 속도 RPM 
 	UPROPERTY(EditAnywhere, Category = "Weapon | Fire")
 	float SingleFireRPM; 
@@ -346,7 +349,16 @@ public:
 	bool bInTransition = false;
 	UPROPERTY(EditAnywhere,BlueprintReadWrite, Category = "Weapon | State")
 	bool bShowWeapon = false;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon | State")
+	bool bEquipPending = false; 
+	UFUNCTION()
+	void OnEquipMontageEnded(UAnimMontage* Montage, bool bInterrupted);
 
+	UFUNCTION(BlueprintCallable, Category = "Weapon")
+	void SetInTransition(bool b);
+
+	UFUNCTION(BlueprintCallable, Category = "Weapon")
+	void SetWeaponVisible(bool b);
 
 	//Fire() - Completed TriggerEvnet 발생 시간 - UPdate 변수 
 	float LastFireTime; 

@@ -101,8 +101,6 @@ void UInventoryComponent::UseItem(int32 SlotIndex)
 
 		if (Player)
 		{
-			bool bIsWeaponEquipped = true;
-
 			Player->RequestEquipState(true);
 			OnInventoryUpdated.Broadcast();
 			if (Player->EquipWeaponMesh)
