@@ -339,5 +339,5 @@ void ABossDemoCharacter::Die()
 			PlayerChar->AddDemoKill();
 		}
 	}
-	SetLifeSpan(4.0f); // 2초 뒤 제거
+	SetLifeSpan(2.7f); // 2초 뒤 제거
 }
