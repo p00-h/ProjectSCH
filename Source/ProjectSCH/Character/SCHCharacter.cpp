@@ -22,7 +22,6 @@
 #include "PaperInteraction_Item.h"
 #include "Components/PointLightComponent.h"
 #include "Components/AudioComponent.h"
-#include "AI/BossDemoCharacter.h"
 #include "AI/Boss.h"
 
 ASCHCharacter::ASCHCharacter()
@@ -723,7 +722,14 @@ void ASCHCharacter::LowerPistol(const FInputActionValue& Value)
 
 	// 현재 표시 상태 기준 토글
 	const bool bWantsEquip = !bShowWeapon; 
-	RequestEquipState(bWantsEquip);
+	bool IsWeapon = false; 
+	for (auto& w : InventoryComponent->Items)
+	{
+		if (w.ItemID == "Pistol") IsWeapon = true; 
+	}
+	if (IsWeapon) {
+		RequestEquipState(bWantsEquip);
+	}
 }
 void ASCHCharacter::Interaction(const FInputActionValue& Value)
 {

@@ -37,7 +37,7 @@ public:
 	
 	//�κ��丮 ĭ �� 
 	UPROPERTY(BlueprintReadOnly, Category = "Inventory")
-	int32 InventorySize = 15; 
+	int32 InventorySize = 8; 
 
 	//�κ��丮 �ð�ȭ ���� 
 	UPROPERTY(BlueprintReadOnly, Category = "Inventory|UI")
