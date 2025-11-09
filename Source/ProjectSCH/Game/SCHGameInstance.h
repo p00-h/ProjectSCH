@@ -33,4 +33,7 @@ public:
 	//플레이어 상태 초기화 
 	UFUNCTION(BlueprintCallable, Category = "Persist")
 	void ClearSaved();
+
+	UPROPERTY(BlueprintReadWrite, Category="LevelTransition")
+	FName NextSpawnTag;
 };
