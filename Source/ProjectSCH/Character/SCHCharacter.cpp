@@ -739,7 +739,8 @@ void ASCHCharacter::LowerPistol(const FInputActionValue& Value)
 void ASCHCharacter::Interaction(const FInputActionValue& Value)
 {
 	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());
-
+	if (!PC) return;
+	
 	FHitResult Hit; 
 	const FRotator CameraRotation = PC->PlayerCameraManager->GetCameraRotation();
 	const FVector Start = PC->PlayerCameraManager->GetCameraLocation(); 
@@ -757,6 +758,7 @@ void ASCHCharacter::Interaction(const FInputActionValue& Value)
 			}
 		}
 	}
+	
 }
 void ASCHCharacter::LightControll(const FInputActionValue& Value)
 {
