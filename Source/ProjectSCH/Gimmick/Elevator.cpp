@@ -61,5 +61,21 @@ void AElevator::HandleInteract()
 	UpdateMsg(TEXT("Elevator Used"));
 	UE_LOG(LogTemp, Warning, TEXT("Elevator: Moving to Second Floor..."));
 
+	FString CurrentLevel = GetWorld()->GetMapName();
+	CurrentLevel.RemoveFromStart(TEXT("UEDPIE_0_"));
+
+	if (USCHGameInstance* GI = Cast<USCHGameInstance>(UGameplayStatics::GetGameInstance(this)))
+	{
+		if (CurrentLevel == FName("Basement"))
+		{
+			GI->NextSpawnTag = FName("FromBasementElevator");
+			UE_LOG(LogTemp, Warning, TEXT("NextSpawnTag set to FromBasementElevator"));
+		}
+		else
+		{
+			GI->NextSpawnTag = NAME_None;
+		}
+	}
+	
 	UGameplayStatics::OpenLevel(this, FName("SecondFloor"));
 }

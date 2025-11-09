@@ -16,4 +16,7 @@ class PROJECTSCH_API ASCHGameModeBase : public AGameModeBase
 
 public:
 	ASCHGameModeBase();
+
+protected:
+	virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
 };
