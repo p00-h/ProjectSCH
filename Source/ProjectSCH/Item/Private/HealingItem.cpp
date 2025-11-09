@@ -12,6 +12,4 @@ AHealingItem::AHealingItem()
 void AHealingItem::ActivateItem(AActor* Activator)
 {
 	ASCHCharacter* Character = Cast<ASCHCharacter>(Activator);
-	
-	
 }

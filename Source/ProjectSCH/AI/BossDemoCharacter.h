@@ -51,6 +51,9 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Combat")
     void StopAttack(); // 공격 중지 함수 (BT에서 Abort 시 호출)
 
+    UFUNCTION(BlueprintCallable)
+    float GetAttackDamage() const; 
+
     UFUNCTION(BlueprintPure, Category = "Status")
     bool IsDead() const; // 사망 확인
 
