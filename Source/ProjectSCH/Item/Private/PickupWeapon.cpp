@@ -34,5 +34,10 @@ void APickupWeapon::OnPickup(ASCHCharacter* Picker)
 		PC->AddItemMessage(FText::FromString(TEXT("Weapon +1")));
 	}
 
+	if (auto* PC = Cast<ASCHPlayerController>(UGameplayStatics::GetPlayerController(this,0)))
+	{
+		PC->ShowToast(FText::FromString(TEXT("press q")),1.5f);
+	}
+
 }
 

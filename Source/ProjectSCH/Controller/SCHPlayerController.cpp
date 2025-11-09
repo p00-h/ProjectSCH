@@ -183,6 +183,7 @@ void ASCHPlayerController::ShowToast(const FText& Message, float Duration)
 
 void ASCHPlayerController::AddItemMessage(const FText& Message)
 {
+    
     if (!ItemMessageBox) return;
 
     // 새로운 텍스트 블록 생성
@@ -191,7 +192,7 @@ void ASCHPlayerController::AddItemMessage(const FText& Message)
 
     NewText->SetText(Message);
     NewText->SetColorAndOpacity(FSlateColor(FLinearColor::White));
-
+    
     ItemMessageBox->AddChildToVerticalBox(NewText);
 
     // 자동 제거 (3초 후)

@@ -600,6 +600,11 @@ void ASCHCharacter::ToggleFire(const FInputActionValue& Value)
 
 	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::White, FString::Printf(TEXT("FireMode: %s"), 
 		FireMode == EFireMode::Single ? TEXT("Single") : TEXT("Auto")));
+
+	if (auto* PC = Cast<ASCHPlayerController>(UGameplayStatics::GetPlayerController(this,0)))
+	{
+		FireMode == EFireMode::Single ? PC->AddItemMessage(FText::FromString(TEXT("Single"))) : PC->AddItemMessage(FText::FromString(TEXT("Auto")));
+	}
 }
 
 void ASCHCharacter::Reload(const FInputActionValue& Value)
