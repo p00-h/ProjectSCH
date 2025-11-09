@@ -102,17 +102,22 @@ protected:
 	public:
         UFUNCTION(BlueprintCallable, Category="UI")
         void ShowToast(const FText& Message, float Duration = 2.5f);
-    
+		UFUNCTION(BlueprintCallable, Category="UI")
+		void AddItemMessage(const FText& Message);
     protected:
         // 에디터에서 WBP_Toast 지정
         UPROPERTY(EditDefaultsOnly, Category="UI")
         TSubclassOf<UUserWidget> ToastClass;
+		UPROPERTY(EditDefaultsOnly, Category="UI")
+		TSubclassOf<UUserWidget> ItemLogClass;
     
     private:
         UPROPERTY() UUserWidget* ToastWidget = nullptr;
         UPROPERTY() class UTextBlock* ToastText = nullptr;
         FTimerHandle ToastTimer;
+		UPROPERTY() UUserWidget* ItemLogWidget = nullptr;
+		UPROPERTY() class UVerticalBox* ItemMessageBox = nullptr;
     
-        void HideToast();
+		void HideToast();
 };
 

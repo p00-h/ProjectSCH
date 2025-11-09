@@ -19,7 +19,7 @@ void APaperInteraction_Item::BeginPlay()
 
 void APaperInteraction_Item::Interaction(ASCHCharacter* Character)
 {
-
+	
 }
 void APaperInteraction_Item::Toggle(class ASCHPlayerController* PC)
 {

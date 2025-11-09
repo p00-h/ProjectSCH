@@ -2,6 +2,8 @@
 
 
 #include "Gimmick/JunctionBox.h"
+
+#include "Controller/SCHPlayerController.h"
 #include "Game/SCHGameInstance.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -55,6 +57,11 @@ void AJunctionBox::HandleInteract()
 	ShowInteractUI(true);
 	
 	UE_LOG(LogTemp, Warning, TEXT("JunctionBox activated. Door unlocked!"));
+
+	if (auto* PC = Cast<ASCHPlayerController>(UGameplayStatics::GetPlayerController(this,0)))
+	{
+		PC->ShowToast(FText::FromString(TEXT("Escape!")),7.0f);
+	}
 }
 
 void AJunctionBox::UpdateInteractText(const FString& NewText)
