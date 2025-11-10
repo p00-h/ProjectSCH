@@ -1,4 +1,4 @@
-#include "Character/SCHCharacter.h"
+﻿#include "Character/SCHCharacter.h"
 #include "Controller/SCHPlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Camera/CameraComponent.h"
@@ -101,7 +101,7 @@ ASCHCharacter::ASCHCharacter()
 	AttackDamage = 30.0f;
 
 	NearByItem = nullptr;
-	MaxAmmoCount = 700;
+	MaxAmmoCount = 7;
 	CurrentAmmoCount = 0;
 
 	//Zoomw
