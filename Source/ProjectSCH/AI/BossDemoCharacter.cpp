@@ -341,3 +341,7 @@ void ABossDemoCharacter::Die()
 	}
 	SetLifeSpan(2.7f); // 2초 뒤 제거
 }
+float ABossDemoCharacter::GetAttackDamage() const
+{
+	return AttackDamage;
+}
