@@ -6,7 +6,7 @@
 #include "Controller/SCHPlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "LineTrace/ItemeTraceComponent.h"
-
+#include "Components/WidgetComponent.h"
 
 ABaseItem::ABaseItem()
 {
@@ -27,8 +27,33 @@ ABaseItem::ABaseItem()
 	StaticMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("StaticMesh"));
 	StaticMesh->SetupAttachment(Collision);
 
+	InteractWidget = CreateDefaultSubobject<UWidgetComponent>(TEXT("InteractWidget"));
+	InteractWidget->SetupAttachment(Scene);                 
+	InteractWidget->SetWidgetSpace(EWidgetSpace::World);    
+	InteractWidget->SetDrawSize(FVector2D(160.f, 70.f));    // 화면 크기
+	InteractWidget->SetTwoSided(true);                      
+	InteractWidget->SetVisibility(false);
+	InteractWidget->SetHiddenInGame(true);
+	InteractWidget->SetDrawAtDesiredSize(true);
+	InteractWidget->SetRelativeLocation(FVector(0, 0, 200.f));
+	InteractWidget->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
 	Collision->OnComponentBeginOverlap.AddDynamic(this, &ABaseItem::OnItemOverlap);
 	Collision->OnComponentEndOverlap.AddDynamic(this, &ABaseItem::OnItemEndOverlap);
+}
+void ABaseItem::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (InteractWidget && InteractWidget->GetWidget() == nullptr)
+	{
+		if (InteractWidgetClass)               
+			InteractWidget->SetWidgetClass(InteractWidgetClass);
+
+		InteractWidget->InitWidget();          
+		InteractWidget->SetHiddenInGame(true); 
+	}
+
 }
 
 void ABaseItem::OnItemOverlap(
@@ -64,6 +89,7 @@ void ABaseItem::OnItemEndOverlap(
 			Player->NearByItem = nullptr; 
 		}
 	}
+	ShowUI(false);
 	SetOutLine(false);
 }
 
@@ -104,4 +130,11 @@ void ABaseItem::SetOutLine(bool bEnable)
 			MeshComp->MarkRenderStateDirty();
 		}
 	}
+}
+
+void ABaseItem::ShowUI(bool bShow)
+{
+	if (!InteractWidget) return;
+	InteractWidget->SetHiddenInGame(!bShow);
+	InteractWidget->SetVisibility(bShow);
 }
