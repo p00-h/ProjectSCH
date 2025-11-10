@@ -28,13 +28,15 @@ struct PROJECTSCH_API FPlayerSnapshot {
     UPROPERTY(EditAnywhere, BlueprintReadWrite) 
     bool bFireFlashVisible = false;
     UPROPERTY(EditAnywhere, BlueprintReadWrite)
+    FLinearColor FireFlashColor = FLinearColor::White;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite)
+    bool bHandLightVisible = false; 
+    UPROPERTY(EditAnywhere, BlueprintReadWrite)
     int32 Score = 0;
     UPROPERTY(EditAnywhere, BlueprintReadWrite)
     int32 DemoKillCount = 0;
     UPROPERTY(EditAnywhere, BlueprintReadWrite)
     int32 BossKillCount = 0;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) 
-    FLinearColor FireFlashColor = FLinearColor::White;
     UPROPERTY(EditAnywhere, BlueprintReadWrite)
     TArray<FInventorySlot> Inv;
 };

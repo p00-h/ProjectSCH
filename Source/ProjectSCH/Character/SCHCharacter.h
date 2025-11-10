@@ -296,11 +296,8 @@ public:
 	bool IsZoom;
 
 public:
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "UI")
-	TSubclassOf<UUserWidget> InteractionActor;
 	UPROPERTY()
-	UUserWidget* InteractionWidget;
-
+	TWeakObjectPtr<class ABaseItem> FocusItem;
 public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Crouch")
 	FVector CrouchEyeOffset;
