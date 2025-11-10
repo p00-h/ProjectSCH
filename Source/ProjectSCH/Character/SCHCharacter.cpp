@@ -40,12 +40,15 @@ ASCHCharacter::ASCHCharacter()
 
 	SkeletalComp = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("SkeletalComp"));
 	SkeletalComp->SetupAttachment(Camera);
+	SkeletalComp->SetCastShadow(false);
 
 	EquipWeaponMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("EquipWeaponMesh"));
 	EquipWeaponMesh->SetupAttachment(SkeletalComp, TEXT("WeaponSocket"));
+	EquipWeaponMesh->SetCastShadow(false);
 	
 	PistolLightMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PistolLight"));
 	PistolLightMesh->SetupAttachment(EquipWeaponMesh);
+	PistolLightMesh->SetCastShadow(false);
 
 	FireFlash = CreateDefaultSubobject<UPointLightComponent>(TEXT("FireFlash"));
 	FireFlash->SetupAttachment(EquipWeaponMesh);
@@ -57,9 +60,11 @@ ASCHCharacter::ASCHCharacter()
 
 	MAG = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MAG"));
 	MAG->SetupAttachment(EquipWeaponMesh, TEXT("MAG"));
+	MAG->SetCastShadow(false);
 
 	MAG_C = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MAG_C"));
 	MAG_C->SetupAttachment(EquipWeaponMesh, TEXT("MAG_C"));
+	MAG_C->SetCastShadow(false);
 
 	//SkeletalMesh & EquipWeapon bool 속성 관리 
 	SetHidePlayerAndWeqponComp(false);
@@ -101,7 +106,7 @@ ASCHCharacter::ASCHCharacter()
 	AttackDamage = 30.0f;
 
 	NearByItem = nullptr;
-	MaxAmmoCount = 700;
+	MaxAmmoCount = 7;
 	CurrentAmmoCount = 0;
 
 	//Zoomw
@@ -206,16 +211,16 @@ void ASCHCharacter::BeginPlay()
 
 	if (HandLight)
 	{
-		HandLight->SetLightColor(FLinearColor(0.7f, 0.8f, 1.0f));
-		HandLight->SetIntensity(70.f);
-		HandLight->SetInnerConeAngle(20.f);
+		HandLight->SetLightColor(FLinearColor(0.95f, 0.9f, 0.8f));
+		HandLight->SetIntensity(800.f);
+		HandLight->SetInnerConeAngle(18.f);
 		HandLight->SetOuterConeAngle(35.f);
-		HandLight->SetAttenuationRadius(700.f);
-
-		HandLight->SetVolumetricScatteringIntensity(0.0f);
+		HandLight->SetAttenuationRadius(800.f);
+		HandLight->SetLightFalloffExponent(8.0f);
+		HandLight->SetVolumetricScatteringIntensity(0.2f);
+		HandLight->SetCastShadows(true);
 		HandLight->bUseInverseSquaredFalloff = false;
 		HandLight->bAffectsWorld = true;
-		HandLight->SetCastShadows(true);
 		HandLight->SetCastVolumetricShadow(true);
 		HandLight->CastDynamicShadows = true;
 	}
@@ -1058,6 +1063,25 @@ void ASCHCharacter::OnTakeDamage()
 			);
 		}
 	}
+
+	if (HitSound)
+	{
+		FTimerHandle HitSoundTimerHandle;
+		GetWorldTimerManager().SetTimer(
+			HitSoundTimerHandle,
+			FTimerDelegate::CreateLambda([this]()
+				{
+					UGameplayStatics::PlaySoundAtLocation(
+						this,
+						HitSound,
+						GetActorLocation()
+					);
+				}),
+			0.22f,
+			false
+		);
+	}
+
 
 	if (HitActor && HitActor->ActorHasTag("Boss"))
 	{

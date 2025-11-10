@@ -137,18 +137,52 @@ void AExitDoor::HandleInteract()
 			ConfirmFloorSelection();
 		});
 
-		// 선택창 열기
-		PC->ShowFloorSelector(AvailableFloors, CurrentSelectionIndex);
 
-		FTimerHandle Safety;
-		GetWorld()->GetTimerManager().SetTimer(Safety, [this, PC]()
+		if (PC)
 		{
-			if (!IsValid(PC) || PC->GetHUD() == nullptr)
+			// 표시용 배열 복사 (실제 이동용 AvailableFloors는 그대로 유지)
+			TArray<FString> DisplayFloors = AvailableFloors;
+
+			if (LevelName.Contains(TEXT("Basic")))
+			{
+				for (FString& FloorName : DisplayFloors)
+				{
+					if (FloorName.Contains(TEXT("SecondFloor")))
+					{
+						FloorName = TEXT("Game Start");
+					}
+				}
+			}
+
+			// 닫힘 시 항상 복구
+			PC->OnSelectorClosed.AddWeakLambda(this, [this]()
 			{
 				bIsInteracting = false;
 				RestorePlayerControl();
-			}
-		}, 0.1f, false);
+			});
+
+			// 확정 시 처리 (이동 로직은 그대로: 내부 값은 'SecondFloor' 유지)
+			PC->OnSelectorConfirm.Unbind();
+			PC->OnSelectorConfirm.BindWeakLambda(this, [this](int32 Chosen)
+			{
+				CurrentSelectionIndex = Chosen;
+				ConfirmFloorSelection(); // 내부에서 AvailableFloors[Chosen] 사용
+			});
+
+			// ✅ 바뀐 표시용 이름으로 UI 띄우기
+			PC->ShowFloorSelector(DisplayFloors, CurrentSelectionIndex);
+
+			// 안전 타이머 (네 기존 코드 유지)
+			FTimerHandle Safety;
+			GetWorld()->GetTimerManager().SetTimer(Safety, [this, PC]()
+			{
+				if (!IsValid(PC) || PC->GetHUD() == nullptr)
+				{
+					bIsInteracting = false;
+					RestorePlayerControl();
+				}
+			}, 0.1f, false);
+		}
 	}
 	else
 	{
@@ -217,9 +251,15 @@ void AExitDoor::ConfirmFloorSelection()
 	if (AvailableFloors.IsEmpty() || !IsValid(GetWorld()))
 		return;
 
-	const FName TargetLevel = FName(*AvailableFloors[CurrentSelectionIndex]);
+	if (!AvailableFloors.IsValidIndex(CurrentSelectionIndex))
+		return;
+
+	const FString TargetLevelStr = AvailableFloors[CurrentSelectionIndex];
+	const FName TargetLevel(*TargetLevelStr);
 	if (TargetLevel.IsNone())
 		return;
+
+	
 
 	APlayerController* PlayerController = UGameplayStatics::GetPlayerController(this, 0);
 	if (IsValid(PlayerController) && IsValid(PlayerController->PlayerCameraManager))
@@ -236,11 +276,15 @@ void AExitDoor::ConfirmFloorSelection()
 		if (!WeakThis.IsValid() || !IsValid(WeakThis->GetWorld()))
 			return;
 
-		ACharacter* PlayerCharacter = UGameplayStatics::GetPlayerCharacter(WeakThis->GetWorld(), 0);
-		if (ASCHCharacter* Player = Cast<ASCHCharacter>(PlayerCharacter))
+		if (ACharacter* PlayerCharacter = UGameplayStatics::GetPlayerCharacter(WeakThis->GetWorld(), 0))
 		{
-			if (USCHGameInstance* GI = WeakThis->GetGameInstance<USCHGameInstance>())
-				GI->SaveFromCharacter(Player);
+			if (auto* Player = Cast<ASCHCharacter>(PlayerCharacter))
+			{
+				if (auto* GI = WeakThis->GetGameInstance<USCHGameInstance>())
+				{
+					GI->SaveFromCharacter(Player);
+				}
+			}
 		}
 
 		if (WeakThis->CachedController)
