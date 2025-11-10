@@ -101,7 +101,7 @@ ASCHCharacter::ASCHCharacter()
 	AttackDamage = 30.0f;
 
 	NearByItem = nullptr;
-	MaxAmmoCount = 700;
+	MaxAmmoCount = 7;
 	CurrentAmmoCount = 0;
 
 	//Zoomw
