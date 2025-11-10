@@ -217,16 +217,16 @@ void ASCHCharacter::BeginPlay()
 
 	if (HandLight)
 	{
-		HandLight->SetLightColor(FLinearColor(0.7f, 0.8f, 1.0f));
-		HandLight->SetIntensity(70.f);
-		HandLight->SetInnerConeAngle(20.f);
+		HandLight->SetLightColor(FLinearColor(0.95f, 0.9f, 0.8f));
+		HandLight->SetIntensity(800.f);
+		HandLight->SetInnerConeAngle(18.f);
 		HandLight->SetOuterConeAngle(35.f);
-		HandLight->SetAttenuationRadius(700.f);
-
-		HandLight->SetVolumetricScatteringIntensity(0.0f);
+		HandLight->SetAttenuationRadius(800.f);
+		HandLight->SetLightFalloffExponent(8.0f);
+		HandLight->SetVolumetricScatteringIntensity(0.2f);
+		HandLight->SetCastShadows(true);
 		HandLight->bUseInverseSquaredFalloff = false;
 		HandLight->bAffectsWorld = true;
-		HandLight->SetCastShadows(true);
 		HandLight->SetCastVolumetricShadow(true);
 		HandLight->CastDynamicShadows = true;
 
@@ -1081,6 +1081,25 @@ void ASCHCharacter::OnTakeDamage()
 			);
 		}
 	}
+
+	if (HitSound)
+	{
+		FTimerHandle HitSoundTimerHandle;
+		GetWorldTimerManager().SetTimer(
+			HitSoundTimerHandle,
+			FTimerDelegate::CreateLambda([this]()
+				{
+					UGameplayStatics::PlaySoundAtLocation(
+						this,
+						HitSound,
+						GetActorLocation()
+					);
+				}),
+			0.22f,
+			false
+		);
+	}
+
 
 	if (HitActor && HitActor->ActorHasTag("Boss"))
 	{
