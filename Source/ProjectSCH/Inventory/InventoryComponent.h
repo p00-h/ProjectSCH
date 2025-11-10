@@ -31,6 +31,9 @@ class PROJECTSCH_API UInventoryComponent : public UActorComponent
 public:	
 	UInventoryComponent();
 
+	UPROPERTY(BlueprintReadWrite)
+	float HealAmount;
+
 	//������ ������ �����ϱ� ���� �迭  
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Inventory")
 	TArray<FInventorySlot> Items; 

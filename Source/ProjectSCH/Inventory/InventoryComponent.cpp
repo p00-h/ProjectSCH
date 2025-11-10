@@ -10,7 +10,8 @@
 
 UInventoryComponent::UInventoryComponent()
 {
-PrimaryComponentTick.bCanEverTick = false;
+	PrimaryComponentTick.bCanEverTick = false;
+	HealAmount = 30.0f;
 }
 
 void UInventoryComponent::BeginPlay()
@@ -74,12 +75,13 @@ void UInventoryComponent::UseItem(int32 SlotIndex)
 	{
 		ASCHCharacter* Player = Cast<ASCHCharacter>(GetOwner());
 		ABaseItem* Item = Cast<ABaseItem>(GetOwner());
-
+		GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Red, FString::Printf(TEXT("Health is 100")));
+		if (Player->GetHealth() >= Player->GetMaxHealth())  return; 
+		GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Red, FString::Printf(TEXT("Health is not 100")));
 		if (Player)
-		{
-			float heal = 30.0f; 
-			Player->AddHealth(heal);
-			GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("Current Health: %f"),heal,Player->GetHealth()));
+		{ 
+			Player->AddHealth(HealAmount);
+			GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Green, FString::Printf(TEXT("After Heal Current Health: %f"),Player->GetHealth()));
 			if (Items[SlotIndex].ItemCount > 1)
 			{
 				Items[SlotIndex].ItemCount--;
