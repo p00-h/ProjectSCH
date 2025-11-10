@@ -48,7 +48,7 @@ ASCHCharacter::ASCHCharacter()
 	
 	PistolLightMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PistolLight"));
 	PistolLightMesh->SetupAttachment(EquipWeaponMesh);
-	PistolLightMesh->SetCastShadow(false);W
+	PistolLightMesh->SetCastShadow(false);
 
 	FireFlash = CreateDefaultSubobject<UPointLightComponent>(TEXT("FireFlash"));
 	FireFlash->SetupAttachment(EquipWeaponMesh);
