@@ -2,7 +2,7 @@
 #include "Character/SCHCharacter.h"
 #include "Components/PointLightComponent.h"
 #include "Inventory/InventoryComponent.h"
-
+#include "Components/SpotLightComponent.h"
 USCHGameInstance::USCHGameInstance()
 {
 	bHasSaved = false; 
@@ -13,11 +13,13 @@ void USCHGameInstance::SaveFromCharacter(ASCHCharacter* Character)
 	if (!Character) return; 
 
 	Saved.Health = Character->GetHealth(); 
-	Saved.Stamina = Character->GetStamina(); 
 	Saved.Inv = Character->GetInventorySnapshot();
 	Saved.CurrentAmmo = Character->GetCurrAmmo(); 
 	Saved.TotalAmmoBox = Character->TotalAmmoBox;
-	Saved.bWeaponVisible = Character->GetIsEquipWeapon(); 
+	Saved.bWeaponVisible = Character->GetIsEquipWeapon();
+	Saved.Score = Character->Score();
+	Saved.DemoKillCount = Character->AddDemoKill();
+	Saved.BossKillCount = Character->AddBossKill();
 	
 	if (Character->EquipWeaponMesh)
 	{
@@ -57,8 +59,9 @@ void USCHGameInstance::LoadIntoCharacter(ASCHCharacter* Character)
 	if (!Character || !bHasSaved) return; 
 
 	Character->SetHealth(Saved.Health);
-	Character->SetStamina(Saved.Stamina);
-
+	Character->HighScore = Saved.Score;
+	Character->DemoScore = Saved.DemoKillCount;
+	Character->BossScore = Saved.BossKillCount;
 	if (!Saved.EquippedWeaponMesh.IsNull() && Character->EquipWeaponMesh)
 	{
 		if (USkeletalMesh* Mesh = Saved.EquippedWeaponMesh.LoadSynchronous())
@@ -88,6 +91,7 @@ void USCHGameInstance::LoadIntoCharacter(ASCHCharacter* Character)
 	Character->EquipWeaponMesh->SetOnlyOwnerSee(bShow);
 	Character->SkeletalComp->SetVisibility(bShow, bShow);
 	Character->SkeletalComp->SetOnlyOwnerSee(bShow);
+	Character->FireFlash->SetVisibility(false);
 
 	Character->SetCurrAmmo(Saved.CurrentAmmo);
 	Character->TotalAmmoBox = Saved.TotalAmmoBox;
@@ -97,12 +101,15 @@ void USCHGameInstance::LoadIntoCharacter(ASCHCharacter* Character)
 		Character->InventoryComponent->Items = Saved.Inv;
 	}
 
-	if (Character->FireFlash)
+	if (Character->FireFlash && Character->EquipWeaponMesh->IsVisible())
 	{
-		Character->FireFlash->SetVisibility(false, true);
 		Character->FireFlash->SetIntensity(Saved.FireFlashIntensity);
 		Character->FireFlash->SetLightColor(Saved.FireFlashColor, true);
 		Character->FireFlash->SetVisibility(Saved.bFireFlashVisible, true);
+	}
+	if (Character->HandLight)
+	{
+		Character->HandLight->SetVisibility(false);
 	}
 
 	Character->OnHealthChanged.Broadcast(Character->GetHealth());

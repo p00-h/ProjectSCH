@@ -25,7 +25,7 @@ void AElevator::BeginPlay()
 	bUsedOnce = false;
 
 	TextLight->SetLightColor(FLinearColor(1.0f, 0.1f, 0.0f));
-	InteractText->SetText(FText::FromString(TEXT("Power Off")));
+	ShowMsg(TEXT("Power Off"));
 
 	if (USCHGameInstance* GI = Cast<USCHGameInstance>(UGameplayStatics::GetGameInstance(this)))
 	{
@@ -33,12 +33,12 @@ void AElevator::BeginPlay()
 		{
 			bActivated = true;
 			TextLight->SetLightColor(FLinearColor(0.0f, 1.0f, 0.3f));
-			InteractText->SetText(FText::FromString(TEXT("Press E\n to Use Elevator")));
+			ShowMsg(TEXT("Press E to Use Elevator"));
 		}
 		else
 		{
 			TextLight->SetLightColor(FLinearColor(1.0f, 0.1f, 0.0f));
-			InteractText->SetText(FText::FromString(TEXT("Power Off")));
+			ShowMsg(TEXT("Power Off"));
 		}
 	}
 }
@@ -48,7 +48,7 @@ void AElevator::ActivateElevator()
 	bActivated = true;
 
 	TextLight->SetLightColor(FLinearColor(0.0f, 1.0f, 0.3f));
-	InteractText->SetText(FText::FromString(TEXT("Press E\n to Use Elevator")));
+	UpdateMsg(TEXT("Press E to Use Elevator"));
 
 	UE_LOG(LogTemp, Warning, TEXT("Elevator: Power Activated!"));
 }
@@ -58,8 +58,24 @@ void AElevator::HandleInteract()
 	if (!bActivated || bUsedOnce) return;
 
 	bUsedOnce = true;
-	InteractText->SetText(FText::FromString(TEXT("Elevator Used")));
+	UpdateMsg(TEXT("Elevator Used"));
 	UE_LOG(LogTemp, Warning, TEXT("Elevator: Moving to Second Floor..."));
 
+	FString CurrentLevel = GetWorld()->GetMapName();
+	CurrentLevel.RemoveFromStart(TEXT("UEDPIE_0_"));
+
+	if (USCHGameInstance* GI = Cast<USCHGameInstance>(UGameplayStatics::GetGameInstance(this)))
+	{
+		if (CurrentLevel == FName("Basement"))
+		{
+			GI->NextSpawnTag = FName("FromBasementElevator");
+			UE_LOG(LogTemp, Warning, TEXT("NextSpawnTag set to FromBasementElevator"));
+		}
+		else
+		{
+			GI->NextSpawnTag = NAME_None;
+		}
+	}
+	
 	UGameplayStatics::OpenLevel(this, FName("SecondFloor"));
 }

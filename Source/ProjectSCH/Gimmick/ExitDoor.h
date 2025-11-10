@@ -21,6 +21,7 @@ protected:
 
 	virtual void BeginPlay() override;
 	virtual void HandleInteract() override;
+	void RestorePlayerControl();
 	virtual void HandleMoveUp() override;
 	virtual void HandleMoveDown() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;

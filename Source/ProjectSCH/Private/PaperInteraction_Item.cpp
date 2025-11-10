@@ -10,7 +10,9 @@ APaperInteraction_Item::APaperInteraction_Item()
 }
 void APaperInteraction_Item::OnPickup(ASCHCharacter* Picker)
 {
-	if (!Picker) return; 
+	if (!Picker) return;
+
+	
 }
 
 void APaperInteraction_Item::BeginPlay()
@@ -19,7 +21,7 @@ void APaperInteraction_Item::BeginPlay()
 
 void APaperInteraction_Item::Interaction(ASCHCharacter* Character)
 {
-
+	
 }
 void APaperInteraction_Item::Toggle(class ASCHPlayerController* PC)
 {

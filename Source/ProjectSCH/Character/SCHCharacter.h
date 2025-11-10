@@ -5,6 +5,7 @@
 #include "Game/SCHGameInstance.h"
 #include "NiagaraSystem.h"
 #include "NiagaraFunctionLibrary.h"
+#include "FireModes.h"
 #include "SCHCharacter.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnHealthChanged, float, NewHealth);
@@ -16,7 +17,6 @@ struct FInputActionValue;
 class USpotLightComponent;
 class UStaticMeshComponent;
 class AHealingItem;
-class AStaminaItem;
 class USkeletalMeshComponent;
 class UBulletTraceComponent;
 class ABaseItem;
@@ -58,7 +58,7 @@ public:
 	UCameraComponent* Camera;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	UCapsuleComponent* CapsuleComp;
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "Camera")
 	USkeletalMeshComponent* SkeletalComp;
 
 	/*UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
@@ -73,7 +73,7 @@ public:
 	UStaticMeshComponent* MAG;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MAG_C")
 	UStaticMeshComponent* MAG_C;
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HandLight")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HandLight")
 	USpotLightComponent* HandLight;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FireFlash")
 	UPointLightComponent* FireFlash;
@@ -84,8 +84,11 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Inventory", meta = (AllowPrivateAccess = "true"))
 	UInventoryComponent* InventoryComponent;
 
-	UFUNCTION()
+	UFUNCTION(BlueprintCallable)
 	void SetHidePlayerAndWeqponComp(bool bEnabled);
+
+	UFUNCTION(BlueprintCallable)
+	void ChanagePlayerMoveByZoom(bool Enabled);
 
 	UFUNCTION(BlueprintImplementableEvent, Category = "Character|Stat")
 	void OnHealthChangedEvent(float NewHealth);
@@ -134,7 +137,10 @@ protected:
 	UFUNCTION()
 	void Reload(const FInputActionValue& Value);
 	UFUNCTION()
-	void Zoom(const FInputActionValue& Value);
+	void ZoomPressed(const FInputActionValue& Value);
+	UFUNCTION()
+	void ZoomReleased(const FInputActionValue& Value);
+
 	UFUNCTION()
 	void ToggleFire(const FInputActionValue& Value);
 	UFUNCTION()
@@ -143,11 +149,17 @@ protected:
 	void LowerPistol(const FInputActionValue& Value);
 	UFUNCTION()
 	void Interaction(const FInputActionValue& Value);
+	UFUNCTION()
+	void LightControll(const FInputActionValue& Value);
 public:
 	UFUNCTION()
 	void AddHealth(float Amount);
-	UFUNCTION()
-	void AddStamina(float Amount);
+
+	UFUNCTION(BlueprintCallable)
+	void RequestEquipState(bool bEquip);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
+	USoundBase* FlashLighSound;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sound")
 	USoundBase* LowHeartSound; //사운드 변수
@@ -168,11 +180,8 @@ public:
 	UFUNCTION(BlueprintPure)
 	float GetHealth() const;
 	UFUNCTION(BlueprintPure)
-	float GetStamina() const; 
-	UFUNCTION(BlueprintPure)
+
 	float GetMaxHealth() const;
-	UFUNCTION(BlueprintPure)
-	float GetMaxStamina() const;
 
 	UFUNCTION(BlueprintPure)
 	int32 GetAmmoBoxIndex() const;
@@ -190,8 +199,6 @@ public:
 	UFUNCTION(BlueprintCallable) 
 	float SetHealth(float Amount);
 	UFUNCTION(BlueprintCallable)
-	float SetStamina(float Amount);
-	UFUNCTION(BlueprintCallable)
 	void SetCurrAmmo(int32 Ammo);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
@@ -206,18 +213,10 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
 	float Health;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Status")
-	float Stamina;
 	UPROPERTY(VisibleAnywhere, Category = "Status")
 	float MaxHealth;
-	UPROPERTY(VisibleAnywhere, Category = "Status")
-	float MaxStamina;
 	UPROPERTY(EditAnywhere, Category = "Status")
 	float AttackDamage; 
-	UPROPERTY(EditAnywhere,Category="Status|SubRate")
-	float WalkStaminaRate;
-	UPROPERTY(EditAnywhere, Category = "Status|SubRate")
-	float SprintStaminaRate;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
 	int32 CurrentAmmoCount;
@@ -241,7 +240,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
 	TObjectPtr<UAnimMontage> G_ReloadMontage;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
-	TObjectPtr<UAnimMontage> P_LowerMontage;
+	TObjectPtr<UAnimMontage> P_RaiseMontage;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Montage")
+	TObjectPtr<UAnimMontage> P_HolsterMontage;
+
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
 	USoundBase* EquipSFX = nullptr;
@@ -278,10 +280,18 @@ public:
 	bool bUIOpen = false; 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory")
 	bool IsFire = false; 
+
+
 	// Zoom
 	float DefaultFOV;
 	float ZoomFOV;
+	float SaveAcceleration;
+	UPROPERTY(BlueprintReadWrite, Category = "Zoom")
 	float ZoomSpeed;
+	UPROPERTY(BlueprintReadWrite, Category = "Zoom")
+	float ZoomAcceleration;
+	UPROPERTY(BlueprintReadWrite, Category = "Zoom")
+	float ZoomMoveScale;
 	UPROPERTY(BlueprintReadOnly, Category = "Zoom")
 	bool IsZoom;
 
@@ -327,12 +337,28 @@ public:
 public:
 	//단발 | 연사 상태 
 	UPROPERTY(EditAnywhere,BlueprintReadWrite, Category="Weapon | Fire")
-	EFireMode FireMode; 
+	EFireMode FireMode;
+
 	//단발 | 연사 발사 속도 RPM 
 	UPROPERTY(EditAnywhere, Category = "Weapon | Fire")
 	float SingleFireRPM; 
 	UPROPERTY(EditAnywhere, Category = "Weapon | Fire")
 	float AutoFireRPM; 
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite ,Category = "Weapon | State")
+	bool bInTransition = false;
+	UPROPERTY(EditAnywhere,BlueprintReadWrite, Category = "Weapon | State")
+	bool bShowWeapon = false;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon | State")
+	bool bEquipPending = false; 
+	UFUNCTION()
+	void OnEquipMontageEnded(UAnimMontage* Montage, bool bInterrupted);
+
+	UFUNCTION(BlueprintCallable, Category = "Weapon")
+	void SetInTransition(bool b);
+
+	UFUNCTION(BlueprintCallable, Category = "Weapon")
+	void SetWeaponVisible(bool b);
 
 	//Fire() - Completed TriggerEvnet 발생 시간 - UPdate 변수 
 	float LastFireTime; 
@@ -341,7 +367,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FX")
 	UNiagaraSystem* HitBloodFX;
 	FHitResult ShotHit;
-	
+		
+	int32 Score();
+	UFUNCTION(BlueprintCallable)
+	int32 GetHighScore();
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Score")
+	int32 HighScore = 0;
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "Score")
+	int32 BossScore;
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "Score")
+	int32 DemoScore;
+	int32 AddDemoKill();
+	int32 AddBossKill();
 private:
 	float DefaultHalfHeight;
 	float TargetHalfHeight;
@@ -360,4 +397,5 @@ private:
 	void ToggleHandLight();
 	void FinishBlinkSequence();
 	void ClearBlinkTimers();
+	
 };

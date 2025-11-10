@@ -37,7 +37,7 @@ public:
 	
 	//�κ��丮 ĭ �� 
 	UPROPERTY(BlueprintReadOnly, Category = "Inventory")
-	int32 InventorySize = 15; 
+	int32 InventorySize = 8; 
 
 	//�κ��丮 �ð�ȭ ���� 
 	UPROPERTY(BlueprintReadOnly, Category = "Inventory|UI")
@@ -67,16 +67,16 @@ public:
 	//���� ���� �� ��ȯ 
 	UFUNCTION(BlueprintPure)
 	TArray<FInventorySlot> GetSnapshot() const;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Anim|Gun")
-	TObjectPtr<UAnimMontage> P_RaiseMontage;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Anim|Gun")
-	UAnimMontage* G_RaiseMontage;
+
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
 	USoundBase* EquipSFX;
 
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
 	bool RemoveItem(FName ItemID);
 	
+	UFUNCTION()
+	void ClearInventory();
 protected:
 	virtual void BeginPlay() override;
 };

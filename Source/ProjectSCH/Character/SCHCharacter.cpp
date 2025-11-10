@@ -22,6 +22,7 @@
 #include "PaperInteraction_Item.h"
 #include "Components/PointLightComponent.h"
 #include "Components/AudioComponent.h"
+#include "AI/Boss.h"
 
 ASCHCharacter::ASCHCharacter()
 {
@@ -52,6 +53,7 @@ ASCHCharacter::ASCHCharacter()
 
 	HandLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("HandLight"));
 	HandLight->SetupAttachment(EquipWeaponMesh, TEXT("PistolLight"));
+	HandLight->SetVisibility(false);
 
 	MAG = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MAG"));
 	MAG->SetupAttachment(EquipWeaponMesh, TEXT("MAG"));
@@ -95,19 +97,21 @@ ASCHCharacter::ASCHCharacter()
 
 	MaxHealth = 100.0f;
 	Health = MaxHealth;
-	MaxStamina = 100.0f;
-	Stamina = MaxStamina;
+
 	AttackDamage = 30.0f;
 
 	NearByItem = nullptr;
-	MaxAmmoCount = 7;
+	MaxAmmoCount = 700;
 	CurrentAmmoCount = 0;
 
-	//Zoom
+	//Zoomw
 	DefaultFOV = 90.f; // 기본시야
-	ZoomFOV = 50.f;  // 줌 시야
+	ZoomFOV = 30.f;  // 줌 시야
 	ZoomSpeed = 20.f; // 전환 속도
 	IsZoom = false; // 줌 상태
+
+	ZoomMoveScale = 0.5f; //줌 On - 캐릭터 이속 감소 
+	ZoomAcceleration = 0.7f; //줌 On - 캐릭터 가속 감소 - 무겁게 
 
 	//Mouse
 	MaxPitch = 60.f;
@@ -115,8 +119,6 @@ ASCHCharacter::ASCHCharacter()
 
 	bWalk = false;
 	bSprint = false; 
-	WalkStaminaRate = 0.2f;
-	SprintStaminaRate = 0.8f; 
 
 	KickPitch = 1.2f; 
 	KickYaw = FMath::RandRange(-0.3f, 0.3f);
@@ -130,6 +132,9 @@ ASCHCharacter::ASCHCharacter()
 	SingleFireRPM = 100.0f;
 	AutoFireRPM = 600.0f; 
 	LastFireTime = -1.0f; 
+
+	BossScore = 0;
+	DemoScore = 0;
 }
 
 void ASCHCharacter::BeginPlay()
@@ -138,10 +143,12 @@ void ASCHCharacter::BeginPlay()
 	FireFlash->SetVisibility(false);
 
 	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());
-	if (PC && PC->PlayerCameraManager)
+
+	/*if (PC && PC->PlayerCameraManager)
 	{
 		PC->PlayerCameraManager->SetFOV(65.f);
-	}
+	}*/
+
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	GetCapsuleComponent()->SetCollisionResponseToChannel(
 		//Collision Profile -> Item Channel에 대해 Overlap  
@@ -206,7 +213,7 @@ void ASCHCharacter::BeginPlay()
 	if (HandLight)
 	{
 		HandLight->SetLightColor(FLinearColor(0.7f, 0.8f, 1.0f));
-		HandLight->SetIntensity(80.f);
+		HandLight->SetIntensity(70.f);
 		HandLight->SetInnerConeAngle(20.f);
 		HandLight->SetOuterConeAngle(35.f);
 		HandLight->SetAttenuationRadius(700.f);
@@ -215,6 +222,8 @@ void ASCHCharacter::BeginPlay()
 		HandLight->bUseInverseSquaredFalloff = false;
 		HandLight->bAffectsWorld = true;
 		HandLight->SetCastShadows(true);
+		HandLight->SetCastVolumetricShadow(true);
+		HandLight->CastDynamicShadows = true;
 
 		HandLight->SetVisibility(false);
 	}
@@ -222,7 +231,7 @@ void ASCHCharacter::BeginPlay()
 	if (EquipWeaponMesh && HandLight)
 	{
 		bool bWeaponVisible = EquipWeaponMesh->IsVisible();
-		HandLight->SetVisibility(bWeaponVisible);
+		/*HandLight->SetVisibility(bWeaponVisible);*/ 
 	}
 }
 void ASCHCharacter::Tick(float DeltaTime)
@@ -244,12 +253,14 @@ void ASCHCharacter::Tick(float DeltaTime)
 	float TargetFOV = IsZoom ? ZoomFOV : DefaultFOV;
 	float NewFOV = FMath::FInterpTo(Camera->FieldOfView, TargetFOV, DeltaTime, ZoomSpeed);
 	Camera->SetFieldOfView(NewFOV);
-
-	if (!InteractionWidget) return; 
+ 
 	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(false); 
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
-	bool bCanPickUp = (NearByItem && NearByItem == LookItem);
-	InteractionWidget->SetVisibility(bCanPickUp ? ESlateVisibility::Visible : ESlateVisibility::Hidden);
+	if (InteractionWidget)
+	{
+		bool bCanPickUp = (NearByItem && NearByItem == LookItem);
+		InteractionWidget->SetVisibility(bCanPickUp ? ESlateVisibility::Visible : ESlateVisibility::Hidden);
+	}
 	
 	if (LookItem != NearByItem)
 	{
@@ -260,26 +271,9 @@ void ASCHCharacter::Tick(float DeltaTime)
 		LookItem->SetOutLine(true);
 	}
 
-	bool IsMoving = (GetCharacterMovement() && GetCharacterMovement()->GetCurrentAcceleration().SizeSquared() > 1.f);
-	const float Rate = bSprint ? SprintStaminaRate : WalkStaminaRate; 
-	const float signRate = (IsMoving ? -Rate : Rate) * DeltaTime; 
-	Stamina = FMath::Clamp(Stamina + signRate, 0.f, MaxStamina);
-	if (Stamina <= 0.f && bSprint)
-	{
-		bSprint = false; 
-		if (GetCharacterMovement())
-		{
-			GetCharacterMovement()->MaxWalkSpeed = WalkSpeed; 
-		}
-	}
 	//View Punch 감쇠 로직 
 	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());
-	if (IsZoom)
-		PC->PlayerCameraManager->SetFOV(60.f);
-	else
-	{
-		PC->PlayerCameraManager->SetFOV(72.f);
-	}
+
 	if (!PC) return; 
 
 	OldPitch = RecoilPitch;
@@ -355,7 +349,9 @@ void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 
 			if (PlayerController->ZoomAction)
 			{
-				EnhancedInput->BindAction(PlayerController->ZoomAction, ETriggerEvent::Started, this, &ASCHCharacter::Zoom);
+				EnhancedInput->BindAction(PlayerController->ZoomAction, ETriggerEvent::Started, this, &ASCHCharacter::ZoomPressed);
+				EnhancedInput->BindAction(PlayerController->ZoomAction, ETriggerEvent::Completed, this, &ASCHCharacter::ZoomReleased);
+				EnhancedInput->BindAction(PlayerController->ZoomAction, ETriggerEvent::Canceled, this, &ASCHCharacter::ZoomReleased);
 			}
 			if (PlayerController->InventoryAction)
 			{
@@ -368,6 +364,10 @@ void ASCHCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 			if (PlayerController->ItemInterAction)
 			{
 				EnhancedInput->BindAction(PlayerController->ItemInterAction, ETriggerEvent::Started, this, &ASCHCharacter::Interaction);
+			}
+			if (PlayerController->LightAction)
+			{
+				EnhancedInput->BindAction(PlayerController->LightAction, ETriggerEvent::Started, this, &ASCHCharacter::LightControll);
 			}
 		}
 	}
@@ -414,29 +414,16 @@ void ASCHCharacter::Look(const FInputActionValue& Value)
 
 void ASCHCharacter::SprintStart(const FInputActionValue& Value)
 {
-	if (Stamina > 0.0f) bSprint = true; 
-
-	if (!bWalk)
+	bSprint = true; 
+	if(GetCharacterMovement())
 	{
-		if (bSprint)
-		{
-			if (GetCharacterMovement())
-			{
-				GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
-			}
-			Stamina = FMath::Clamp(Stamina - SprintStaminaRate, 0.0f, MaxStamina);
-		}
-		else
-		{
-			Stamina = FMath::Clamp(Stamina + SprintStaminaRate, 0.0f, MaxStamina);
-		}
-		GEngine->AddOnScreenDebugMessage(-1, 1.f, FColor::Red, FString::Printf(TEXT("[Sprint]Stamina: %f"), GetStamina()));
+		GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
 	}
 }
 
 void ASCHCharacter::SprintEnd(const FInputActionValue& Value)
 {
-	bSprint = false; 
+	bSprint = false;
 	if (GetCharacterMovement())
 	{
 		GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
@@ -517,7 +504,8 @@ void ASCHCharacter::FireStart(const FInputActionValue& Value)
 {
 	if (!EquipWeaponMesh || !EquipWeaponMesh->IsVisible()) return; 
 	if (CurrentAmmoCount <= 0) return; 
-	if (bUIOpen) return; 
+	if (bUIOpen || bSprint) return; 
+
 	//월드가 시작되고 현재 걸린 시간(초)를 저장 
 	const float NowTime = GetWorld()->GetTimeSeconds(); 
 	//1발 쏘고 다음 행동까지의 시간 간격(초) 
@@ -578,8 +566,14 @@ void ASCHCharacter::Fire()
 				{
 					PC->AddPitchInput(KickPitch * RecoilMult);
 					PC->AddYawInput(KickYaw * RecoilMult);
-					AnimArmInstance->Montage_Play(G_ShotMontage);
-					AnimGunInstance->Montage_Play(P_ShotMontage);
+					if (AnimArmInstance && P_ShotMontage)
+					{
+						AnimGunInstance->Montage_Play(P_ShotMontage);
+					}
+					if (AnimArmInstance && G_ShotMontage)
+					{
+						AnimArmInstance->Montage_Play(G_ShotMontage);
+					}
 
 					if (FireFlash)
 					{
@@ -608,10 +602,16 @@ void ASCHCharacter::ToggleFire(const FInputActionValue& Value)
 
 	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::White, FString::Printf(TEXT("FireMode: %s"), 
 		FireMode == EFireMode::Single ? TEXT("Single") : TEXT("Auto")));
+
+	if (auto* PC = Cast<ASCHPlayerController>(UGameplayStatics::GetPlayerController(this,0)))
+	{
+		FireMode == EFireMode::Single ? PC->AddItemMessage(FText::FromString(TEXT("Single"))) : PC->AddItemMessage(FText::FromString(TEXT("Auto")));
+	}
 }
 
 void ASCHCharacter::Reload(const FInputActionValue& Value)
 {
+	if (!EquipWeaponMesh->IsVisible()) return; 
 	//탄창 없을 떄 
 	if (TotalAmmoBox.Num() <= 0)
 	{
@@ -649,24 +649,24 @@ void ASCHCharacter::Reload(const FInputActionValue& Value)
 		{
 			if (AnimArmInstance && P_ReloadEmptyMontage)
 			{
-				AnimArmInstance->Montage_Play(P_ReloadEmptyMontage);
+				AnimArmInstance->Montage_Play(P_ReloadEmptyMontage,1.f);
 			}
 	
 			if (AnimGunInstance && G_ReloadEmptyMontage)
 			{
-				AnimGunInstance->Montage_Play(G_ReloadEmptyMontage);
+				AnimGunInstance->Montage_Play(G_ReloadEmptyMontage,1.f);
 			}
 		}
 		//권총에 총알이 있을 때 - Reload Montage  
 		else
 		{
-			if (AnimArmInstance && P_ReloadEmptyMontage)
+			if (AnimArmInstance && P_ReloadMontage)
 			{
-				AnimArmInstance->Montage_Play(P_ReloadMontage);
+				AnimArmInstance->Montage_Play(P_ReloadMontage,1.f);
 			}
-			if (AnimGunInstance && G_ReloadEmptyMontage)
+			if (AnimGunInstance && G_ReloadMontage)
 			{
-				AnimGunInstance->Montage_Play(G_ReloadMontage);
+				AnimGunInstance->Montage_Play(G_ReloadMontage,1.f);
 			}
 		}
 
@@ -725,36 +725,24 @@ void ASCHCharacter::ToggleInventory(const FInputActionValue& Value)
 }
 void ASCHCharacter::LowerPistol(const FInputActionValue& Value)
 {
-	if(UAnimInstance* P_AnimInstance = SkeletalComp->GetAnimInstance())
+	if (bInTransition) return;
+
+	// 현재 표시 상태 기준 토글
+	const bool bWantsEquip = !bShowWeapon; 
+	bool IsWeapon = false; 
+	for (auto& w : InventoryComponent->Items)
 	{
-		P_AnimInstance->Montage_Stop(0.05f);
-		P_AnimInstance->Montage_Play(P_LowerMontage,1.f);
+		if (w.ItemID == "Pistol") IsWeapon = true; 
 	}
-	if (SkeletalComp->IsVisible() && EquipWeaponMesh->IsVisible())
-	{
-		SetHidePlayerAndWeqponComp(false);
+	if (IsWeapon) {
+		RequestEquipState(bWantsEquip);
 	}
-	auto& inv = InventoryComponent->Items;
-	for (int32 i = 0; i < InventoryComponent->Items.Num(); ++i)
-	{
-		if (inv[i].ItemID == NAME_None)
-		{
-			inv[i].ItemID = FName("Pistol");
-			inv[i].ItemCount++;
-			return; 
-		}
-		if (inv[i].ItemID == FName("Pistol"))
-		{
-			inv[i].ItemCount++;
-			return; 
-		}
-	}
-	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Red, FString::Printf(TEXT("Full Space")));
 }
 void ASCHCharacter::Interaction(const FInputActionValue& Value)
 {
 	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());
-
+	if (!PC) return;
+	
 	FHitResult Hit; 
 	const FRotator CameraRotation = PC->PlayerCameraManager->GetCameraRotation();
 	const FVector Start = PC->PlayerCameraManager->GetCameraLocation(); 
@@ -762,7 +750,7 @@ void ASCHCharacter::Interaction(const FInputActionValue& Value)
 	FCollisionQueryParams Parms; 
 	Parms.AddIgnoredActor(this);
 
-	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Parms))
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_GameTraceChannel3, Parms))
 	{
 		if (APaperInteraction_Item* Paper = Cast<APaperInteraction_Item>(Hit.GetActor()))
 		{
@@ -772,7 +760,27 @@ void ASCHCharacter::Interaction(const FInputActionValue& Value)
 			}
 		}
 	}
+	
 }
+void ASCHCharacter::LightControll(const FInputActionValue& Value)
+{
+	if (!SkeletalComp || !EquipWeaponMesh) return; 
+	if (!SkeletalComp->IsVisible() || !EquipWeaponMesh->IsVisible()) return; 
+	if (HandLight->IsVisible())
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, FlashLighSound, GetActorLocation());
+		HandLight->SetVisibility(false);
+		SkeletalComp->SetCastShadow(false);
+	}
+	else
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, FlashLighSound, GetActorLocation());
+		HandLight->SetVisibility(true);
+		HandLight->bAffectsWorld = true;
+		HandLight->SetCastShadows(true);
+	}
+}
+
 //Ammo Getter() 
 int32 ASCHCharacter::GetCurrAmmo() const //현재 총알 
 {
@@ -802,22 +810,14 @@ bool ASCHCharacter::GetIsEquipWeapon() const
 	return bArm && bWea; 
 }
 
-//Health & Stamina Getter() 
 float ASCHCharacter::GetHealth() const
 {
 	return Health; 
 }
-float ASCHCharacter::GetStamina() const
-{
-	return Stamina; 
-}
+
 float ASCHCharacter::GetMaxHealth() const
 {
 	return MaxHealth; 
-}
-float ASCHCharacter::GetMaxStamina() const
-{
-	return MaxStamina;
 }
 
 void ASCHCharacter::PlayHeartSound()
@@ -851,14 +851,14 @@ float ASCHCharacter::GetRecoilMulByState() const
 	//(속도 Vector)^2 = 크기 
 	const bool IsMoving = GetVelocity().SizeSquared() > 100.0f;
 
-	if (IsZoom) RecoilMul *= 0.8f;
-	else RecoilMul *= 1.0f;
+	if (IsZoom) RecoilMul *= 1.1f;
+	else RecoilMul *= 1.4f;
 
-	if (IsMoving) RecoilMul *= IsZoom ? 1.1f : 1.3f;
+	if (IsMoving) RecoilMul *= IsZoom ? 1.4f : 1.6f;
 	
-	if (bIsCrouched) RecoilMul *= 0.9f;
+	if (bIsCrouched) RecoilMul *= 1.1f;
 
-	if (FireMode == EFireMode::Auto) RecoilMul *= 1.2f;
+	if (FireMode == EFireMode::Auto) RecoilMul *= 1.4f;
 
 	return RecoilMul;
 }
@@ -868,36 +868,53 @@ float ASCHCharacter::GetSpreadMulByState() const
 	const bool IsMoving = GetVelocity().SizeSquared() > 100.0f;
 
 	if (IsZoom)
-		SpreadMul *= 0.55f;
+		SpreadMul *= 0.8f;
 	else
-		SpreadMul *= 1.0f;
+		SpreadMul *= 1.2f;
 
 	if (IsMoving)
-		SpreadMul *= IsZoom ? 1.1f : 1.3f;
+		SpreadMul *= IsZoom ? 1.2f : 1.4f;
 	
 	if (bIsCrouched)
-		SpreadMul *= 0.85f;
+		SpreadMul *= 1.0f;
 
 	if (FireMode == EFireMode::Auto)
 		SpreadMul *= 1.2f;
 
 	return SpreadMul;
 }
+void ASCHCharacter::ChanagePlayerMoveByZoom(bool Enabled)
+{
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+	{
+		if (Enabled)
+		{
+			//상태 저장 
+			SaveAcceleration = Movement->MaxAcceleration; 
+			
+			//움직임 감속 
+			Movement->MaxWalkSpeed = Movement->MaxWalkSpeed * ZoomMoveScale;
+			Movement->MaxAcceleration = Movement->MaxAcceleration * ZoomAcceleration;
+		}
+		else
+		{
+			//복구 
+			Movement->MaxAcceleration = SaveAcceleration;
+		}
+	}
+}
 UInventoryComponent* ASCHCharacter::GetInventory() const
 {
 	return InventoryComponent;
 }
+
 //Level 전환 시 복원하기 위해 체력/스테미나/현재 총알 저장 
 float ASCHCharacter::SetHealth(float Amount)
 {
 	Health = FMath::Clamp(Amount, 0.0f, MaxHealth);
 	return Health;
 }
-float ASCHCharacter::SetStamina(float Amount)
-{
-	Stamina = FMath::Clamp(Amount, 0.0f, MaxStamina);
-	return Stamina;
-}
+
 void ASCHCharacter::SetCurrAmmo(int32 Ammo)
 {
 	CurrentAmmoCount = Ammo; 
@@ -913,30 +930,78 @@ void ASCHCharacter::SetHidePlayerAndWeqponComp(bool bEnabled)
 
 	PistolLightMesh->SetVisibility(bEnabled);
 	PistolLightMesh->SetCastShadow(bEnabled); // 그림자
-
-	HandLight->SetVisibility(bEnabled);
 	
 	MAG->SetVisibility(bEnabled);
 	MAG->SetCastShadow(bEnabled); // 그림자
 
 	MAG_C->SetVisibility(bEnabled);
 	MAG_C->SetCastShadow(bEnabled); // 그림자
-
-	FireFlash->SetVisibility(bEnabled);
+}
+void ASCHCharacter::SetInTransition(bool b)
+{
+	bInTransition = b;
 }
 
-void ASCHCharacter::Zoom(const FInputActionValue& Value)
+void ASCHCharacter::SetWeaponVisible(bool b)
 {
-	if (!EquipWeaponMesh || !EquipWeaponMesh->IsVisible())
+	bShowWeapon = b;
+}
+
+void ASCHCharacter::RequestEquipState(bool bEquip)
+{
+	if (bInTransition) return;
+
+	UAnimInstance* AnimA = SkeletalComp ? SkeletalComp->GetAnimInstance() : nullptr;
+	if (!AnimA) return;
+
+	AnimA->Montage_StopGroupByName(0.1f, FName("Weapon"));
+
+	UAnimMontage* MontageToPlay = bEquip ? P_RaiseMontage : P_HolsterMontage;
+	if (!MontageToPlay) return;
+
+	bInTransition = true;
+	bEquipPending = bEquip;
+
+	AnimA->OnMontageEnded.RemoveDynamic(this, &ASCHCharacter::OnEquipMontageEnded);
+	AnimA->OnMontageEnded.AddDynamic(this, &ASCHCharacter::OnEquipMontageEnded);
+
+	AnimA->Montage_Play(MontageToPlay, 1.f);
+}
+void ASCHCharacter::OnEquipMontageEnded(UAnimMontage* Montage, bool bInterrupted)
+{
+	// 어떤 이유든 종류 시 반드시 잠금 해제
+	bInTransition = false;
+
+	//Raise -> 보이게, Holster -> 숨김
+	const bool bShow = bEquipPending; 
+	SetWeaponVisible(bShow);         
+}
+void ASCHCharacter::ZoomPressed(const FInputActionValue& Value)
+{
+	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());
+
+	if (bUIOpen || !PC) return; 
+	if (!EquipWeaponMesh || !EquipWeaponMesh->IsVisible()) return;
+
+
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
 	{
-		return;
+		if (bIsCrouched) Movement->MaxWalkSpeed = CrouchSpeed;
+		else if (bSprint) Movement->MaxWalkSpeed = SprintSpeed;
+		else Movement->MaxWalkSpeed = WalkSpeed;
 	}
-
-	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
-
-	if(GetCharacterMovement()->MaxWalkSpeed <= WalkSpeed)
+	IsZoom = true;
+	ChanagePlayerMoveByZoom(IsZoom);
+}
+void ASCHCharacter::ZoomReleased(const FInputActionValue& Value)
+{
+	IsZoom = false; 
+	ChanagePlayerMoveByZoom(IsZoom);
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
 	{
-		IsZoom = !IsZoom;
+		if (bIsCrouched) Movement->MaxWalkSpeed = CrouchSpeed;
+		else if (bSprint) Movement->MaxWalkSpeed = SprintSpeed;
+		else Movement->MaxWalkSpeed = WalkSpeed;
 	}
 }
 
@@ -947,13 +1012,6 @@ void ASCHCharacter::AddHealth(float Amount)
 	Health = FMath::Clamp(Health + Amount, 0.0f, MaxHealth);
 	OnHealthChanged.Broadcast(Health);
 	OnHealthChangedEvent(Health);
-}
-
-void ASCHCharacter::AddStamina(float Amount)
-{
-	float CurrentStamina = Health;
-	Stamina = FMath::Clamp(Stamina + Amount, 0.0f, MaxStamina);
-	GEngine->AddOnScreenDebugMessage(-1, 3.0f, FColor::Blue, FString::Printf(TEXT("Player Stamina: %f -> %f"), CurrentStamina, GetStamina()));
 }
 
 // 데미지 피격 함수 [ 2025-10-30 : 강태웅]
@@ -985,6 +1043,9 @@ float ASCHCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEv
 	{
 		UE_LOG(LogTemp, Error, TEXT("[SCHCharacter] Player Died!"));
 		// 사망 로직 추후 추가 요망
+		InventoryComponent->ClearInventory(); 
+		SetHealth(MaxHealth);
+		SetHidePlayerAndWeqponComp(false);
 	}
 
 	return DamageAmount;
@@ -1032,6 +1093,31 @@ void ASCHCharacter::OnTakeDamage()
 			UDamageType::StaticClass()
 		);
 	}
+}
+
+int32 ASCHCharacter::AddDemoKill()
+{
+	DemoScore++;
+	Score();
+	return DemoScore;
+}
+
+int32 ASCHCharacter::AddBossKill()
+{
+	BossScore++;
+	Score();
+	return BossScore;
+}
+
+int32 ASCHCharacter::Score()
+{
+	HighScore = BossScore * 200 + DemoScore * 30;
+	return HighScore;
+}
+
+int32 ASCHCharacter::GetHighScore()
+{
+	return Score();
 }
 
 void ASCHCharacter::BeginBlinkSequence()
