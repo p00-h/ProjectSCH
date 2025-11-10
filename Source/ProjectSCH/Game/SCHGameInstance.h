@@ -35,5 +35,8 @@ public:
 	void ClearSaved();
 
 	UPROPERTY(BlueprintReadWrite, Category="LevelTransition")
+	FName DefaultSpawnTag = FName(TEXT("DefaultSpawn"));
+	
+	UPROPERTY(BlueprintReadWrite, Category="LevelTransition")
 	FName NextSpawnTag;
 };
