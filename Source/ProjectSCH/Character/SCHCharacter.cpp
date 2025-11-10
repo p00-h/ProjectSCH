@@ -40,12 +40,15 @@ ASCHCharacter::ASCHCharacter()
 
 	SkeletalComp = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("SkeletalComp"));
 	SkeletalComp->SetupAttachment(Camera);
+	SkeletalComp->SetCastShadow(false);
 
 	EquipWeaponMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("EquipWeaponMesh"));
 	EquipWeaponMesh->SetupAttachment(SkeletalComp, TEXT("WeaponSocket"));
+	EquipWeaponMesh->SetCastShadow(false);
 	
 	PistolLightMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PistolLight"));
 	PistolLightMesh->SetupAttachment(EquipWeaponMesh);
+	PistolLightMesh->SetCastShadow(false);W
 
 	FireFlash = CreateDefaultSubobject<UPointLightComponent>(TEXT("FireFlash"));
 	FireFlash->SetupAttachment(EquipWeaponMesh);
@@ -57,9 +60,11 @@ ASCHCharacter::ASCHCharacter()
 
 	MAG = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MAG"));
 	MAG->SetupAttachment(EquipWeaponMesh, TEXT("MAG"));
+	MAG->SetCastShadow(false);
 
 	MAG_C = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MAG_C"));
 	MAG_C->SetupAttachment(EquipWeaponMesh, TEXT("MAG_C"));
+	MAG_C->SetCastShadow(false);
 
 	//SkeletalMesh & EquipWeapon bool 속성 관리 
 	SetHidePlayerAndWeqponComp(false);
