@@ -1060,6 +1060,24 @@ void ASCHCharacter::OnTakeDamage()
 		}
 	}
 
+	if (HitSound)
+	{
+		FTimerHandle HitSoundTimerHandle;
+		GetWorldTimerManager().SetTimer(
+			HitSoundTimerHandle,
+			FTimerDelegate::CreateLambda([this]()
+				{
+					UGameplayStatics::PlaySoundAtLocation(
+						this,
+						HitSound,
+						GetActorLocation()
+					);
+				}),
+			0.22f,
+			false
+		);
+	}
+
 	if (HitActor && HitActor->ActorHasTag("Boss"))
 	{
 		APlayerController* PlayerController = Cast<APlayerController>(GetController());
