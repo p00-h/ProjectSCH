@@ -367,8 +367,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FX")
 	UNiagaraSystem* HitBloodFX;
 	FHitResult ShotHit;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sound")
-	USoundBase* HitSound;
 		
 	int32 Score();
 	UFUNCTION(BlueprintCallable)
