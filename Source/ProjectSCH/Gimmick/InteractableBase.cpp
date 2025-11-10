@@ -27,7 +27,7 @@ AInteractableBase::AInteractableBase()
 
 	TextLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("TextLight"));
 	TextLight->SetupAttachment(InteractText);
-	TextLight->SetIntensity(200.f);
+	TextLight->SetIntensity(10.f);
 	TextLight->SetLightColor(FLinearColor(1.f, 0.9f, 0.7f));
 	TextLight->SetAttenuationRadius(200.f);
 	TextLight->SetVisibility(false);
