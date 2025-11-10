@@ -248,25 +248,24 @@ void ASCHCharacter::Tick(float DeltaTime)
  
 	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(false); 
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
-	ABaseItem* NewFocus = (NearByItem && LookItem && (LookItem == NearByItem)) ? LookItem : nullptr;
+	ABaseItem* OverlapItem = NearByItem;
+	ABaseItem* NewFocus = OverlapItem;
 	
 	if (FocusItem.Get() != NewFocus)
 	{
 		if (FocusItem.IsValid())
-		{
 			FocusItem->ShowUI(false);
-			FocusItem->SetOutLine(false);
-		}
 
 		FocusItem = NewFocus;
 
 		if (FocusItem.IsValid())
-		{
-			FocusItem->ShowUI(true);
-			FocusItem->SetOutLine(true);
-		}
+			FocusItem->ShowUI(true);                  
 	}
-
+	if (FocusItem.IsValid())
+	{
+		const bool bAimingAt = (LookItem == FocusItem.Get());
+		FocusItem->SetOutLine(bAimingAt);
+	}
 	//View Punch 감쇠 로직 
 	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());
 
@@ -1058,24 +1057,6 @@ void ASCHCharacter::OnTakeDamage()
 				shotHit.ImpactNormal.Rotation() // 표면 방향
 			);
 		}
-	}
-
-	if (HitSound)
-	{
-		FTimerHandle HitSoundTimerHandle;
-		GetWorldTimerManager().SetTimer(
-			HitSoundTimerHandle,
-			FTimerDelegate::CreateLambda([this]()
-				{
-					UGameplayStatics::PlaySoundAtLocation(
-						this,
-						HitSound,
-						GetActorLocation()
-					);
-				}),
-			0.22f,
-			false
-		);
 	}
 
 	if (HitActor && HitActor->ActorHasTag("Boss"))

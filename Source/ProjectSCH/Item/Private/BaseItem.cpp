@@ -10,7 +10,7 @@
 
 ABaseItem::ABaseItem()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
 
 	ItemID = "DefaultItem";
 	ItemCollisionRadius = 100.0f;
@@ -35,7 +35,7 @@ ABaseItem::ABaseItem()
 	InteractWidget->SetRelativeLocation(FVector(0, 0, 200));
 	InteractWidget->SetHiddenInGame(true);
 	InteractWidget->SetVisibility(false);
-
+	InteractWidget->SetTranslucentSortPriority(20); 
 
 	Collision->OnComponentBeginOverlap.AddDynamic(this, &ABaseItem::OnItemOverlap);
 	Collision->OnComponentEndOverlap.AddDynamic(this, &ABaseItem::OnItemEndOverlap);
@@ -51,7 +51,7 @@ void ABaseItem::BeginPlay()
 			if (InteractWidgetClass)
 			{
 				InteractWidget->SetWidgetClass(InteractWidgetClass);
-				InteractWidget->InitWidget(); // �ν��Ͻ� ����
+				InteractWidget->InitWidget(); // 인스턴스 생성
 			}
 			else
 			{
@@ -62,7 +62,32 @@ void ABaseItem::BeginPlay()
 		InteractWidget->SetVisibility(false);
 	}
 }
+void ABaseItem::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
 
+	// 위젯이 숨겨져 있으면 계산 안함
+	if (!InteractWidget || InteractWidget->bHiddenInGame) return;
+
+	// 플레이어 카메라 가져오기
+	if (APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
+	{
+		// 카메라 위치와 위젯 위치
+		FVector CamLocation = Cam->GetCameraLocation();
+		FVector WidgetLocation = InteractWidget->GetComponentLocation();
+
+		// 카메라를 바라보는 방향 벡터
+		FVector DirectionToCamera = (CamLocation - WidgetLocation).GetSafeNormal();
+
+		// LookAt 회전 계산 (Yaw만 사용하면 더 자연스러움)
+		FRotator LookAtRotation = DirectionToCamera.Rotation();
+
+		// 또는 Yaw만 회전시키려면:
+		// FRotator LookAtRotation = FRotator(0.f, DirectionToCamera.Rotation().Yaw, 0.f);
+
+		InteractWidget->SetWorldRotation(LookAtRotation);
+	}
+}
 void ABaseItem::OnItemOverlap(
 	UPrimitiveComponent* OverlappedComp,
 	AActor* OtherActor,
@@ -144,4 +169,5 @@ void ABaseItem::ShowUI(bool bShow)
 	if (!InteractWidget) return;
 	InteractWidget->SetHiddenInGame(!bShow);
 	InteractWidget->SetVisibility(bShow);
+	SetActorTickEnabled(bShow);
 }
