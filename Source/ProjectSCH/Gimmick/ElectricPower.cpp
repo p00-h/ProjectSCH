@@ -8,6 +8,7 @@
 #include "Inventory/InventoryComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Controller/SCHPlayerController.h"
 #include "Kismet/GameplayStatics.h"
 
 AElectricPower::AElectricPower()
@@ -64,5 +65,9 @@ void AElectricPower::HandleInteract()
 	{
 		GI->bPowerActivated = true;
 		UE_LOG(LogTemp, Warning, TEXT("Power Activated - Stored in GameInstance"));
+		if (auto* PC = Cast<ASCHPlayerController>(UGameplayStatics::GetPlayerController(this,0)))
+		{
+			PC->ShowToast(FText::FromString(TEXT("Find the junction box on the second floor and open it!")),7.0f);
+		}
 	}
 }

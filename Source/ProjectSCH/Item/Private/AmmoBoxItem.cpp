@@ -1,5 +1,7 @@
 #include "Item/Public/AmmoBoxItem.h"
 #include "Character/SCHCharacter.h"
+#include "Controller/SCHPlayerController.h"
+#include "Kismet/GameplayStatics.h"
 
 AAmmoBoxItem::AAmmoBoxItem()
 {
@@ -9,10 +11,15 @@ AAmmoBoxItem::AAmmoBoxItem()
 void AAmmoBoxItem::OnPickup(ASCHCharacter* Picker)
 {
 	if (!Picker) return; 
-	//ItemCount++; => Destroy() È£Ãâ ½Ã ItemCountµµ »ç¶óÁü//
+	//ItemCount++; => Destroy() È£ï¿½ï¿½ ï¿½ï¿½ ItemCountï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½//
 	//TotalAmmoBox.Num()   (7)= 1 (7,7)= 2 ....
 	Picker->TotalAmmoBox.Add(Picker->MaxAmmoCount);
 	
-	//ÅºÃ¢ ÁÝ±â -> ¿ùµå ¾ÆÀÌÅÛ »èÁ¦
-	DestroyItem(); 
+	//ÅºÃ¢ ï¿½Ý±ï¿½ -> ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
+	DestroyItem();
+
+	if (auto* PC = Cast<ASCHPlayerController>(UGameplayStatics::GetPlayerController(this,0)))
+	{
+		PC->AddItemMessage(FText::FromString(TEXT("AmmoBox +1")));
+	}
 }

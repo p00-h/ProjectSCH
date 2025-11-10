@@ -31,13 +31,16 @@ class PROJECTSCH_API UInventoryComponent : public UActorComponent
 public:	
 	UInventoryComponent();
 
+	UPROPERTY(BlueprintReadWrite)
+	float HealAmount;
+
 	//������ ������ �����ϱ� ���� �迭  
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Inventory")
 	TArray<FInventorySlot> Items; 
 	
 	//�κ��丮 ĭ �� 
 	UPROPERTY(BlueprintReadOnly, Category = "Inventory")
-	int32 InventorySize = 15; 
+	int32 InventorySize = 8; 
 
 	//�κ��丮 �ð�ȭ ���� 
 	UPROPERTY(BlueprintReadOnly, Category = "Inventory|UI")

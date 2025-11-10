@@ -3,6 +3,8 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/SphereComponent.h"
 #include "Character/SCHCharacter.h"
+#include "Controller/SCHPlayerController.h"
+#include "Kismet/GameplayStatics.h"
 #include "LineTrace/ItemeTraceComponent.h"
 
 
@@ -78,6 +80,10 @@ void ABaseItem::DestroyItem()
 
 void ABaseItem::OnPickup(ASCHCharacter* Picker)
 {
+	if (auto* PC = Cast<ASCHPlayerController>(UGameplayStatics::GetPlayerController(this,0)))
+	{
+		PC->AddItemMessage(FText::FromString(TEXT("HealingItem +1")));
+	}
 	DestroyItem();
 }
 
