@@ -8,6 +8,7 @@
 class UStaticMeshComponent; 
 class USphereComponent;
 class ASCHCharacter; 
+class UWidgetComponent;
 
 UCLASS()
 class PROJECTSCH_API ABaseItem : public AActor, public IItemInterface
@@ -22,6 +23,8 @@ public:
 	virtual FName GetItemID() const override;
 	void SetOutLine(bool bEnable);
 	virtual float GetUseAmount_Implementation() const { return 0.f; }
+	void ShowUI(bool bShow);
+	virtual void BeginPlay() override;
 protected: 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Item")
 	FName ItemID;
@@ -34,6 +37,10 @@ protected:
 	USphereComponent* Collision;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Item|Component")
 	UStaticMeshComponent* StaticMesh;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Item|Component")
+	class UWidgetComponent* InteractWidget;
+	UPROPERTY(EditDefaultsOnly, Category = "Item|UI")
+	TSubclassOf<UUserWidget> InteractWidgetClass;
 
 	virtual void OnItemOverlap(
 		UPrimitiveComponent* OverlappedComp,
@@ -52,5 +59,4 @@ protected:
 	virtual void ActivateItem(AActor* Activator) override;
 
 	virtual void DestroyItem();
-
 };
