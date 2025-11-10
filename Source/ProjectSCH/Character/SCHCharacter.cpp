@@ -178,6 +178,12 @@ void ASCHCharacter::BeginPlay()
 		TargetHalfHeight = DefaultHalfHeight;
 	}
 
+	InteractionWidget = CreateWidget<UUserWidget>(GetWorld(), InteractionActor);
+	if (InteractionWidget)
+	{
+		InteractionWidget->AddToViewport();
+		InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
+	}
 	if (USCHGameInstance* GI = GetGameInstance<USCHGameInstance>())
 	{
 		if (GI->bHasSaved)
@@ -223,6 +229,8 @@ void ASCHCharacter::BeginPlay()
 		HandLight->bAffectsWorld = true;
 		HandLight->SetCastVolumetricShadow(true);
 		HandLight->CastDynamicShadows = true;
+
+		HandLight->SetVisibility(false);
 	}
 
 	if (EquipWeaponMesh && HandLight)
@@ -253,23 +261,19 @@ void ASCHCharacter::Tick(float DeltaTime)
  
 	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(false); 
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
-	ABaseItem* NewFocus = (NearByItem && LookItem && (LookItem == NearByItem)) ? LookItem : nullptr;
-	
-	if (FocusItem.Get() != NewFocus)
+	if (InteractionWidget)
 	{
-		if (FocusItem.IsValid())
-		{
-			FocusItem->ShowUI(false);
-			FocusItem->SetOutLine(false);
-		}
-
-		FocusItem = NewFocus;
-
-		if (FocusItem.IsValid())
-		{
-			FocusItem->ShowUI(true);
-			FocusItem->SetOutLine(true);
-		}
+		bool bCanPickUp = (NearByItem && NearByItem == LookItem);
+		InteractionWidget->SetVisibility(bCanPickUp ? ESlateVisibility::Visible : ESlateVisibility::Hidden);
+	}
+	
+	if (LookItem != NearByItem)
+	{
+		LookItem->SetOutLine(false);
+	}
+	else
+	{
+		LookItem->SetOutLine(true);
 	}
 
 	//View Punch 감쇠 로직 
@@ -478,32 +482,27 @@ void ASCHCharacter::PickUp(const FInputActionValue& Value)
 	//Overlap Event 발생 && ItemLineTrace 충돌했을 때 
 	AActor* HitActor = ItemeTraceComponent->PerformLineTrace(true);
 	ABaseItem* LookItem = Cast<ABaseItem>(HitActor);
-	ASCHPlayerController* PC = Cast <ASCHPlayerController>(GetController());
+
 	if (!IsValid(NearByItem) || LookItem != NearByItem) return; 
 	if (ItemPickupSound)
 	{
 		UGameplayStatics::PlaySoundAtLocation(this, ItemPickupSound, GetActorLocation());
 	}
-	if (APaperInteraction_Item* Paper = Cast<APaperInteraction_Item>(LookItem))
+	//아이템 -> 인벤토리 
+	if (InventoryComponent)
 	{
-		if (PC)
-		{
-			Paper->Toggle(PC);
-		}
-	}
-	else
-	{
-		//아이템 -> 인벤토리 
-		if (InventoryComponent)
-		{
-			InventoryComponent->AddItem(LookItem->GetItemID());
+		InventoryComponent->AddItem(LookItem->GetItemID());
 
-			InventoryComponent->OnInventoryUpdated.Broadcast();
-		}
-		NearByItem->OnPickup(this);
-		if (FocusItem.IsValid() && FocusItem.Get() == NearByItem) { FocusItem = nullptr; }
-		NearByItem = nullptr;
+		InventoryComponent->OnInventoryUpdated.Broadcast(); 
 	}
+	NearByItem->OnPickup(this);
+
+	//위젯 끄기 
+	if (InteractionWidget)
+	{
+		InteractionWidget->SetVisibility(ESlateVisibility::Hidden);
+	}
+	NearByItem = nullptr;
 }
 
 void ASCHCharacter::FireStart(const FInputActionValue& Value)
@@ -748,6 +747,25 @@ void ASCHCharacter::Interaction(const FInputActionValue& Value)
 {
 	ASCHPlayerController* PC = Cast<ASCHPlayerController>(GetController());
 	if (!PC) return;
+	
+	FHitResult Hit; 
+	const FRotator CameraRotation = PC->PlayerCameraManager->GetCameraRotation();
+	const FVector Start = PC->PlayerCameraManager->GetCameraLocation(); 
+	const FVector End = Start + (CameraRotation.Vector() * 300.f); 
+	FCollisionQueryParams Parms; 
+	Parms.AddIgnoredActor(this);
+
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_GameTraceChannel3, Parms))
+	{
+		if (APaperInteraction_Item* Paper = Cast<APaperInteraction_Item>(Hit.GetActor()))
+		{
+			if (PC)
+			{
+				Paper->Toggle(PC);
+			}
+		}
+	}
+	
 }
 void ASCHCharacter::LightControll(const FInputActionValue& Value)
 {
