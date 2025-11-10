@@ -380,6 +380,8 @@ public:
 	int32 BossScore;
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "Score")
 	int32 DemoScore;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sound")
+	USoundBase* HitSound;
 	int32 AddDemoKill();
 	int32 AddBossKill();
 private:
