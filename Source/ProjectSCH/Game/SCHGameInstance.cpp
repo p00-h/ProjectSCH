@@ -1,4 +1,4 @@
-﻿#include "SCHGameInstance.h"
+#include "SCHGameInstance.h"
 #include "Character/SCHCharacter.h"
 #include "Components/PointLightComponent.h"
 #include "Inventory/InventoryComponent.h"
@@ -54,7 +54,7 @@ void USCHGameInstance::SaveFromCharacter(ASCHCharacter* Character)
 	}
 	if (Character->HandLight)
 	{
-		Saved.bHandLightVisible = Character->HandLight->IsVisible(); 
+		Saved.HandLightVisible = Character->HandLight->IsVisible();
 	}
 	bHasSaved = true; 
 }
@@ -104,10 +104,10 @@ void USCHGameInstance::LoadIntoCharacter(ASCHCharacter* Character)
 	{
 		Character->InventoryComponent->Items = Saved.Inv;
 	}
-	
-	if (Character->EquipWeaponMesh->IsVisible())
+
+	if(Character->EquipWeaponMesh)
 	{
-		if (Character->FireFlash)
+		if (Character->FireFlash && Character->EquipWeaponMesh->IsVisible())
 		{
 			Character->FireFlash->SetIntensity(Saved.FireFlashIntensity);
 			Character->FireFlash->SetLightColor(Saved.FireFlashColor, true);
@@ -115,7 +115,7 @@ void USCHGameInstance::LoadIntoCharacter(ASCHCharacter* Character)
 		}
 		if (Character->HandLight)
 		{
-			Character->HandLight->SetVisibility(Saved.bHandLightVisible);
+			Character->HandLight->SetVisibility(Saved.HandLightVisible);
 		}
 	}
 

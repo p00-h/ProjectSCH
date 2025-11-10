@@ -28,15 +28,14 @@ ABaseItem::ABaseItem()
 	StaticMesh->SetupAttachment(Collision);
 
 	InteractWidget = CreateDefaultSubobject<UWidgetComponent>(TEXT("InteractWidget"));
-	InteractWidget->SetupAttachment(Scene);                 
-	InteractWidget->SetWidgetSpace(EWidgetSpace::World);    
-	InteractWidget->SetDrawSize(FVector2D(160.f, 70.f));    // 화면 크기
-	InteractWidget->SetTwoSided(true);                      
-	InteractWidget->SetVisibility(false);
+	InteractWidget->SetupAttachment(Scene);
+	InteractWidget->SetWidgetSpace(EWidgetSpace::World);
+	InteractWidget->SetDrawAtDesiredSize(true);          
+	InteractWidget->SetTwoSided(true);
+	InteractWidget->SetRelativeLocation(FVector(0, 0, 200));
 	InteractWidget->SetHiddenInGame(true);
-	InteractWidget->SetDrawAtDesiredSize(true);
-	InteractWidget->SetRelativeLocation(FVector(0, 0, 200.f));
-	InteractWidget->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	InteractWidget->SetVisibility(false);
+
 
 	Collision->OnComponentBeginOverlap.AddDynamic(this, &ABaseItem::OnItemOverlap);
 	Collision->OnComponentEndOverlap.AddDynamic(this, &ABaseItem::OnItemEndOverlap);
@@ -45,15 +44,23 @@ void ABaseItem::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (InteractWidget && InteractWidget->GetWidget() == nullptr)
+	if (InteractWidget)
 	{
-		if (InteractWidgetClass)               
-			InteractWidget->SetWidgetClass(InteractWidgetClass);
-
-		InteractWidget->InitWidget();          
-		InteractWidget->SetHiddenInGame(true); 
+		if (InteractWidget->GetWidget() == nullptr)
+		{
+			if (InteractWidgetClass)
+			{
+				InteractWidget->SetWidgetClass(InteractWidgetClass);
+				InteractWidget->InitWidget(); // 인스턴스 생성
+			}
+			else
+			{
+				UE_LOG(LogTemp, Warning, TEXT("InteractWidgetClass is not set on %s"), *GetName());
+			}
+		}
+		InteractWidget->SetHiddenInGame(true);
+		InteractWidget->SetVisibility(false);
 	}
-
 }
 
 void ABaseItem::OnItemOverlap(
@@ -73,6 +80,7 @@ void ABaseItem::OnItemOverlap(
 		if (ASCHCharacter* Player = Cast<ASCHCharacter>(OtherActor))
 		{
 			Player->NearByItem = this;
+			ShowUI(true);
 		}
 	}
 }
@@ -131,7 +139,6 @@ void ABaseItem::SetOutLine(bool bEnable)
 		}
 	}
 }
-
 void ABaseItem::ShowUI(bool bShow)
 {
 	if (!InteractWidget) return;
