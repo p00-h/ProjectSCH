@@ -6,7 +6,7 @@
 #include "Controller/SCHPlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "LineTrace/ItemeTraceComponent.h"
-
+#include "Components/WidgetComponent.h"
 
 ABaseItem::ABaseItem()
 {
@@ -27,8 +27,40 @@ ABaseItem::ABaseItem()
 	StaticMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("StaticMesh"));
 	StaticMesh->SetupAttachment(Collision);
 
+	InteractWidget = CreateDefaultSubobject<UWidgetComponent>(TEXT("InteractWidget"));
+	InteractWidget->SetupAttachment(Scene);
+	InteractWidget->SetWidgetSpace(EWidgetSpace::World);
+	InteractWidget->SetDrawAtDesiredSize(true);          
+	InteractWidget->SetTwoSided(true);
+	InteractWidget->SetRelativeLocation(FVector(0, 0, 200));
+	InteractWidget->SetHiddenInGame(true);
+	InteractWidget->SetVisibility(false);
+
+
 	Collision->OnComponentBeginOverlap.AddDynamic(this, &ABaseItem::OnItemOverlap);
 	Collision->OnComponentEndOverlap.AddDynamic(this, &ABaseItem::OnItemEndOverlap);
+}
+void ABaseItem::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (InteractWidget)
+	{
+		if (InteractWidget->GetWidget() == nullptr)
+		{
+			if (InteractWidgetClass)
+			{
+				InteractWidget->SetWidgetClass(InteractWidgetClass);
+				InteractWidget->InitWidget(); // 인스턴스 생성
+			}
+			else
+			{
+				UE_LOG(LogTemp, Warning, TEXT("InteractWidgetClass is not set on %s"), *GetName());
+			}
+		}
+		InteractWidget->SetHiddenInGame(true);
+		InteractWidget->SetVisibility(false);
+	}
 }
 
 void ABaseItem::OnItemOverlap(
@@ -48,6 +80,7 @@ void ABaseItem::OnItemOverlap(
 		if (ASCHCharacter* Player = Cast<ASCHCharacter>(OtherActor))
 		{
 			Player->NearByItem = this;
+			ShowUI(true);
 		}
 	}
 }
@@ -64,6 +97,7 @@ void ABaseItem::OnItemEndOverlap(
 			Player->NearByItem = nullptr; 
 		}
 	}
+	ShowUI(false);
 	SetOutLine(false);
 }
 
@@ -104,4 +138,10 @@ void ABaseItem::SetOutLine(bool bEnable)
 			MeshComp->MarkRenderStateDirty();
 		}
 	}
+}
+void ABaseItem::ShowUI(bool bShow)
+{
+	if (!InteractWidget) return;
+	InteractWidget->SetHiddenInGame(!bShow);
+	InteractWidget->SetVisibility(bShow);
 }

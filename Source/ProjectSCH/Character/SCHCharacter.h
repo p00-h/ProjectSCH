@@ -273,6 +273,9 @@ public:
 public:
 	// Item
 	ABaseItem* NearByItem;
+
+	UPROPERTY()
+	TWeakObjectPtr<class ABaseItem> FocusItem;
 	// Inventory 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory")
 	bool InventoryLocked = false;

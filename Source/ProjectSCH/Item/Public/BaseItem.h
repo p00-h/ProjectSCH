@@ -18,10 +18,13 @@ public:
 	
 	ABaseItem(); 
 	//Weapon은 줍기 -> 장착 
+	void ShowUI(bool bShow);
 	virtual void OnPickup(ASCHCharacter* Picker);
 	virtual FName GetItemID() const override;
 	void SetOutLine(bool bEnable);
 	virtual float GetUseAmount_Implementation() const { return 0.f; }
+	virtual void BeginPlay() override; 
+
 protected: 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Item")
 	FName ItemID;
@@ -52,5 +55,10 @@ protected:
 	virtual void ActivateItem(AActor* Activator) override;
 
 	virtual void DestroyItem();
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Item|Component")
+	class UWidgetComponent* InteractWidget;
+	UPROPERTY(EditDefaultsOnly, Category = "Item|UI")
+	TSubclassOf<UUserWidget> InteractWidgetClass;
 
 };
