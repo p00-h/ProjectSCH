@@ -1,35 +1,35 @@
-#pragma once
+ï»¿#pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "ItemInterface.h"
 #include "BaseItem.generated.h"
 
-class UStaticMeshComponent; 
+class UStaticMeshComponent;
 class USphereComponent;
-class ASCHCharacter; 
+class ASCHCharacter;
 
 UCLASS()
 class PROJECTSCH_API ABaseItem : public AActor, public IItemInterface
 {
 	GENERATED_BODY()
-	
+
 public:
-	
-	ABaseItem(); 
-	//WeaponÀº ÁÝ±â -> ÀåÂø 
+
+	ABaseItem();
+	//Weaponï¿½ï¿½ ï¿½Ý±ï¿½ -> ï¿½ï¿½ï¿½ï¿½ 
 	void ShowUI(bool bShow);
 	virtual void OnPickup(ASCHCharacter* Picker);
 	virtual FName GetItemID() const override;
 	void SetOutLine(bool bEnable);
 	virtual float GetUseAmount_Implementation() const { return 0.f; }
-	virtual void BeginPlay() override; 
-
-protected: 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Item")
+	virtual void BeginPlay() override;
+	void Tick(float DeltaTime) override;
+protected:
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Item")
 	FName ItemID;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Item")
-	float ItemCollisionRadius; 
+	float ItemCollisionRadius;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Item|Component")
 	USceneComponent* Scene;
@@ -37,7 +37,7 @@ protected:
 	USphereComponent* Collision;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Item|Component")
 	UStaticMeshComponent* StaticMesh;
-
+	UFUNCTION()
 	virtual void OnItemOverlap(
 		UPrimitiveComponent* OverlappedComp,
 		AActor* OtherActor,
@@ -45,7 +45,7 @@ protected:
 		int32 OtherBodyIndex,
 		bool bFromSweep,
 		const FHitResult& SweepResult) override;
-
+	UFUNCTION()
 	virtual void OnItemEndOverlap(
 		UPrimitiveComponent* OverlappedComp,
 		AActor* OtherActor,
@@ -60,5 +60,7 @@ protected:
 	class UWidgetComponent* InteractWidget;
 	UPROPERTY(EditDefaultsOnly, Category = "Item|UI")
 	TSubclassOf<UUserWidget> InteractWidgetClass;
-
+protected:
+	UPROPERTY(EditAnywhere, Category = "Item|UI")
+	FVector WidgetBaseLocalOffset = FVector(0, 0, 200.f);
 };
