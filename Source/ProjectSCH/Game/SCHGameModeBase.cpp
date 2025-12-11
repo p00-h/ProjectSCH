@@ -15,37 +15,21 @@ ASCHGameModeBase::ASCHGameModeBase()
 AActor* ASCHGameModeBase::ChoosePlayerStart_Implementation(AController* Player)
 {
 	USCHGameInstance* GI = Cast<USCHGameInstance>(UGameplayStatics::GetGameInstance(this));
-	FName TargetTag = NAME_None;
-	
+
 	if (GI && !GI->NextSpawnTag.IsNone())
 	{
-		TargetTag = GI->NextSpawnTag;
-	}
+		TArray<AActor*> Starts;
+		UGameplayStatics::GetAllActorsOfClass(this, APlayerStart::StaticClass(), Starts);
 
-	TArray<AActor*> PlayerStarts;
-	UGameplayStatics::GetAllActorsOfClass(this, APlayerStart::StaticClass(), PlayerStarts);
-
-	if (!TargetTag.IsNone())
-	{
-		for (AActor* Start : PlayerStarts)
+		for (AActor* Start : Starts)
 		{
-			if (Start->ActorHasTag(TargetTag))
+			if (Start->ActorHasTag(GI->NextSpawnTag))
 			{
-				UE_LOG(LogTemp, Warning, TEXT("[Spawn] Using NextSpawnTag: %s"), *TargetTag.ToString());
+				UE_LOG(LogTemp, Error, TEXT("Player spawning at: %s"), *GI->NextSpawnTag.ToString());
 				return Start;
 			}
 		}
 	}
 
-	for (AActor* Start : PlayerStarts)
-	{
-		if (Start->ActorHasTag(FName(TEXT("DefaultSpawn"))))
-		{
-			UE_LOG(LogTemp, Warning, TEXT("[Spawn] Fallback to DefaultSpawn for current level"));
-			return Start;
-		}
-	}
-
-	UE_LOG(LogTemp, Warning, TEXT("[Spawn] No tagged PlayerStart found — using Super default"));
 	return Super::ChoosePlayerStart_Implementation(Player);
 }

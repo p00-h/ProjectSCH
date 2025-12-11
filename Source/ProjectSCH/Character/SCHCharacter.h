@@ -273,6 +273,9 @@ public:
 public:
 	// Item
 	ABaseItem* NearByItem;
+
+	UPROPERTY()
+	TWeakObjectPtr<class ABaseItem> FocusItem;
 	// Inventory 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory")
 	bool InventoryLocked = false;
@@ -296,8 +299,11 @@ public:
 	bool IsZoom;
 
 public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "UI")
+	TSubclassOf<UUserWidget> InteractionActor;
 	UPROPERTY()
-	TWeakObjectPtr<class ABaseItem> FocusItem;
+	UUserWidget* InteractionWidget;
+
 public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Crouch")
 	FVector CrouchEyeOffset;
@@ -364,8 +370,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FX")
 	UNiagaraSystem* HitBloodFX;
 	FHitResult ShotHit;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sound")
-	USoundBase* HitSound;
 		
 	int32 Score();
 	UFUNCTION(BlueprintCallable)

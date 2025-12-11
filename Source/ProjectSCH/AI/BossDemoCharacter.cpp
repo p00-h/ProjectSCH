@@ -116,9 +116,9 @@ bool ABossDemoCharacter::IsDead() const
 void ABossDemoCharacter::AttackHitCheck()
 {
 	// 공격 판정 중심 
-	const FVector AttackCenter = GetActorLocation() + GetActorForwardVector() * 20.0f;
+	const FVector AttackCenter = GetActorLocation() + GetActorForwardVector() * 70.0f;
 	// 공격 반경
-	const float AttackRadius = 180.0f;
+	const float AttackRadius = 130.0f;
 
 	// 판정 감지를 위한 오브젝트 타입 설정
 	TArray<TEnumAsByte<EObjectTypeQuery>> ObjectTypes;

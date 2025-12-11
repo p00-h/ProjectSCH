@@ -52,10 +52,6 @@ void USCHGameInstance::SaveFromCharacter(ASCHCharacter* Character)
 		Saved.FireFlashIntensity = Character->FireFlash->Intensity;
 		Saved.FireFlashColor = Character->FireFlash->GetLightColor();
 	}
-	if (Character->HandLight)
-	{
-		Saved.bHandLightVisible = Character->HandLight->IsVisible(); 
-	}
 	bHasSaved = true; 
 }
 void USCHGameInstance::LoadIntoCharacter(ASCHCharacter* Character)
@@ -104,19 +100,16 @@ void USCHGameInstance::LoadIntoCharacter(ASCHCharacter* Character)
 	{
 		Character->InventoryComponent->Items = Saved.Inv;
 	}
-	
-	if (Character->EquipWeaponMesh->IsVisible())
+
+	if (Character->FireFlash && Character->EquipWeaponMesh->IsVisible())
 	{
-		if (Character->FireFlash)
-		{
-			Character->FireFlash->SetIntensity(Saved.FireFlashIntensity);
-			Character->FireFlash->SetLightColor(Saved.FireFlashColor, true);
-			Character->FireFlash->SetVisibility(Saved.bFireFlashVisible, true);
-		}
-		if (Character->HandLight)
-		{
-			Character->HandLight->SetVisibility(Saved.bHandLightVisible);
-		}
+		Character->FireFlash->SetIntensity(Saved.FireFlashIntensity);
+		Character->FireFlash->SetLightColor(Saved.FireFlashColor, true);
+		Character->FireFlash->SetVisibility(Saved.bFireFlashVisible, true);
+	}
+	if (Character->HandLight)
+	{
+		Character->HandLight->SetVisibility(false);
 	}
 
 	Character->OnHealthChanged.Broadcast(Character->GetHealth());
